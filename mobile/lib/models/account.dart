@@ -12,6 +12,7 @@ class Account {
   final String accountType;
   final String? subtype;
   final String? status;
+  final bool excludeFromReports;
   final String? institutionName;
   final String? institutionDomain;
   final DateTime? createdAt;
@@ -29,6 +30,7 @@ class Account {
     required this.accountType,
     this.subtype,
     this.status,
+    this.excludeFromReports = false,
     this.institutionName,
     this.institutionDomain,
     this.createdAt,
@@ -57,6 +59,7 @@ class Account {
       ),
       subtype: JsonParsing.parseString(json['subtype']),
       status: JsonParsing.parseString(json['status']),
+      excludeFromReports: json['exclude_from_reports'] == true,
       institutionName: JsonParsing.parseString(json['institution_name']),
       institutionDomain: JsonParsing.parseString(json['institution_domain']),
       createdAt: JsonParsing.parseDateTime(json['created_at']),

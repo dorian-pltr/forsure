@@ -1,0 +1,71 @@
+name: Sure Community iOS
+
+on:
+  push:
+    branches: [ios-community]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/community-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: community-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.32.4'
+          channel: stable
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test --no-pub
+
+  ios:
+    needs: test
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      SURE_BUILD_VERSION: '2026.12.5'
+      SURE_BUILD_NUMBER: '3'
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.32.4'
+          channel: stable
+      - name: Build unsigned iOS app
+        working-directory: mobile
+        run: |
+          flutter pub get --enforce-lockfile
+          cp ../public/android-chrome-512x512.png assets/icon/app_icon.png
+          dart run flutter_launcher_icons
+          flutter build ios --release --no-codesign \
+            --build-name="$SURE_BUILD_VERSION" --build-number="$SURE_BUILD_NUMBER"
+      - name: Package the IPA
+        run: |
+          mkdir -p package/Payload
+          ditto mobile/build/ios/iphoneos/Runner.app package/Payload/Runner.app
+          cd package
+          ditto -c -k --keepParent Payload "../Sure-Community-${SURE_BUILD_VERSION}-${SURE_BUILD_NUMBER}-unsigned.ipa"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Sure-Community-iOS
+          path: 'Sure-Community-*-unsigned.ipa'
+          retention-days: 7
+          if-no-files-found: error

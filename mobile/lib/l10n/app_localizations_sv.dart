@@ -80,6 +80,97 @@ class AppLocalizationsSv extends AppLocalizations {
   String get navHome => 'Hem';
 
   @override
+  String get investmentsTitle => 'Investeringar';
+
+  @override
+  String get investmentsMenuSubtitle => 'Innehav, fördelning och avkastning';
+
+  @override
+  String get investmentsPositions => 'Innehav';
+
+  @override
+  String get investmentsAllocation => 'Fördelning';
+
+  @override
+  String get investmentsPerformance => 'Avkastning';
+
+  @override
+  String get investmentsNoAccounts => 'Inga investerings- eller kryptokonton';
+
+  @override
+  String get investmentsNoPositions =>
+      'Inga innehav i den senaste ögonblicksbilden';
+
+  @override
+  String get investmentsUnavailable => 'Investeringsdata är inte tillgängliga.';
+
+  @override
+  String get investmentsSignIn =>
+      'Logga in igen för att läsa in investeringar.';
+
+  @override
+  String investmentsSnapshot(String date) {
+    return 'Innehav per $date';
+  }
+
+  @override
+  String investmentsQuantity(String quantity) {
+    return 'Antal $quantity';
+  }
+
+  @override
+  String investmentsCost(String cost) {
+    return 'Snittkostnad $cost';
+  }
+
+  @override
+  String get investmentsTargets => 'Målfördelning';
+
+  @override
+  String get investmentsTargetFormat =>
+      'En symbol och procentandel per rad, t.ex. ABC=60';
+
+  @override
+  String get investmentsInvalidTargets =>
+      'Ange unika symboler med vikter som summerar till 100 %.';
+
+  @override
+  String get investmentsTargetSaveError =>
+      'Det gick inte att spara målen på enheten.';
+
+  @override
+  String get investmentsTargetsUnavailable =>
+      'Mål kräver en komplett uppsättning innehav i en valuta.';
+
+  @override
+  String get investmentsWeightBasis =>
+      'Andel av innehaven i varje valuta, exklusive kontanter';
+
+  @override
+  String investmentsTargetComparison(String target, String gap) {
+    return 'Mål $target · Avvikelse $gap';
+  }
+
+  @override
+  String get investmentsThisMonth => 'Den här månaden';
+
+  @override
+  String get investmentsYearToDate => 'Hittills i år';
+
+  @override
+  String get investmentsMarketChange =>
+      'Marknadsförändring exklusive insättningar och uttag';
+
+  @override
+  String get navTransactions => 'Transaktioner';
+
+  @override
+  String get navSettings => 'Inställningar';
+
+  @override
+  String get navShowAmounts => 'Visa belopp';
+
+  @override
   String get navIntro => 'Intro';
 
   @override
