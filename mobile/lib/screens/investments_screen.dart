@@ -47,6 +47,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
   final _recentReports = <(DateTime?, DateTime), PortfolioReport>{};
   int _revision = 0;
   bool _byWallet = false, _crypto = false, _rateCurve = false;
+  String? _performanceWallet;
   int _sort = 0;
   final _selectedSlices = <(String, bool, bool), String?>{};
   DateTimeRange? _custom;
@@ -422,6 +423,47 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                   label: options[current]!)));
     }
 
+    if (_view == _View.performance) {
+      final quick = {
+        0: l.oneMonth,
+        1: l.threeMonths,
+        3: l.oneYear,
+        4: l.allTime
+      };
+      final others = {
+        2: l.investmentsYearToDate,
+        5: l.customDates,
+        for (var y = year - 1; y >= year - 5; y--) y: '$y'
+      };
+      return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(children: [
+            for (final p in quick.entries)
+              Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 4),
+                  child: SureChip(
+                      label: p.value,
+                      selected: _period == p.key,
+                      onSelected: (_) => _selectPeriod(p.key))),
+            PopupMenuButton<int>(
+                tooltip: l.navMore,
+                onSelected: _selectPeriod,
+                itemBuilder: (_) => [
+                      for (final p in others.entries)
+                        CheckedPopupMenuItem<int>(
+                            checked: p.key == _period,
+                            value: p.key,
+                            child: Text(p.value))
+                    ],
+                child: IgnorePointer(
+                    child: SureChip(
+                        label: others[_period] ?? l.navMore,
+                        selected: others.containsKey(_period),
+                        leading:
+                            const Icon(Icons.date_range_outlined, size: 16)))),
+          ]));
+    }
     return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Align(
@@ -873,67 +915,142 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
 
   List<Widget> _performanceView(List<InvestmentAccount> wallets,
       AppLocalizations l, bool hidden, PortfolioReport report) {
+    final scope =
+        wallets.where((w) => w.account.id == _performanceWallet).firstOrNull;
+    final range = _range();
     return [
-      SwitchListTile(
-          title: Text(l.returnCurve),
-          value: _rateCurve,
-          onChanged: (v) => setState(() => _rateCurve = v)),
-      for (final c in wallets.map((w) => w.account.currency).toSet())
+      if (wallets.length > 1)
+        DropdownButtonFormField<String>(
+          value: scope?.account.id ?? '',
+          isExpanded: true,
+          decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.account_balance_wallet_outlined)),
+          items: [
+            DropdownMenuItem(value: '', child: Text(l.performanceScope)),
+            for (final w in wallets)
+              DropdownMenuItem(
+                  value: w.account.id,
+                  child: Text(w.account.name, overflow: TextOverflow.ellipsis))
+          ],
+          onChanged: (id) => setState(() => _performanceWallet = id),
+        ),
+      const SizedBox(height: 8),
+      SureSegmentedControl<bool>(
+          selected: _rateCurve,
+          onChanged: (v) => setState(() => _rateCurve = v),
+          segments: [
+            SureSegment(value: false, label: l.performanceValue),
+            SureSegment(value: true, label: l.chartReturn)
+          ]),
+      for (final c in (scope == null
+          ? wallets.map((w) => w.account.currency).toSet()
+          : {scope.account.currency}))
         Builder(builder: (context) {
-          final r = report.byCurrency(c);
-          if (r.days.isEmpty)
+          final r = scope == null
+              ? report.byCurrency(c)
+              : PeriodReturn(
+                  report.wallets[(account: scope.account.id, currency: c)] ??
+                      []);
+          if (r.days.isEmpty) {
             return ListTile(
                 title: Text(c), subtitle: Text(l.coverageIncomplete));
+          }
           String cash(int? n) =>
               _money(n == null ? null : n / minorScale(c), c, hidden);
           final years = r.days.map((d) => d.date.year).toSet();
           final first = r.days.first.date, last = r.days.last.date;
+          final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
+          final verified = r.points.where((p) => p.rate != null).lastOrNull;
+          final uncheckedDay =
+              r.points.where((p) => p.capital == null).firstOrNull?.day.date;
+          final affected = <String>[];
+          if (uncheckedDay != null) {
+            for (final w in scope == null ? wallets : [scope]) {
+              final rows = report.wallets[(account: w.account.id, currency: c)];
+              if (rows != null &&
+                  rows.any((d) => d.date == uncheckedDay && !d.verified)) {
+                affected.add(w.account.name);
+              }
+            }
+          }
+          final theme = Theme.of(context).textTheme;
           return SureCard(
+              margin: const EdgeInsets.only(top: 10),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                Text('$c · ${_date(first)} – ${_date(last)}'),
-                const SizedBox(height: 8),
-                if (r.gain != null || r.twr != null) ...[
-                  Text(l.periodGain,
-                      style: Theme.of(context).textTheme.labelMedium),
-                  Text(_gain(r, c, hidden),
-                      style: Theme.of(context).textTheme.titleLarge),
-                ],
-                if (r.deposits != null)
-                  Text('${l.netContributions} · ${cash(r.deposits)}'),
-                const SizedBox(height: 12),
-                if (!hidden)
-                  PortfolioCurve(
-                      key: ValueKey((c, _period, _custom, _rateCurve)),
-                      points: r.points,
-                      rate: _rateCurve,
-                      currency: c,
-                      scale: minorScale(c),
-                      locale: _locale),
-                if (r.gain == null) Text(l.coverageIncomplete),
-                if (r.annualizedPersonalReturn != null)
-                  ListTile(
-                      title: Text(l.personalReturn),
-                      trailing:
-                          Text(_ratio(r.annualizedPersonalReturn, hidden))),
-                if (_period == 4 || _period >= 1900 || _period == 2) ...[
-                  Text(l.annualReturns,
-                      style: Theme.of(context).textTheme.titleMedium),
-                  for (final year in years.toList().reversed)
-                    Builder(builder: (context) {
-                      final y = PeriodReturn(
-                          r.days.where((d) => d.date.year == year).toList());
-                      return ListTile(
-                          title: Text(
-                              '${_date(y.days.first.date)} – ${_date(y.days.last.date)}'),
-                          subtitle: Text(
-                              '${l.netContributions}: ${cash(y.deposits)}'),
-                          trailing: Text(_gain(y, c, hidden)));
-                    }),
-                ],
-              ]));
-        })
+                    if (!hidden)
+                      PortfolioCurve(
+                          key: ValueKey((
+                            scope?.account.id,
+                            c,
+                            _period,
+                            _custom,
+                            _rateCurve
+                          )),
+                          points: r.points,
+                          rate: _rateCurve,
+                          currency: c,
+                          scale: minorScale(c),
+                          locale: _locale)
+                    else
+                      Text('••••', style: theme.headlineMedium),
+                    const Divider(height: 24),
+                    Text(
+                        r.days.length < expected
+                            ? l.performanceCoverage(r.days.length, expected)
+                            : l.performanceHistory,
+                        style: theme.labelLarge),
+                    Text('${_date(first)} – ${_date(last)} · $c',
+                        style: theme.bodySmall),
+                    if (r.gain == null || r.twr == null) ...[
+                      const SizedBox(height: 8),
+                      if (verified != null && verified.day.date != last)
+                        Text(
+                            l.performanceLastVerified(_date(verified.day.date)),
+                            style: theme.labelMedium),
+                      if (r.gain == null)
+                        Text(l.performancePartial, style: theme.bodySmall),
+                      for (final name in affected)
+                        Text(
+                            l.performanceCheckAccount(
+                                name, _date(uncheckedDay!)),
+                            style: theme.labelMedium),
+                    ],
+                    if (r.gain != null) ...[
+                      const SizedBox(height: 8),
+                      Text('${l.performanceInRange} · ${cash(r.gain)}'),
+                      Text('${l.netContributions} · ${cash(r.deposits)}',
+                          style: theme.bodySmall),
+                    ],
+                    if (r.annualizedPersonalReturn != null)
+                      ListTile(
+                          title: Text(l.personalReturn),
+                          trailing:
+                              Text(_ratio(r.annualizedPersonalReturn, hidden))),
+                    if (_period == 4 || _period >= 1900 || _period == 2) ...[
+                      Text(l.annualReturns,
+                          style: Theme.of(context).textTheme.titleMedium),
+                      for (final year in years.toList().reversed)
+                        Builder(builder: (context) {
+                          final y = PeriodReturn(r.days
+                              .where((d) => d.date.year == year)
+                              .toList());
+                          return ListTile(
+                              title: Text(
+                                  '${_date(y.days.first.date)} – ${_date(y.days.last.date)}'),
+                              subtitle: Text(
+                                  '${l.netContributions}: ${cash(y.deposits)}'),
+                              trailing: Text(_gain(y, c, hidden)));
+                        }),
+                    ],
+                  ]));
+        }),
+      ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+          title: Text(l.performanceHelp),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          children: [Text(l.performanceGuide)]),
     ];
   }
 

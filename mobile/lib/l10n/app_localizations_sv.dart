@@ -1690,4 +1690,58 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get activityUnavailable => 'Informationen kunde inte hämtas.';
+
+  @override
+  String get performanceValue => 'Värde';
+
+  @override
+  String get performanceScope => 'Alla portföljer';
+
+  @override
+  String get performanceReference => 'Startvärde + nettoinsättningar';
+
+  @override
+  String get performanceHelp => 'Så läser du diagrammet';
+
+  @override
+  String get performanceGuide =>
+      'Värdet omfattar innehav och kontanter. Referensen börjar vid startvärdet och justeras för insättningar och uttag. Skillnaden är vinsten eller förlusten under de observerade datumen. Tidsviktad avkastning (TWR) visar utvecklingen oberoende av kapitalflöden.';
+
+  @override
+  String performanceCoverage(int count, int total) {
+    return 'Historik · $count av $total dagar';
+  }
+
+  @override
+  String get performanceHistory => 'Observerade datum';
+
+  @override
+  String performanceLastVerified(String date) {
+    return 'Avkastning verifierad till $date';
+  }
+
+  @override
+  String get performancePartial =>
+      'Vissa saldon eller flöden är inte avstämda. Endast marknadsvärdet är tillgängligt för hela det observerade intervallet.';
+
+  @override
+  String get performanceOnlyDay => 'En dags verifierad avkastning';
+
+  @override
+  String get performanceInRange => 'Vinst under observerade datum';
+
+  @override
+  String performanceCapitalAsOf(String date) {
+    return 'Senast verifierade referensvärde den $date';
+  }
+
+  @override
+  String performanceOpening(String date) {
+    return 'Vid öppning den $date';
+  }
+
+  @override
+  String performanceCheckAccount(String account, String date) {
+    return '$account · Kontrollera rörelser den $date';
+  }
 }

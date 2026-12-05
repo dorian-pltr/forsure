@@ -3075,6 +3075,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load this information.'**
   String get activityUnavailable;
+
+  /// No description provided for @performanceValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get performanceValue;
+
+  /// No description provided for @performanceScope.
+  ///
+  /// In en, this message translates to:
+  /// **'All portfolios'**
+  String get performanceScope;
+
+  /// No description provided for @performanceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening value + net deposits'**
+  String get performanceReference;
+
+  /// No description provided for @performanceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How to read this chart'**
+  String get performanceHelp;
+
+  /// No description provided for @performanceGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'The value includes cash and holdings. The reference starts at the opening value, rises with deposits and falls with withdrawals. The difference is the gain or loss over the observed dates. Time-weighted return (TWR) measures how the investments performed after removing the effect of those flows.'**
+  String get performanceGuide;
+
+  /// No description provided for @performanceCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage · {count} of {total} days'**
+  String performanceCoverage(int count, int total);
+
+  /// No description provided for @performanceHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed dates'**
+  String get performanceHistory;
+
+  /// No description provided for @performanceLastVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Return verified through {date}'**
+  String performanceLastVerified(String date);
+
+  /// No description provided for @performancePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Some balances or cash flows are unverified. Only the market value is available for the full observed interval.'**
+  String get performancePartial;
+
+  /// No description provided for @performanceOnlyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'One daily return verified'**
+  String get performanceOnlyDay;
+
+  /// No description provided for @performanceInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain on observed dates'**
+  String get performanceInRange;
+
+  /// No description provided for @performanceCapitalAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Last verified baseline on {date}'**
+  String performanceCapitalAsOf(String date);
+
+  /// No description provided for @performanceOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening on {date}'**
+  String performanceOpening(String date);
+
+  /// No description provided for @performanceCheckAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} · Check movements on {date}'**
+  String performanceCheckAccount(String account, String date);
 }
 
 class _AppLocalizationsDelegate

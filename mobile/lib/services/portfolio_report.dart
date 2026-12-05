@@ -124,6 +124,10 @@ class PortfolioReport {
       final tradeByDay = _byDay(trades);
       final walletDays = <ReturnDay>[];
       for (final row in balances) {
+        if (row['start_balance_cents'] is! int ||
+            row['end_balance_cents'] is! int) {
+          continue;
+        }
         final date = row['date'] as String;
         walletDays.add(walletDay(row, txByDay[date] ?? [],
             tradeByDay[date] ?? [], selected, confirmedTransfers ?? {}));

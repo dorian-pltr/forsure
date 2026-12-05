@@ -84,8 +84,40 @@ class _Fixtures extends InvestmentsService {
     report.securities[(currency: 'EUR', security: 'NOVA')] = [
       days([51000, 51800, 50200, 51300, 51000, 50000])
     ];
-    report.wallets[(account: 'demo', currency: 'EUR')] =
-        days([146000, 148150, 147030, 147080, 150900, 152000]);
+    report.wallets[(account: 'demo', currency: 'EUR')] = [
+      ...days([146000, 148150, 147030, 147080]),
+      ReturnDay(date.add(const Duration(days: 3)), 147080, 150900,
+          inflow: 3000),
+      ReturnDay(date.add(const Duration(days: 4)), 150900, 152000),
+    ];
+    return report;
+  }
+}
+
+class _PartialFixtures extends _Fixtures {
+  @override
+  Future<List<InvestmentAccount>> positions(String token) async => [
+        ...await super.positions(token),
+        InvestmentAccount(
+            Account(
+                id: 'second',
+                name: 'Compte récent',
+                currency: 'EUR',
+                balance: '15',
+                accountType: 'crypto'),
+            [])
+      ];
+  @override
+  Future<PortfolioReport> report(List<InvestmentAccount> wallets, String token,
+      DateTime? start, DateTime end,
+      {bool Function()? cancelled}) async {
+    final report =
+        await super.report(wallets, token, start, end, cancelled: cancelled);
+    report.wallets[(account: 'second', currency: 'EUR')] = [
+      ReturnDay(date.add(const Duration(days: 2)), 1500, 1500),
+      ReturnDay(date.add(const Duration(days: 3)), 1500, 1600, verified: false),
+      ReturnDay(date.add(const Duration(days: 4)), 1600, 1600)
+    ];
     return report;
   }
 }
@@ -124,11 +156,91 @@ void main() {
     await tester.pumpWidget(screen(false));
     await tester.pumpAndSettle();
     expect(find.textContaining('Valeur de marché'), findsOneWidget);
-    expect(find.textContaining('Capital net'), findsNothing);
+    expect(find.text('Valeur initiale + apports nets'), findsNothing);
     await tester.pumpWidget(screen(true));
     await tester.pumpAndSettle();
     expect(find.text('Performance indisponible'), findsOneWidget);
     expect(find.byKey(const ValueKey('portfolio-plot')), findsNothing);
+  });
+  testWidgets(
+      'a partial report dates the last known baseline and return separately from the latest balance',
+      (tester) async {
+    final points = PeriodReturn([
+      ReturnDay(DateTime.utc(2026, 11, 28), 100000, 110000),
+      ReturnDay(DateTime.utc(2026, 11, 29), 110000, 160000, inflow: 50000),
+      ReturnDay(DateTime.utc(2026, 11, 30), 160000, 171000, verified: false)
+    ]).points;
+    Widget chart(bool rate, List<ReturnPoint> series) => MaterialApp(
+        locale: const Locale('fr'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+            body: PortfolioCurve(
+                points: series,
+                rate: rate,
+                currency: 'EUR',
+                scale: 100,
+                locale: 'fr')));
+    await tester.pumpWidget(chart(false, points));
+    await tester.pumpAndSettle();
+    expect(find.text('Dernière référence vérifiée au 29 nov. 2026'),
+        findsOneWidget);
+    expect(find.text('30 nov. 2026'), findsOneWidget);
+    expect(points[1].capital, 150000);
+    await tester.pumpWidget(chart(true, points));
+    await tester.pumpAndSettle();
+    expect(find.text('29 nov. 2026'), findsOneWidget);
+    expect(find.text('30 nov. 2026'), findsNothing);
+    expect(points[1].rate, closeTo(.10, 1e-10));
+    final one = [points.first, points.last];
+    await tester.pumpWidget(chart(true, one));
+    await tester.pumpAndSettle();
+    expect(
+        find.text('Une seule journée de rendement vérifiée'), findsOneWidget);
+    expect(find.text('28 nov. 2026'), findsOneWidget);
+    expect(find.byKey(const ValueKey('portfolio-plot')), findsNothing);
+  });
+  testWidgets('a recent wallet limits only the combined history',
+      (tester) async {
+    final service = _PartialFixtures();
+    addTearDown(service.close);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await loadPreviewFonts(tester);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth()),
+          ChangeNotifierProvider<PrivacyProvider>(
+              create: (_) => PrivacyProvider(initialHidden: false))
+        ],
+        child: MaterialApp(
+            locale: const Locale('fr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: SureTheme.light.copyWith(platform: TargetPlatform.iOS),
+            builder: (context, child) =>
+                RepaintBoundary(key: const Key('frame'), child: child!),
+            home: InvestmentsScreen(service: service))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Performance').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3 jours sur'), findsOneWidget);
+    expect(find.textContaining('Compte récent · Mouvements à vérifier'),
+        findsOneWidget);
+    await tester.tap(find.text('Rendement').first);
+    await tester.pumpAndSettle();
+    await capture(tester, 'historique-partiel-390');
+    expect(
+        find.text('Une seule journée de rendement vérifiée'), findsOneWidget);
+    await tester.tap(find.text('Tous les portefeuilles').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Portefeuille démo').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('5 jours sur'), findsOneWidget);
+    expect(find.byKey(const ValueKey('portfolio-plot')), findsOneWidget);
+    expect(find.textContaining('Mouvements à vérifier'), findsNothing);
   });
   for (final width in [320.0, 390.0]) {
     testWidgets('French investment tabs and chart gestures at $width points',
@@ -226,7 +338,7 @@ void main() {
       final rect = tester.getRect(plot);
       await tester.tapAt(rect.centerLeft + const Offset(1, 0));
       await tester.pumpAndSettle();
-      expect(find.text('4 oct. 2026'), findsOneWidget);
+      expect(find.text('À l’ouverture du 5 oct. 2026'), findsOneWidget);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: Offset.zero);
       await mouse.moveTo(rect.centerRight - const Offset(1, 0));
@@ -236,12 +348,14 @@ void main() {
       await tester.dragFrom(
           rect.centerLeft + const Offset(3, 0), Offset(rect.width * .8, 0));
       await tester.pumpAndSettle();
-      expect(find.text('4 oct. 2026'), findsNothing);
+      expect(find.text('À l’ouverture du 5 oct. 2026'), findsNothing);
       await capture(tester, 'performance-${width.toInt()}');
-      await tester.tap(find.byType(Switch));
+      await tester.ensureVisible(find.text('Rendement').first);
+      await tester.tap(find.text('Rendement').first);
       await tester.pumpAndSettle();
       expect(tester.widget<PortfolioCurve>(find.byType(PortfolioCurve)).rate,
           isTrue);
+      await capture(tester, 'rendement-${width.toInt()}');
       await tester.tap(find.byIcon(Icons.visibility_outlined));
       await tester.pumpAndSettle();
       expect(find.byType(PortfolioCurve), findsNothing);

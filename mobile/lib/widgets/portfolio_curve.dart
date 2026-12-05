@@ -33,28 +33,34 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
     final amber = dark ? Colors.amberAccent : const Color(0xff935900);
     final teal = dark ? Colors.tealAccent : const Color(0xff007568);
     final l = AppLocalizations.of(context);
-    if (rate && points.every((p) => p.rate == null))
-      return Text(l.returnUnavailable);
-    final opening = points.first.day.open.toDouble() / scale;
-    final primary = <double?>[
-      rate ? (points.first.day.open > 0 ? 0 : null) : opening,
-      for (final p in points) rate ? p.rate : p.day.close / scale
+    final verified =
+        rate ? points.where((p) => p.rate != null).toList() : points;
+    if (verified.isEmpty) {
+      return Text(l.returnUnavailable, style: theme.textTheme.titleMedium);
+    }
+    final first = verified.first;
+    final opening = first.day.open / scale;
+    final includeOpening = !rate || first.day.open > 0;
+    final primary = <double>[
+      if (includeOpening) rate ? 0 : opening,
+      for (final p in verified) rate ? p.rate! : p.day.close / scale,
     ];
-    final hasCapital = !rate && points.any((p) => p.capital != null);
+    final lastCapital = points.lastIndexWhere((p) => p.capital != null);
+    final hasCapital = !rate && lastCapital >= 0;
     final secondary = <double?>[
       if (hasCapital) opening,
       if (hasCapital)
-        for (final p in points) p.capital == null ? null : p.capital! / scale
+        for (final p in points) p.capital == null ? null : p.capital! / scale,
     ];
     final dates = [
-      points.first.day.date.subtract(const Duration(days: 1)),
-      for (final p in points) p.day.date
+      if (includeOpening) first.day.date.subtract(const Duration(days: 1)),
+      for (final p in verified) p.day.date,
     ];
-    final numbers = [...primary, ...secondary].whereType<double>().toList();
+    final numbers = [...primary, ...secondary.whereType<double>()];
     if (numbers.isEmpty) return const SizedBox.shrink();
     final low = numbers.reduce(math.min), high = numbers.reduce(math.max);
     final fmt = rate
-        ? NumberFormat.decimalPercentPattern(locale: locale, decimalDigits: 1)
+        ? NumberFormat.decimalPercentPattern(locale: locale, decimalDigits: 2)
         : NumberFormat.simpleCurrency(locale: locale, name: currency);
     final index = dates.indexOf(selectedDay ?? dates.last);
     final active = index < 0 ? dates.length - 1 : index;
@@ -63,81 +69,106 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
       if (dates[i] != selectedDay) setState(() => selectedDay = dates[i]);
     }
 
-    Widget legend(String label, double? value, Color color, IconData icon) =>
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 4),
-          Flexible(
-              child: Text('$label  ${value == null ? "—" : fmt.format(value)}',
-                  style: theme.textTheme.labelMedium))
-        ]);
+    final label = rate ? l.chartReturn : l.chartMarketValue;
+    String amount(double value) =>
+        (rate && value > 0 ? '+' : '') + fmt.format(value);
+    final stamp = DateFormat.yMMMd(locale);
+    String dateAt(int i) => includeOpening && i == 0
+        ? l.performanceOpening(stamp.format(first.day.date))
+        : stamp.format(dates[i]);
+    final chartColor =
+        rate && primary.last < 0 ? theme.colorScheme.error : firstColor;
+    final singleDay = rate && verified.length == 1;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(DateFormat.yMMMd(locale).format(dates[active]),
-          style: theme.textTheme.labelMedium),
-      Wrap(spacing: 16, runSpacing: 4, children: [
-        legend(rate ? l.chartReturn : l.chartMarketValue, primary[active],
-            firstColor, Icons.show_chart),
-        if (hasCapital)
-          legend(l.chartNetCapital, secondary[active], amber,
-              Icons.horizontal_rule)
-      ]),
-      const SizedBox(height: 8),
-      Text(fmt.format(high), style: theme.textTheme.labelSmall),
-      LayoutBuilder(builder: (context, box) {
-        void inspect(double x) {
-          final t = (x / box.maxWidth).clamp(0, 1) *
-              dates.last.difference(dates.first).inDays;
-          var best = 0;
-          for (var i = 1; i < dates.length; i++) {
-            if ((dates[i].difference(dates.first).inDays - t).abs() <
-                (dates[best].difference(dates.first).inDays - t).abs())
-              best = i;
+      Text(label, style: theme.textTheme.labelLarge),
+      Text(amount(primary[active]),
+          style: theme.textTheme.headlineMedium?.copyWith(
+              color: rate
+                  ? (primary[active] < 0 ? theme.colorScheme.error : teal)
+                  : null,
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()])),
+      Text(dateAt(active), style: theme.textTheme.bodySmall),
+      if (singleDay) ...[
+        const SizedBox(height: 8),
+        Text(l.performanceOnlyDay, style: theme.textTheme.bodyMedium),
+      ] else ...[
+        const SizedBox(height: 14),
+        Text(fmt.format(high), style: theme.textTheme.labelSmall),
+        LayoutBuilder(builder: (context, box) {
+          void inspect(double x) {
+            final t = (x / box.maxWidth).clamp(0, 1) *
+                dates.last.difference(dates.first).inDays;
+            var best = 0;
+            for (var i = 1; i < dates.length; i++) {
+              if ((dates[i].difference(dates.first).inDays - t).abs() <
+                  (dates[best].difference(dates.first).inDays - t).abs()) {
+                best = i;
+              }
+            }
+            select(best);
           }
-          select(best);
-        }
 
-        String spoken(int i) =>
-            '${DateFormat.yMMMd(locale).format(dates[i])} · ${primary[i] == null ? "—" : fmt.format(primary[i])}';
-        return Semantics(
-            label: rate ? l.chartReturn : l.chartMarketValue,
-            value: spoken(active),
-            increasedValue:
-                active + 1 < dates.length ? spoken(active + 1) : null,
-            decreasedValue: active > 0 ? spoken(active - 1) : null,
-            onIncrease:
-                active + 1 < dates.length ? () => select(active + 1) : null,
-            onDecrease: active > 0 ? () => select(active - 1) : null,
-            child: MouseRegion(
-                cursor: SystemMouseCursors.precise,
-                onHover: (e) => inspect(e.localPosition.dx),
-                onExit: (_) => setState(() => selectedDay = null),
-                child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    key: const ValueKey('portfolio-plot'),
-                    onTapDown: (e) => inspect(e.localPosition.dx),
-                    onHorizontalDragUpdate: (e) => inspect(e.localPosition.dx),
-                    child: SizedBox(
-                        width: double.infinity,
-                        height: 142,
-                        child: CustomPaint(
-                            painter: _Lines(
-                                primary,
-                                secondary,
-                                dates,
-                                low,
-                                high,
-                                firstColor,
-                                amber,
-                                active,
-                                theme.dividerColor))))));
-      }),
-      Text(fmt.format(low), style: theme.textTheme.labelSmall),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(DateFormat.MMMd(locale).format(dates.first),
-            style: theme.textTheme.labelSmall),
-        Text(DateFormat.MMMd(locale).format(dates.last),
-            style: theme.textTheme.labelSmall)
-      ])
+          String spoken(int i) => '${dateAt(i)} · ${amount(primary[i])}';
+          return Semantics(
+              label: rate ? l.chartReturn : l.chartMarketValue,
+              value: spoken(active),
+              increasedValue:
+                  active + 1 < dates.length ? spoken(active + 1) : null,
+              decreasedValue: active > 0 ? spoken(active - 1) : null,
+              onIncrease:
+                  active + 1 < dates.length ? () => select(active + 1) : null,
+              onDecrease: active > 0 ? () => select(active - 1) : null,
+              child: MouseRegion(
+                  cursor: SystemMouseCursors.precise,
+                  onHover: (e) => inspect(e.localPosition.dx),
+                  onExit: (_) => setState(() => selectedDay = null),
+                  child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      key: const ValueKey('portfolio-plot'),
+                      onTapDown: (e) => inspect(e.localPosition.dx),
+                      onHorizontalDragUpdate: (e) =>
+                          inspect(e.localPosition.dx),
+                      child: SizedBox(
+                          width: double.infinity,
+                          height: 160,
+                          child: CustomPaint(
+                              painter: _Lines(
+                                  primary,
+                                  secondary,
+                                  dates,
+                                  low,
+                                  high,
+                                  chartColor,
+                                  amber,
+                                  active,
+                                  theme.dividerColor))))));
+        }),
+        Text(fmt.format(low), style: theme.textTheme.labelSmall),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text(DateFormat.MMMd(locale).format(first.day.date),
+              style: theme.textTheme.labelSmall),
+          Text(DateFormat.MMMd(locale).format(dates.last),
+              style: theme.textTheme.labelSmall)
+        ])
+      ],
+      if (hasCapital) ...[
+        const SizedBox(height: 10),
+        Row(children: [
+          Icon(Icons.horizontal_rule, size: 18, color: amber),
+          const SizedBox(width: 6),
+          Expanded(
+              child: Text(l.performanceReference,
+                  style: theme.textTheme.bodySmall)),
+          Text(fmt.format(secondary[active] ?? secondary[lastCapital + 1]!),
+              style: theme.textTheme.labelMedium),
+        ]),
+        if (secondary[active] == null)
+          Text(
+              l.performanceCapitalAsOf(
+                  stamp.format(points[lastCapital].day.date)),
+              style: theme.textTheme.bodySmall),
+      ],
     ]);
   }
 }
@@ -162,39 +193,69 @@ class _Lines extends CustomPainter {
         size.width * dates[active].difference(dates.first).inDays / days;
     canvas.drawLine(Offset(markerX, 0), Offset(markerX, size.height),
         Paint()..color = grid);
-    void line(List<double?> values, Color color) {
-      final path = Path();
-      var move = true;
+    void line(List<double?> values, Color color, {bool fill = false}) {
+      final stroke = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = fill ? 2.6 : 1.6;
+      final gradient = Paint()
+        ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              color.withValues(alpha: .18),
+              color.withValues(alpha: 0)
+            ]).createShader(Offset.zero & size);
+      final segment = <Offset>[];
+      Offset? marker;
+      void drawSegment() {
+        if (segment.isEmpty) return;
+        final path = Path()..moveTo(segment.first.dx, segment.first.dy);
+        for (var j = 1; j < segment.length; j++) {
+          if (!fill) path.lineTo(segment[j].dx, segment[j - 1].dy);
+          path.lineTo(segment[j].dx, segment[j].dy);
+        }
+        if (fill && segment.length > 1) {
+          final area = Path.from(path)
+            ..lineTo(segment.last.dx, size.height)
+            ..lineTo(segment.first.dx, size.height)
+            ..close();
+          canvas.drawPath(area, gradient);
+        }
+        canvas.drawPath(path, stroke);
+        if (segment.length == 1) {
+          canvas.drawCircle(segment.first, 2, Paint()..color = color);
+        }
+        segment.clear();
+      }
+
       for (var i = 0; i < values.length; i++) {
         final n = values[i];
-        if (n == null) {
-          move = true;
-          continue;
+        if (n == null ||
+            (i > 0 && dates[i].difference(dates[i - 1]).inDays != 1)) {
+          drawSegment();
         }
+        if (n == null) continue;
         final x = size.width * dates[i].difference(dates.first).inDays / days;
         final y = high == low
             ? size.height / 2
-            : (high - n) / (high - low) * (size.height - 4) + 2;
-        if (move || (i > 0 && dates[i].difference(dates[i - 1]).inDays != 1)) {
-          path.moveTo(x, y);
-        } else {
-          path.lineTo(x, y);
-        }
-        if (i == active || move)
-          canvas.drawCircle(
-              Offset(x, y), i == active ? 4 : 1.8, Paint()..color = color);
-        move = false;
+            : (high - n) / (high - low) * (size.height - 8) + 4;
+        final point = Offset(x, y);
+        segment.add(point);
+        if (i == active) marker = point;
       }
-      canvas.drawPath(
-          path,
-          Paint()
-            ..color = color
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2);
+      drawSegment();
+      if (marker != null) {
+        canvas.drawCircle(
+            marker, 7, Paint()..color = color.withValues(alpha: .15));
+        canvas.drawCircle(marker, 3.8, Paint()..color = color);
+      }
     }
 
     line(capital, second);
-    line(main, first);
+    line(main, first, fill: true);
   }
 
   @override

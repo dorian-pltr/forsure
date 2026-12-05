@@ -495,5 +495,19 @@
   "introTitle": "Premiers pas",
   "introPending": "Le parcours de découverte sera bientôt disponible.",
   "introAssistant": "Ouvrir l’assistant",
-  "activityUnavailable": "Impossible de charger ces informations."
+  "activityUnavailable": "Impossible de charger ces informations.",
+  "performanceValue": "Valeur",
+  "performanceScope": "Tous les portefeuilles",
+  "performanceReference": "Valeur initiale + apports nets",
+  "performanceHelp": "Lire ce graphique",
+  "performanceGuide": "La valeur inclut les titres et les espèces. La ligne de référence part de la valeur initiale, monte avec les versements et baisse avec les retraits. L’écart donne le gain ou la perte sur les dates observées. Le rendement pondéré dans le temps (TWR) mesure la performance des placements en neutralisant ces mouvements.",
+  "performanceCoverage": "Historique disponible · {count} jours sur {total}",
+  "performanceHistory": "Dates observées",
+  "performanceLastVerified": "Rendement vérifié jusqu’au {date}",
+  "performancePartial": "Certains soldes ou mouvements restent à rapprocher. Seule la valeur de marché est disponible sur tout l’intervalle observé.",
+  "performanceOnlyDay": "Une seule journée de rendement vérifiée",
+  "performanceInRange": "Gain sur les dates observées",
+  "performanceCapitalAsOf": "Dernière référence vérifiée au {date}",
+  "performanceOpening": "À l’ouverture du {date}",
+  "performanceCheckAccount": "{account} · Mouvements à vérifier le {date}"
 }
