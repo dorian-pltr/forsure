@@ -10,20 +10,21 @@
       "developerName": "Sure contributors and dorian-pltr",
       "subtitle": "Companion app for self-hosted Sure",
       "localizedDescription": "Independent Sure fork with a compact navigation bar and a native view of investment positions, allocation and market returns. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.12.5/public/android-chrome-512x512.png",
-      "version": "2026.12.5",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.4/public/android-chrome-512x512.png",
+      "version": "2026.11.30",
       "versionDate": "2026-12-05",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.12.5/Sure-Community-2026.12.5-3-unsigned.ipa",
-      "size": 11127075,
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.4/Sure-Community-2026.11.30-4-unsigned.ipa",
+      "size": 11243990,
       "versions": [
         {
-          "version": "2026.12.5",
-          "buildVersion": "3",
+          "version": "2026.11.30",
+          "buildVersion": "4",
+          "localizedDescription": "Sure Community 2026.11.30.4 — native positions, allocation and performance.",
           "date": "2026-12-05",
-          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.12.5/Sure-Community-2026.12.5-3-unsigned.ipa",
-          "size": 11127075,
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.4/Sure-Community-2026.11.30-4-unsigned.ipa",
+          "size": 11243990,
           "minOSVersion": "15.0",
-          "sha256": "e108fe92431ba4cdc848aa85451b6dbd4de9448bb471521808ea5a4c9c0a4a7b"
+          "sha256": "c31f95205a05eb9942858350c5859e00b39b92bdbf388de4f00c30a40261c5b6"
         }
       ],
       "appPermissions": {
