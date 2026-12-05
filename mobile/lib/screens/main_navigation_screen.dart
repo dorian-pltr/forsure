@@ -30,6 +30,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   final _visitedTabs = <_Tab>{};
   _Tab? _selectedTab;
   bool _settingsOpen = false;
+  bool _floatingTabs = false;
 
   void _selectTab(_Tab tab) {
     setState(() {
@@ -144,6 +145,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         selectedTab == _Tab.budgets;
 
     return Scaffold(
+      extendBody: tabs.length > 1 && _floatingTabs,
       appBar: _settingsOpen
           ? AppBar(
               leading: BackButton(onPressed: () => _selectTab(selectedTab)),
@@ -194,6 +196,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     }
                 ],
               selected: selectedIndex,
+              onFloatingChanged: (value) =>
+                  setState(() => _floatingTabs = value),
               onChanged: (i) => _selectTab(tabs[i]),
               fallback: DecoratedBox(
                 decoration: BoxDecoration(

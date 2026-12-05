@@ -1,5 +1,6 @@
 import '../support/mobile_preview.dart';
 import 'package:sure_mobile/services/log_service.dart';
+import 'package:sure_mobile/widgets/sure_ios_tab_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:sure_mobile/models/account.dart';
 import 'package:sure_mobile/screens/calendar_screen.dart';
@@ -138,6 +139,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+
+      final tabs = tester.widget<SureIosTabBar>(find.byType(SureIosTabBar));
+      final feed = find.byType(CustomScrollView).first;
+      final dockedBottom = tester.getBottomLeft(feed).dy;
+      tabs.onFloatingChanged(true);
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(feed).dy, tester.view.physicalSize.height);
+      expect(dockedBottom, lessThan(tester.getBottomLeft(feed).dy));
+      tabs.onFloatingChanged(false);
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(feed).dy, dockedBottom);
 
       NavigationBar bar() => tester.widget(find.byType(NavigationBar));
       expect(

@@ -17,12 +17,11 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      // Setting an explicit ListView padding opts out of the scroll view's
-      // automatic safe-area inset, so restore it with SafeArea (keeps the group
-      // clear of the status bar / home indicator).
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+              16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
           children: [
             SureListGroup(
               children: [

@@ -439,8 +439,8 @@ class DashboardScreenState extends State<DashboardScreen> {
                 ..._buildFilteredAccountsSection(accountsProvider),
 
                 // Bottom padding
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: 24),
+                SliverToBoxAdapter(
+                  child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
                 ),
               ],
             ),

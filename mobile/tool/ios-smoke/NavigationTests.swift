@@ -17,6 +17,10 @@ final class NavigationTests: XCTestCase {
     attachment.name = "system-tab-bar-dark.png"
     attachment.lifetime = .keepAlways
     add(attachment)
+    for _ in 0..<4 { app.swipeUp() }
+    let finalRow = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Position 19")).firstMatch
+    XCTAssertTrue(finalRow.waitForExistence(timeout: 8))
+    XCTAssertLessThan(finalRow.frame.maxY, tabs.buttons["Investir"].frame.minY)
     invest.tap()
     let picker = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Ensemble")).firstMatch
     XCTAssertTrue(picker.waitForExistence(timeout: 8))
@@ -32,6 +36,7 @@ final class NavigationTests: XCTestCase {
     cancel.tap()
     XCTAssertTrue(updated.waitForExistence(timeout: 8))
     app.tabBars.buttons["Accueil"].tap()
+    for _ in 0..<4 { app.swipeDown() }
     XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Portefeuille démo")).firstMatch.waitForExistence(timeout: 8))
   }
 }
