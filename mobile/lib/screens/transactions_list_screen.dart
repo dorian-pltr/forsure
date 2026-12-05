@@ -18,6 +18,7 @@ import '../services/log_service.dart';
 import '../theme/sure_tokens.dart';
 import '../providers/privacy_provider.dart';
 import '../utils/amount_parser.dart';
+import '../utils/finance_display.dart';
 import '../utils/money_masker.dart';
 import '../utils/split_list_grouping.dart';
 import '../widgets/money_text.dart';
@@ -54,6 +55,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
   // and a sign either before or after the symbol)
   Map<String, dynamic> _getAmountDisplayInfo(
     String amount,
+    String currency,
     bool isAsset,
     bool isLiability,
   ) {
@@ -72,7 +74,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
 
       return {
         'isPositive': isPositive,
-        'displayAmount': parsed.displayText,
+        'displayAmount': displayMoney(context,numericValue.abs(),currency),
         'trend': trend,
         'color': SureMoney.color(context, trend),
         'icon': isPositive ? Icons.arrow_upward : Icons.arrow_downward,
@@ -669,7 +671,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
 
                 // Compute display info once to avoid duplicate parsing
                 final displayInfo = _getAmountDisplayInfo(
-                  transaction.amount,
+                  transaction.amountDecimal ?? transaction.amount,
+                  transaction.currency,
                   widget.account.isAsset,
                   widget.account.isLiability,
                 );
@@ -783,7 +786,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    transaction.date,
+                                    displayDate(context,transaction.date),
                                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                           color: colorScheme.onSurfaceVariant,
                                         ),

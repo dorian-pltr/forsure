@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sure_mobile/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,6 +31,7 @@ void main() {
       ChangeNotifierProvider<PrivacyProvider>(
         create: (_) => PrivacyProvider(),
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: SureTheme.light,
           home: Scaffold(body: AccountCard(account: a)),
         ),
@@ -46,14 +48,14 @@ void main() {
   testWidgets('liability balance uses the destructive design-system token',
       (tester) async {
     await pump(tester, account('liability'));
-    final balance = tester.widget<Text>(find.text('USD 100.00'));
+    final balance = tester.widget<Text>(find.text(r'$100.00'));
     expect(balance.style?.color, SureTokens.light.destructive);
   });
 
   testWidgets('asset balance keeps default (non-destructive) color',
       (tester) async {
     await pump(tester, account('asset'));
-    final balance = tester.widget<Text>(find.text('USD 100.00'));
+    final balance = tester.widget<Text>(find.text(r'$100.00'));
     expect(balance.style?.color, isNot(SureTokens.light.destructive));
   });
 }

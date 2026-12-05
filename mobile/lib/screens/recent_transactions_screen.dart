@@ -1,3 +1,4 @@
+import '../utils/finance_display.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -160,7 +161,6 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
             : l.navTransactions),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
         actions: [
-          ...widget.appBarActions,
           PopupMenuButton<int>(
             initialValue: _transactionLimit,
             icon: const Icon(Icons.filter_list),
@@ -186,6 +186,7 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
               );
             }).toList(),
           ),
+          ...widget.appBarActions,
         ],
       ),
       body: RefreshIndicator(
@@ -273,7 +274,8 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
 
     double? amount;
     try {
-      amount = AmountParser.parse(transaction.amount).value;
+      amount = double.tryParse(transaction.amountDecimal ?? '') ??
+          AmountParser.parse(transaction.amount, locale: 'en').value;
     } on FormatException {
       // Keep the list renderable if the server returns a malformed amount.
     }
@@ -299,9 +301,9 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     String formattedDate;
     try {
       final date = DateTime.parse(transaction.date);
-      formattedDate = DateFormat(
-              'yyyy-MM-dd HH:mm', Localizations.localeOf(context).toString())
-          .format(date);
+      formattedDate =
+          DateFormat.yMMMd(Localizations.localeOf(context).toString())
+              .format(date);
     } catch (e) {
       formattedDate = transaction.date;
     }
@@ -365,7 +367,7 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         MoneyMasker.mask(
           amount == null
               ? transaction.amount
-              : '$sign${transaction.currency} ${_formatAmount(amount.abs())}',
+              : '$sign${displayMoney(context, amount.abs(), transaction.currency)}',
           hidden: hideAmounts,
         ),
         trend: moneyTrend,
@@ -375,11 +377,5 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         ),
       ),
     );
-  }
-
-  String _formatAmount(double amount) {
-    // Support up to 8 decimal places, but omit unnecessary trailing zeros
-    final formatter = NumberFormat('#,##0.########');
-    return formatter.format(amount);
   }
 }

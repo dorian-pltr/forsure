@@ -1620,4 +1620,71 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get transactionsListSplitStatusUnknown =>
       'Det gick inte att kontrollera om transaktionen är uppdelad. Försök igen.';
+
+  @override
+  String get netWorthTitle => 'Nettoförmögenhet';
+
+  @override
+  String get navActivity => 'Aktivitet';
+
+  @override
+  String get chartMarketValue => 'Marknadsvärde';
+
+  @override
+  String get chartNetCapital => 'Nettokapital';
+
+  @override
+  String get chartReturn => 'Avkastning';
+
+  @override
+  String get chartTotal => 'Totalt';
+
+  @override
+  String get returnUnavailable => 'Avkastning saknas';
+
+  @override
+  String get bankAccountType => 'Bankkonto';
+
+  @override
+  String get creditCardType => 'Kreditkort';
+
+  @override
+  String get investmentType => 'Investering';
+
+  @override
+  String get loanType => 'Lån';
+
+  @override
+  String get propertyType => 'Fastighet';
+
+  @override
+  String get vehicleType => 'Fordon';
+
+  @override
+  String get otherAssetType => 'Annan tillgång';
+
+  @override
+  String get otherLiabilityType => 'Annan skuld';
+
+  @override
+  String get positionUnitCost => 'Genomsnittligt pris';
+
+  @override
+  String get positionUnits => 'Antal';
+
+  @override
+  String get positionSnapshotDate => 'Positionsdatum';
+
+  @override
+  String get positionAcquisition => 'Anskaffning';
+
+  @override
+  String get introTitle => 'Kom igång';
+
+  @override
+  String get introPending =>
+      'Den guidade introduktionen blir snart tillgänglig.';
+
+  @override
+  String get introAssistant => 'Öppna assistenten';
 }

@@ -8,6 +8,11 @@ import '../services/portfolio_reader.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/sure_list_group.dart';
+import '../widgets/sure_icon.dart';
+import '../theme/sure_colors.dart';
+import '../services/portfolio_report.dart';
+import '../utils/finance_display.dart';
 
 enum ActivityKind { connections, bills }
 
@@ -89,16 +94,18 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
                   onRefresh: _refresh,
                   child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
                       children: [
-                        if (rows.isEmpty)
-                          ListTile(
-                              title:
-                                  Text(isSync ? l.noConnections : l.noBills)),
-                        for (final row in rows)
-                          if (isSync)
-                            _connection(row, l)
-                          else
-                            _bill(row, l, hidden),
+                        SureListGroup(children: [
+                          if (rows.isEmpty)
+                            SureListRow(
+                                title: isSync ? l.noConnections : l.noBills),
+                          for (final row in rows)
+                            if (isSync)
+                              _connection(row, l)
+                            else
+                              _bill(row, l, hidden),
+                        ])
                       ]));
             }));
   }
@@ -108,19 +115,25 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
     final date = DateTime.tryParse('${sync?['last_synced_at']}')?.toLocal();
     final attention = r['requires_update'] == true ||
         ['failed', 'stale'].contains(latest?['status']);
-    return ListTile(
-        leading: Icon(attention ? Icons.warning_amber : Icons.sync),
-        title: Text('${r['name'] ?? r['provider']}'),
-        subtitle: Text([
+    return SureListRow(
+        leading: SureIcon(attention ? SureIcons.circleAlert : SureIcons.refresh,
+            color: SureColors.of(context).palette.textSecondary),
+        title: '${r['name'] ?? r['provider']}',
+        subtitle: [
           if (attention) l.toReview,
           if (sync?['status_summary'] != null) '${sync['status_summary']}',
           date == null
               ? l.lastSyncUnknown
-              : '${l.lastSync} · ${DateFormat.yMMMd().add_Hm().format(date)}'
-        ].join('\n')));
+              : '${l.lastSync} · ${DateFormat.yMMMd(l.localeName).add_Hm().format(date)}'
+        ].join('\n'));
   }
 
   Widget _bill(JsonRow r, AppLocalizations l, bool hidden) {
+    String date(Object? raw) {
+      final day = DateTime.tryParse('$raw');
+      return day == null ? '—' : DateFormat.yMMMd(l.localeName).format(day);
+    }
+
     final a = (r['allocations'] as List? ?? []).cast<JsonRow>();
     final confirmed = a.where((x) => x['state'] == 'confirmed').toList();
     final status = switch (r['state']) {
@@ -132,19 +145,17 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
     final c = r['currency'] as String;
     String money(dynamic value) {
       if (hidden) return '•••';
-      final amount = double.tryParse('$value');
+      final amount = moneyValue(value);
       if (amount == null || !amount.isFinite) return '—';
-      return NumberFormat.simpleCurrency(
-              name: c, locale: Localizations.localeOf(context).toString())
-          .format(amount);
+      return displayMoney(context, amount, c);
     }
 
     final shown = r['amount_display'] != null
-        ? (hidden ? '•••' : '${r['amount_display']}')
+        ? money(r['amount_display'])
         : money(r['amount']);
     return ExpansionTile(
         title: Text('${r['name']}'),
-        subtitle: Text('$status · ${r['due_on']}'),
+        subtitle: Text('$status · ${date(r['due_on'])}'),
         trailing: Text(shown),
         children: [
           if (r['account'] != null) ListTile(title: Text('${r['account']}')),
@@ -153,7 +164,7 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
             ListTile(
                 title: Text('${p['name']}'),
                 subtitle: Text(
-                    '${p['state'] == 'confirmed' ? l.matched : l.toReview} · ${p['date']} · ${p['account']}'),
+                    '${p['state'] == 'confirmed' ? l.matched : l.toReview} · ${date(p['date'])} · ${p['account']}'),
                 trailing: Text(money(p['amount']))),
         ]);
   }

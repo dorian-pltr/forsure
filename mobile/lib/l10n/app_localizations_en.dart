@@ -1604,4 +1604,70 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get transactionsListSplitStatusUnknown =>
       'Couldn\'t check whether this transaction is split. Please try again.';
+
+  @override
+  String get netWorthTitle => 'Net Worth';
+
+  @override
+  String get navActivity => 'Activity';
+
+  @override
+  String get chartMarketValue => 'Market value';
+
+  @override
+  String get chartNetCapital => 'Net capital';
+
+  @override
+  String get chartReturn => 'Return';
+
+  @override
+  String get chartTotal => 'Total';
+
+  @override
+  String get returnUnavailable => 'Return unavailable';
+
+  @override
+  String get bankAccountType => 'Bank Account';
+
+  @override
+  String get creditCardType => 'Credit Card';
+
+  @override
+  String get investmentType => 'Investment';
+
+  @override
+  String get loanType => 'Loan';
+
+  @override
+  String get propertyType => 'Property';
+
+  @override
+  String get vehicleType => 'Vehicle';
+
+  @override
+  String get otherAssetType => 'Other Asset';
+
+  @override
+  String get otherLiabilityType => 'Other Liability';
+
+  @override
+  String get positionUnitCost => 'Average cost';
+
+  @override
+  String get positionUnits => 'Units';
+
+  @override
+  String get positionSnapshotDate => 'Position date';
+
+  @override
+  String get positionAcquisition => 'Acquisition';
+
+  @override
+  String get introTitle => 'Getting started';
+
+  @override
+  String get introPending => 'The guided introduction will be available soon.';
+
+  @override
+  String get introAssistant => 'Open assistant';
 }

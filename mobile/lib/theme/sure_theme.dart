@@ -50,8 +50,10 @@ class SureTheme {
       scaffoldBackgroundColor: tokens.surface,
       useMaterial3: true,
       extensions: <ThemeExtension<dynamic>>[SureColors(tokens)],
+      navigationBarTheme: const NavigationBarThemeData(labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12, fontWeight: FontWeight.w500))),
       appBarTheme: AppBarTheme(
-        centerTitle: true,
+        centerTitle: false,
+        titleSpacing: 16,
         elevation: 0,
         backgroundColor: tokens.surface,
         foregroundColor: tokens.textPrimary,

@@ -29,6 +29,8 @@ class CashFlowDonutChart extends StatelessWidget {
     this.strokeWidth = 18,
     this.semanticLabel,
     this.hidden = false,
+    this.selectedIndex,
+    this.onSelected,
   });
 
   final List<DonutSegment> segments;
@@ -37,11 +39,37 @@ class CashFlowDonutChart extends StatelessWidget {
   final double strokeWidth;
   final String? semanticLabel;
   final bool hidden;
+  final int? selectedIndex;
+  final ValueChanged<int?>? onSelected;
+  void _select(Offset position, double diameter) {
+    final delta = position - Offset(diameter / 2, diameter / 2);
+    if (delta.distance < diameter / 2 - strokeWidth - 5 ||
+        delta.distance > diameter / 2) {
+      onSelected?.call(null);
+      return;
+    }
+    final turn = (math.atan2(delta.dy, delta.dx) + math.pi / 2) % (2 * math.pi);
+    final total =
+        segments.fold<double>(0, (sum, s) => sum + math.max(0, s.value));
+    var end = 0.0;
+    for (var i = 0; total > 0 && i < segments.length; i++) {
+      final start = end;
+      end += math.max(0, segments[i].value) / total * 2 * math.pi;
+      final gap = segments.where((s) => s.value > 0).length > 1
+          ? _DonutPainter._gap / 2
+          : 0;
+      if (turn >= start + gap && turn <= end - gap) {
+        onSelected?.call(i);
+        return;
+      }
+    }
+    onSelected?.call(null);
+  }
 
   @override
   Widget build(BuildContext context) {
     final palette = SureColors.of(context).palette;
-    return Semantics(
+    final chart = Semantics(
       label: semanticLabel,
       image: true,
       child: SizedBox.square(
@@ -51,6 +79,7 @@ class CashFlowDonutChart extends StatelessWidget {
             segments: hidden ? const [] : segments,
             strokeWidth: strokeWidth,
             trackColor: palette.surfaceInset,
+            selected: hidden ? null : selectedIndex,
           ),
           child: center == null
               ? null
@@ -63,6 +92,21 @@ class CashFlowDonutChart extends StatelessWidget {
         ),
       ),
     );
+    if (hidden || onSelected == null) return chart;
+    return SizedBox.square(
+        dimension: size,
+        child: LayoutBuilder(builder: (context, box) {
+          void select(Offset p) => _select(p, box.maxWidth);
+          return MouseRegion(
+              cursor: SystemMouseCursors.click,
+              onHover: (e) => select(e.localPosition),
+              onExit: (_) => onSelected!(null),
+              child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (e) => select(e.localPosition),
+                  onHorizontalDragUpdate: (e) => select(e.localPosition),
+                  child: chart));
+        }));
   }
 
   /// Parses a `#rrggbb` (or `#aarrggbb`) category color; returns [fallback]
@@ -82,11 +126,13 @@ class _DonutPainter extends CustomPainter {
     required this.segments,
     required this.strokeWidth,
     required this.trackColor,
+    required this.selected,
   });
 
   final List<DonutSegment> segments;
   final double strokeWidth;
   final Color trackColor;
+  final int? selected;
 
   // Gap between slices, in radians (~1.5°), like the web donut's padAngle.
   static const double _gap = 0.026;
@@ -117,7 +163,15 @@ class _DonutPainter extends CustomPainter {
       final drawn = math.max(0.0, sweep - gap);
       if (drawn > 0) {
         canvas.drawArc(
-            rect, start + gap / 2, drawn, false, paint..color = segment.color);
+            rect,
+            start + gap / 2,
+            drawn,
+            false,
+            paint
+              ..color =
+                  selected == null || identical(segments[selected!], segment)
+                      ? segment.color
+                      : segment.color.withValues(alpha: .28));
       }
       start += sweep;
     }
@@ -125,7 +179,8 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DonutPainter oldDelegate) {
-    if (oldDelegate.strokeWidth != strokeWidth ||
+    if (oldDelegate.selected != selected ||
+        oldDelegate.strokeWidth != strokeWidth ||
         oldDelegate.trackColor != trackColor ||
         oldDelegate.segments.length != segments.length) {
       return true;

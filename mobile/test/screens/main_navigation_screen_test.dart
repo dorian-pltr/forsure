@@ -1,4 +1,13 @@
+import '../support/mobile_preview.dart';
+import 'package:sure_mobile/services/log_service.dart';
 import 'package:flutter/material.dart';
+import 'package:sure_mobile/models/account.dart';
+import 'package:sure_mobile/screens/calendar_screen.dart';
+import 'package:sure_mobile/screens/cash_flow_screen.dart';
+import 'package:sure_mobile/screens/finance_activity_screen.dart';
+import 'package:sure_mobile/screens/log_viewer_screen.dart';
+import 'package:sure_mobile/providers/categories_provider.dart';
+import 'package:sure_mobile/screens/transaction_form_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -35,7 +44,31 @@ class _Auth extends AuthProvider {
   Future<void> logout() async {}
 }
 
-class _EmptyAccounts extends AccountsProvider {
+class _DemoAccounts extends AccountsProvider {
+  @override
+  List<Account> get accounts => [
+        Account(
+            id: 'bank',
+            name: 'Compte démo',
+            balance: 'EUR 640.50',
+            currency: 'EUR',
+            accountType: 'depository',
+            classification: 'asset'),
+        Account(
+            id: 'fund',
+            name: 'Portefeuille démo',
+            balance: 'EUR 1520.00',
+            balanceCents: 152000,
+            currency: 'EUR',
+            accountType: 'investment',
+            classification: 'asset')
+      ];
+  @override
+  String get familyCurrency => 'EUR';
+  @override
+  double get netWorthAmount => 2160.50;
+  @override
+  Map<String, double> get assetTotalsByCurrency => {'EUR': 2160.50};
   @override
   bool get isInitializing => false;
 }
@@ -53,93 +86,193 @@ class _OnlineConnectivity extends ChangeNotifier
 }
 
 void main() {
-  testWidgets('dashboard shortcuts stay usable when Assistant is disabled',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    FlutterSecureStorage.setMockInitialValues({});
-    PreferencesService.resetForTest();
-    PackageInfo.setMockInitialValues(
-      appName: 'Sure',
-      packageName: 'am.sure.mobile',
-      version: '2026.11.30',
-      buildNumber: '2',
-      buildSignature: '',
-    );
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  for (final french in [false, true]) {
+    testWidgets(
+        'dashboard shortcuts stay usable when Assistant is disabled (French: $french)',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      PreferencesService.resetForTest();
+      PackageInfo.setMockInitialValues(
+        appName: 'Sure',
+        packageName: 'am.sure.mobile',
+        version: '2026.11.30',
+        buildNumber: '2',
+        buildSignature: '',
+      );
+      tester.view.physicalSize = Size(french ? 320 : 360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    final auth = _Auth();
-    addTearDown(auth.dispose);
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ChangeNotifierProvider<AccountsProvider>(
-              create: (_) => _EmptyAccounts()),
-          ChangeNotifierProvider<TransactionsProvider>(
-              create: (_) => TransactionsProvider()),
-          ChangeNotifierProvider<ConnectivityService>(
-              create: (_) => _OnlineConnectivity()),
-          ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
-          ChangeNotifierProvider<PrivacyProvider>(
-              create: (_) => PrivacyProvider(initialHidden: false)),
-        ],
-        child: MaterialApp(
-          theme: SureTheme.light,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const MainNavigationScreen(),
+      await loadPreviewFonts(tester);
+      final auth = _Auth();
+      addTearDown(auth.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<LogService>.value(
+                value: LogService.instance),
+            ChangeNotifierProvider<CategoriesProvider>(
+                create: (_) => CategoriesProvider()),
+            ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            ChangeNotifierProvider<AccountsProvider>(
+                create: (_) => _DemoAccounts()),
+            ChangeNotifierProvider<TransactionsProvider>(
+                create: (_) => TransactionsProvider()),
+            ChangeNotifierProvider<ConnectivityService>(
+                create: (_) => _OnlineConnectivity()),
+            ChangeNotifierProvider<ThemeProvider>(
+                create: (_) => ThemeProvider()),
+            ChangeNotifierProvider<PrivacyProvider>(
+                create: (_) => PrivacyProvider(initialHidden: false)),
+          ],
+          child: MaterialApp(
+            locale: Locale(french ? 'fr' : 'en'),
+            theme: SureTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (_, child) =>
+                RepaintBoundary(key: const Key("frame"), child: child!),
+            home: const MainNavigationScreen(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    NavigationBar bar() => tester.widget(find.byType(NavigationBar));
-    expect(
-      bar().destinations.cast<NavigationDestination>().map((tab) => tab.label),
-      ['Home', 'Transactions', 'Invest', 'Budgets', 'More'],
-    );
-    expect(find.byType(RecentTransactionsScreen), findsNothing);
-    expect(find.byType(BudgetsScreen), findsNothing);
-
-    Future<void> openTab(String label) async {
-      await tester.tap(find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text(label),
-      ));
+      );
       await tester.pumpAndSettle();
-    }
 
-    await openTab('Transactions');
-    expect(find.byType(RecentTransactionsScreen), findsOneWidget);
-    expect(bar().selectedIndex, 1);
+      NavigationBar bar() => tester.widget(find.byType(NavigationBar));
+      expect(
+        bar()
+            .destinations
+            .cast<NavigationDestination>()
+            .map((tab) => tab.label),
+        french
+            ? ['Accueil', 'Activité', 'Investir', 'Budget', 'Plus']
+            : ['Home', 'Activity', 'Invest', 'Budgets', 'More'],
+      );
+      expect(find.byType(RecentTransactionsScreen), findsNothing);
+      expect(find.byType(BudgetsScreen), findsNothing);
 
-    await openTab('Budgets');
-    expect(find.byType(BudgetsScreen), findsOneWidget);
-    expect(bar().selectedIndex, 3);
+      Future<void> openTab(String label) async {
+        await tester.tap(find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(label),
+        ));
+        await tester.pumpAndSettle();
+      }
 
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsNothing);
-    expect(bar().selectedIndex, 3);
+      Future<void> goBack() async {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
 
-    await openTab('Invest');
-    await tester.pumpAndSettle();
-    expect(find.byType(InvestmentsScreen), findsOneWidget);
-    await openTab('More');
-    expect(find.text('Cash Flow'), findsOneWidget);
-    expect(find.text('Assistant'), findsNothing);
-    auth.setAssistant(true);
-    await tester.pumpAndSettle();
-    expect(find.text('Assistant'), findsOneWidget);
-    expect(bar().destinations, hasLength(5));
-    auth.setAssistant(false);
-    await tester.pumpAndSettle();
-    expect(find.text('Assistant'), findsNothing);
-    expect(bar().selectedIndex, 4);
-  });
+      if (french) {
+        expect(find.text('Liquidités'), findsOneWidget);
+        expect(find.text('Compte bancaire'), findsWidgets);
+        await capture(tester, 'accueil-320');
+        await tester.tap(find.text('Investissements'));
+        await tester.pumpAndSettle();
+        expect(bar().selectedIndex, 2);
+        await openTab('Accueil');
+        await tester.tap(find.text('Compte démo'));
+        await tester.pumpAndSettle();
+        expect(find.byType(TransactionFormScreen), findsOneWidget);
+        await goBack();
+      }
+      await openTab(french ? 'Activité' : 'Activity');
+      expect(find.byType(RecentTransactionsScreen), findsOneWidget);
+      expect(bar().selectedIndex, 1);
+      if (french) {
+        await tester.tap(find.byTooltip('Nombre de lignes'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PopupMenuItem<int>), findsWidgets);
+        await tester.tap(find.byType(PopupMenuItem<int>).last);
+        await tester.pumpAndSettle();
+      }
+
+      await openTab(french ? 'Budget' : 'Budgets');
+      expect(find.byType(BudgetsScreen), findsOneWidget);
+      expect(bar().selectedIndex, 3);
+
+      if (french) {
+        await tester.tap(find.byTooltip('Échéances récurrentes'));
+        await tester.pumpAndSettle();
+        expect(find.byType(FinanceActivityScreen), findsOneWidget);
+        await goBack();
+      }
+      await tester.tap(find.byTooltip(french ? 'Réglages' : 'Settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      if (french) {
+        await tester.ensureVisible(find.text('Journal de diagnostic'));
+        await tester.tap(find.text('Journal de diagnostic'));
+        await tester.pumpAndSettle();
+        expect(find.byType(LogViewerScreen), findsOneWidget);
+        await goBack();
+        await tester.scrollUntilVisible(
+            find.text('En-têtes de proxy personnalisés'), 160,
+            scrollable: find
+                .descendant(
+                    of: find.byType(SettingsScreen),
+                    matching: find.byType(Scrollable))
+                .first);
+        await tester.tap(find.text('En-têtes de proxy personnalisés'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await goBack();
+        final l =
+            AppLocalizations.of(tester.element(find.byType(SettingsScreen)));
+        for (final action in [
+          l.settingsClearDataTitle,
+          l.settingsResetAccount,
+          l.settingsDeleteAccount,
+          l.settingsSignOut
+        ]) {
+          final finder = find.text(action);
+          await tester.scrollUntilVisible(finder, 150,
+              scrollable: find
+                  .descendant(
+                      of: find.byType(SettingsScreen),
+                      matching: find.byType(Scrollable))
+                  .first);
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsOneWidget);
+          await tester.tap(find.text(l.commonCancel).last);
+          await tester.pumpAndSettle();
+        }
+      }
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsNothing);
+      expect(bar().selectedIndex, 3);
+
+      await openTab(french ? 'Investir' : 'Invest');
+      await tester.pumpAndSettle();
+      expect(find.byType(InvestmentsScreen), findsOneWidget);
+      await openTab(french ? 'Plus' : 'More');
+      expect(find.text(french ? 'Flux de trésorerie' : 'Cash Flow'),
+          findsOneWidget);
+      expect(find.text('Assistant'), findsNothing);
+      if (french) {
+        for (final e in [
+          ('Synchronisations', FinanceActivityScreen),
+          ('Calendrier des comptes', CalendarScreen),
+          ('Flux de trésorerie', CashFlowScreen)
+        ]) {
+          await tester.tap(find.text(e.$1));
+          await tester.pumpAndSettle();
+          expect(find.byType(e.$2), findsOneWidget);
+          await goBack();
+        }
+      }
+      auth.setAssistant(true);
+      await tester.pumpAndSettle();
+      expect(find.text('Assistant'), findsOneWidget);
+      expect(bar().destinations, hasLength(5));
+      auth.setAssistant(false);
+      await tester.pumpAndSettle();
+      expect(find.text('Assistant'), findsNothing);
+      expect(bar().selectedIndex, 4);
+    });
+  }
 }

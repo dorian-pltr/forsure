@@ -72,7 +72,7 @@ class DatabaseHelper {
 
       return await openDatabase(
         path,
-        version: 4,
+        version: 5,
         onCreate: _createDB,
         onUpgrade: _upgradeDB,
       );
@@ -137,6 +137,11 @@ class DatabaseHelper {
           currency TEXT NOT NULL,
           classification TEXT,
           account_type TEXT NOT NULL,
+          subtype TEXT,
+          status TEXT,
+          balance_cents INTEGER,
+          balance_date TEXT,
+          exclude_from_reports INTEGER,
           synced_at TEXT NOT NULL
         )
       ''');
@@ -233,6 +238,11 @@ class DatabaseHelper {
           await db.execute(
               'ALTER TABLE transactions ADD COLUMN ${column.key} ${column.value}');
         }
+      }
+    }
+    if (oldVersion < 5) {
+      for (final field in ['subtype TEXT','status TEXT','balance_cents INTEGER','balance_date TEXT','exclude_from_reports INTEGER']) {
+        await db.execute('ALTER TABLE accounts ADD COLUMN $field');
       }
     }
   }

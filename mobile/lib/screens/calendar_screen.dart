@@ -51,6 +51,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       );
     }
 
+    if (!mounted) return;
     if (accountsProvider.accounts.isNotEmpty) {
       // Select first account of the selected type
       final filteredAccounts = _getFilteredAccounts(accountsProvider.accounts);
@@ -82,15 +83,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final authProvider = context.read<AuthProvider>();
     final transactionsProvider = context.read<TransactionsProvider>();
 
+    final accountId=_selectedAccount!.id;
     final accessToken = await authProvider.getValidAccessToken();
+    if (!mounted || _selectedAccount?.id!=accountId) return;
 
     if (accessToken != null) {
       await transactionsProvider.fetchTransactions(
         accessToken: accessToken,
-        accountId: _selectedAccount!.id,
+        accountId: accountId,
         forceSync: false,
       );
 
+      if (!mounted || _selectedAccount?.id!=accountId) return;
       final transactions = transactionsProvider.transactions;
       _log.info(
         'CalendarScreen',
@@ -330,6 +334,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final l = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final accountsProvider = context.watch<AccountsProvider>();
+    final eligibleAccounts = _getFilteredAccounts(accountsProvider.accounts);
+    final selectedId = eligibleAccounts.any((a) => a.id == _selectedAccount?.id) ? _selectedAccount?.id : null;
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
 
     return Scaffold(
@@ -409,8 +415,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
               ),
             ),
-            child: DropdownButtonFormField<Account>(
-              value: _selectedAccount,
+            child: DropdownButtonFormField<String>(
+              isExpanded:true,
+              value: selectedId,
               decoration: InputDecoration(
                 labelText: l.calendarSelectAccount,
                 border: OutlineInputBorder(
@@ -421,14 +428,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   vertical: 12,
                 ),
               ),
-              items: _getFilteredAccounts(accountsProvider.accounts)
+              items: eligibleAccounts
                   .map((account) {
                 return DropdownMenuItem(
-                  value: account,
-                  child: Text('${account.name} (${account.currency})'),
+                  value: account.id,
+                  child: Text('${account.name} (${account.currency})', maxLines:1,overflow:TextOverflow.ellipsis),
                 );
               }).toList(),
-              onChanged: (Account? newAccount) {
+              onChanged: (String? newId) {
+                final newAccount=eligibleAccounts.where((a)=>a.id==newId).firstOrNull;
                 setState(() {
                   _selectedAccount = newAccount;
                   _dailyChanges = {};

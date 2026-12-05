@@ -2937,6 +2937,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t check whether this transaction is split. Please try again.'**
   String get transactionsListSplitStatusUnknown;
+
+  /// No description provided for @netWorthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Worth'**
+  String get netWorthTitle;
+
+  /// No description provided for @navActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get navActivity;
+
+  /// No description provided for @chartMarketValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Market value'**
+  String get chartMarketValue;
+
+  /// No description provided for @chartNetCapital.
+  ///
+  /// In en, this message translates to:
+  /// **'Net capital'**
+  String get chartNetCapital;
+
+  /// No description provided for @chartReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get chartReturn;
+
+  /// No description provided for @chartTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get chartTotal;
+
+  /// No description provided for @returnUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Return unavailable'**
+  String get returnUnavailable;
+
+  /// No description provided for @bankAccountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank Account'**
+  String get bankAccountType;
+
+  /// No description provided for @creditCardType.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit Card'**
+  String get creditCardType;
+
+  /// No description provided for @investmentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment'**
+  String get investmentType;
+
+  /// No description provided for @loanType.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan'**
+  String get loanType;
+
+  /// No description provided for @propertyType.
+  ///
+  /// In en, this message translates to:
+  /// **'Property'**
+  String get propertyType;
+
+  /// No description provided for @vehicleType.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get vehicleType;
+
+  /// No description provided for @otherAssetType.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Asset'**
+  String get otherAssetType;
+
+  /// No description provided for @otherLiabilityType.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Liability'**
+  String get otherLiabilityType;
+
+  /// No description provided for @positionUnitCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Average cost'**
+  String get positionUnitCost;
+
+  /// No description provided for @positionUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get positionUnits;
+
+  /// No description provided for @positionSnapshotDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Position date'**
+  String get positionSnapshotDate;
+
+  /// No description provided for @positionAcquisition.
+  ///
+  /// In en, this message translates to:
+  /// **'Acquisition'**
+  String get positionAcquisition;
+
+  /// No description provided for @introTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get introTitle;
+
+  /// No description provided for @introPending.
+  ///
+  /// In en, this message translates to:
+  /// **'The guided introduction will be available soon.'**
+  String get introPending;
+
+  /// No description provided for @introAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Open assistant'**
+  String get introAssistant;
 }
 
 class _AppLocalizationsDelegate

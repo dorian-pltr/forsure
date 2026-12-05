@@ -26,6 +26,7 @@ class TransactionFormScreen extends StatefulWidget {
 class _TransactionFormScreenState extends State<TransactionFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
+  DateTime _selectedDate = DateTime.now();
   final _dateController = TextEditingController();
   final _nameController = TextEditingController();
   final _log = LogService.instance;
@@ -39,11 +40,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   void initState() {
     super.initState();
     // Set default values
-    final now = DateTime.now();
-    final formattedDate = DateFormat('yyyy/MM/dd').format(now);
-    _dateController.text = formattedDate;
     _nameController.text = 'SureApp';
     _fetchCategories();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _dateController.text=DateFormat.yMMMd(_currentLocaleName()).format(_selectedDate);
   }
 
   Future<void> _fetchCategories() async {
@@ -94,14 +98,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   Future<void> _selectDate() async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: _selectedDate,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
 
     if (picked != null && mounted) {
       setState(() {
-        _dateController.text = DateFormat('yyyy/MM/dd').format(picked);
+        _selectedDate=picked;
+        _dateController.text=DateFormat.yMMMd(_currentLocaleName()).format(picked);
       });
     }
   }
@@ -144,9 +149,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         return;
       }
 
-      // Convert date format from yyyy/MM/dd to yyyy-MM-dd
-      final parsedDate = DateFormat('yyyy/MM/dd').parse(_dateController.text);
-      final apiDate = DateFormat('yyyy-MM-dd').format(parsedDate);
+      final apiDate = DateFormat('yyyy-MM-dd','en').format(_selectedDate);
       final canonicalAmount = AmountParser.canonicalize(
         _amountController.text,
         locale: _currentLocaleName(),

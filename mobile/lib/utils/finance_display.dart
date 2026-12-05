@@ -1,0 +1,47 @@
+import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
+
+import '../l10n/app_localizations.dart';
+import '../models/account.dart';
+import '../services/portfolio_report.dart';
+
+String displayMoney(BuildContext context, num value, String currency) {
+  final format = NumberFormat.simpleCurrency(
+      locale: Localizations.localeOf(context).toString(), name: currency);
+  // Keep the precision of fractional assets and small investment amounts.
+  if (value != 0 && value.abs() < 1) format.maximumFractionDigits = 8;
+  return format.format(value);
+}
+
+String displayBalance(BuildContext context, Account account) {
+  final cents = account.balanceCents;
+  final amount = cents == null
+      ? moneyValue(account.balance)
+      : cents / minorScale(account.currency);
+  return amount == null
+      ? account.balance
+      : displayMoney(context, amount, account.currency);
+}
+
+String accountTypeName(BuildContext context, Account account) {
+  final l = AppLocalizations.of(context);
+  return switch (account.accountType) {
+    'depository' => l.bankAccountType,
+    'credit_card' => l.creditCardType,
+    'investment' => l.investmentType,
+    'loan' => l.loanType,
+    'property' => l.propertyType,
+    'vehicle' => l.vehicleType,
+    'other_asset' => l.otherAssetType,
+    'other_liability' => l.otherLiabilityType,
+    _ => account.displayAccountType,
+  };
+}
+
+String displayDate(BuildContext context, String raw) {
+  final date = DateTime.tryParse(raw);
+  return date == null
+      ? raw
+      : DateFormat.yMMMd(Localizations.localeOf(context).toString())
+          .format(date);
+}
