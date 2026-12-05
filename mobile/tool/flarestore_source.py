@@ -35,6 +35,7 @@ def main():
     version = {
         "version": info["CFBundleShortVersionString"],
         "buildVersion": info["CFBundleVersion"],
+        "localizedDescription": f"Sure Community {info['CFBundleShortVersionString']}.{info['CFBundleVersion']} — native positions, allocation and performance.",
         "date": args.date.isoformat(),
         "downloadURL": f"{releases}/download/{quote(args.tag)}/{quote(args.ipa.name)}",
         "size": args.ipa.stat().st_size,

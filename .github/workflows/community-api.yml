@@ -1,0 +1,50 @@
+name: Sure Community API tests
+on:
+  push:
+    branches: [ios-community]
+    paths:
+      - 'app/views/api/v1/**'
+      - 'test/controllers/api/v1/**'
+      - '.github/workflows/community-api.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rails:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    container:
+      image: ghcr.io/we-promise/sure:2026.11.30@sha256:028986bfc868cd3d3ba58a82b85aa741700ecf7d3a1da29e2592f3278c533913
+      options: --user 0:0
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:8-alpine
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres@db:5432/sure_test
+      REDIS_URL: redis://redis:6379
+      PLAID_CLIENT_ID: fixture
+      PLAID_SECRET: fixture
+      PARALLEL_WORKERS: 2
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Run Rails suite against isolated services
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          bin/rails db:prepare test:prepare
+          mapfile -t files < <(find test -name '*_test.rb' ! -path 'test/system/*' ! -path 'test/dummy/*' ! -path 'test/fixtures/*' | LC_ALL=C sort | awk -v shard="$SHARD" '(NR-1)%8 == shard')
+          test "${#files[@]}" -gt 0
+          bin/rails test "${files[@]}"

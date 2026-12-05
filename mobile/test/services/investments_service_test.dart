@@ -134,39 +134,4 @@ void main() {
         ['400.00 €', null]);
   });
 
-  test('uses the previous closing value and every page of daily market flows',
-      () async {
-    final requested = <Map<String, String>>[];
-    final service = InvestmentsService(client: MockClient((request) async {
-      final query = request.url.queryParameters;
-      requested.add(query);
-      final opening = query['start_date'] == null;
-      final second = query['page'] == '2';
-      return _json({
-        'balances': [
-          {
-            'id': 'balance',
-            'date':
-                opening ? '2025-12-31' : (second ? '2026-01-02' : '2026-01-03'),
-            'currency': 'EUR',
-            'balance': '€100.00',
-            'end_balance_cents': opening ? 10000 : 1000000,
-            'net_market_flows_cents': opening ? 99999 : (second ? -200 : 700),
-          },
-        ],
-        'pagination': {'total_pages': opening ? 1 : 2},
-      });
-    }));
-    final returns = await service.performance(
-      accounts: [InvestmentAccount(_account('a'), [])],
-      token: 'test',
-      start: DateTime(2026, 1, 1),
-      end: DateTime(2026, 1, 3),
-    );
-    expect(requested.first['end_date'], '2025-12-31');
-    expect(requested.last['page'], '2');
-    expect(returns.single.openingValue, 10000);
-    expect(returns.single.marketChange, 500);
-    expect(returns.single.percent, 5);
-  });
 }

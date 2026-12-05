@@ -449,6 +449,7 @@ RSpec.configure do |config|
             type: :object,
             required: %w[id name account_type],
             properties: {
+              balance_date: { type: :string, format: :date, nullable: true },
               id: { type: :string, format: :uuid },
               name: { type: :string },
               account_type: { type: :string, nullable: true },
@@ -1022,6 +1023,17 @@ RSpec.configure do |config|
               renews_on: { type: :string, format: :date, nullable: true },
               trial_ends_on: { type: :string, format: :date, nullable: true },
               cancelled_on: { type: :string, format: :date, nullable: true },
+              bill: { type: :boolean },
+              occurrences: { type: :array, items: {
+                type: :object, properties: {
+                  due_on: { type: :string, format: :date }, state: { type: :string },
+                  amount: { type: :string }, currency: { type: :string },
+                  allocations: { type: :array, items: { type: :object, properties: {
+                    state: { type: :string }, amount: { type: :string }, date: { type: :string, format: :date },
+                    name: { type: :string }, account: { type: :string }
+                  } } }
+                }
+              } },
               recurrence_rules: {
                 type: :array,
                 description: 'Repetition patterns; multiple rows express semimonthly and similar multi-pattern cadences. Empty means legacy monthly on expected_day_of_month.',
@@ -1861,6 +1873,11 @@ RSpec.configure do |config|
               price: { type: :string, description: 'Formatted price per share' },
               amount: { type: :string },
               currency: { type: :string },
+              reporting_currency: { type: :string },
+              reporting_amount: { type: :string },
+              amount_decimal: { type: :string },
+              average_cost_decimal: { type: :string, nullable: true },
+              price_date: { type: :string, format: :date, nullable: true },
               cost_basis_source: { type: :string, nullable: true },
               account: { '$ref' => '#/components/schemas/Account' },
               security: {
@@ -1902,7 +1919,13 @@ RSpec.configure do |config|
             properties: {
               holdings: {
                 type: :array,
-                items: { '$ref' => '#/components/schemas/Holding' }
+                items: { anyOf: [
+                  { '$ref' => '#/components/schemas/Holding' },
+                  { type: :object, required: %w[id date qty price amount currency security], properties: {
+                    id: { type: :string }, date: { type: :string, format: :date }, qty: { type: :string },
+                    price: { type: :string }, amount: { type: :string }, currency: { type: :string }, security: { type: :object }
+                  } }
+                ] }
               },
               pagination: { '$ref' => '#/components/schemas/Pagination' }
             }

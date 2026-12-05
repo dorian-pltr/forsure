@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../models/transaction.dart';
 import '../models/account.dart';
+import '../services/portfolio_reader.dart';
+import 'package:http/http.dart' as http;
 import '../providers/transactions_provider.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/auth_provider.dart';
@@ -19,10 +21,46 @@ class RecentTransactionsScreen extends StatefulWidget {
   final List<Widget> appBarActions;
 
   @override
-  State<RecentTransactionsScreen> createState() => _RecentTransactionsScreenState();
+  State<RecentTransactionsScreen> createState() =>
+      _RecentTransactionsScreenState();
 }
 
 class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
+  final _client = http.Client();
+  Map<String, JsonRow> _transfers = {};
+  @override
+  void dispose() {
+    _client.close();
+    super.dispose();
+  }
+
+  Future<void> _loadPairs(String token, List<Transaction> transactions) async {
+    final dates = transactions
+        .map((t) => t.date.split('T').first)
+        .where((s) => DateTime.tryParse(s) != null)
+        .toList()
+      ..sort();
+    if (dates.isEmpty) return;
+    try {
+      final rows = await PortfolioReader(_client, token).list('transfers', {
+        'status': 'confirmed',
+        'start_date': dates.first,
+        'end_date': dates.last
+      });
+      final pairs = <String, JsonRow>{};
+      for (final r in rows) {
+        if (r['status'] != 'confirmed') continue;
+        for (final key in ['outflow_transaction', 'inflow_transaction']) {
+          final id = r[key]?['id'];
+          if (id is String) pairs[id] = r;
+        }
+      }
+      if (mounted) setState(() => _transfers = pairs);
+    } catch (_) {
+      if (mounted) setState(() => _transfers = {});
+    }
+  }
+
   bool _initialLoading = true;
   int _transactionLimit = 20;
   final List<int> _limitOptions = [10, 20, 50, 100];
@@ -48,6 +86,10 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         accessToken: accessToken,
         forceSync: false,
       );
+      if (mounted) {
+        setState(() => _initialLoading = false);
+        await _loadPairs(accessToken, transactionsProvider.transactions);
+      }
     }
     if (mounted) setState(() => _initialLoading = false);
   }
@@ -63,6 +105,8 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         accessToken: accessToken,
         forceSync: true,
       );
+      if (mounted)
+        await _loadPairs(accessToken, transactionsProvider.transactions);
     }
   }
 
@@ -88,7 +132,14 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         return 0;
       }
     });
-    return sorted.take(_transactionLimit).toList();
+    final seen = <String>{};
+    return sorted
+        .where((t) {
+          final pair = _transfers[t.id];
+          return pair == null || seen.add(pair['id'] as String);
+        })
+        .take(_transactionLimit)
+        .toList();
   }
 
   @override
@@ -151,6 +202,28 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
                     ),
                     itemBuilder: (context, index) {
                       final transaction = recentTransactions[index];
+                      final pair = _transfers[transaction.id];
+                      if (pair != null) {
+                        final out = pair['outflow_transaction'],
+                            into = pair['inflow_transaction'];
+                        return ExpansionTile(
+                            leading: const Icon(Icons.swap_horiz),
+                            title: Text(
+                                '${out['account']['name']} → ${into['account']['name']}'),
+                            subtitle: Text(l.internalTransfer),
+                            trailing:
+                                Text(hideAmounts ? '•••' : '${pair['amount']}'),
+                            children: [
+                              for (final leg in [out, into])
+                                ListTile(
+                                    title: Text('${leg['name']}'),
+                                    subtitle: Text(
+                                        '${leg['date']} · ${leg['account']['name']}'),
+                                    trailing: Text(hideAmounts
+                                        ? '•••'
+                                        : '${leg['amount']}'))
+                            ]);
+                      }
                       return _buildTransactionItem(
                         context,
                         transaction,
@@ -226,8 +299,8 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     String formattedDate;
     try {
       final date = DateTime.parse(transaction.date);
-      formattedDate = DateFormat('yyyy-MM-dd HH:mm',
-              Localizations.localeOf(context).toString())
+      formattedDate = DateFormat(
+              'yyyy-MM-dd HH:mm', Localizations.localeOf(context).toString())
           .format(date);
     } catch (e) {
       formattedDate = transaction.date;

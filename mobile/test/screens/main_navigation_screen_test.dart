@@ -98,7 +98,7 @@ void main() {
     NavigationBar bar() => tester.widget(find.byType(NavigationBar));
     expect(
       bar().destinations.cast<NavigationDestination>().map((tab) => tab.label),
-      ['Home', 'Transactions', 'Budgets', 'More'],
+      ['Home', 'Transactions', 'Invest', 'Budgets', 'More'],
     );
     expect(find.byType(RecentTransactionsScreen), findsNothing);
     expect(find.byType(BudgetsScreen), findsNothing);
@@ -117,7 +117,7 @@ void main() {
 
     await openTab('Budgets');
     expect(find.byType(BudgetsScreen), findsOneWidget);
-    expect(bar().selectedIndex, 2);
+    expect(bar().selectedIndex, 3);
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
@@ -125,24 +125,21 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsNothing);
-    expect(bar().selectedIndex, 2);
+    expect(bar().selectedIndex, 3);
 
-    await openTab('More');
-    expect(find.text('Investments'), findsOneWidget);
-    await tester.tap(find.text('Investments'));
+    await openTab('Invest');
     await tester.pumpAndSettle();
     expect(find.byType(InvestmentsScreen), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
+    await openTab('More');
     expect(find.text('Cash Flow'), findsOneWidget);
     expect(find.text('Assistant'), findsNothing);
     auth.setAssistant(true);
     await tester.pumpAndSettle();
     expect(find.text('Assistant'), findsOneWidget);
-    expect(bar().destinations, hasLength(4));
+    expect(bar().destinations, hasLength(5));
     auth.setAssistant(false);
     await tester.pumpAndSettle();
     expect(find.text('Assistant'), findsNothing);
-    expect(bar().selectedIndex, 3);
+    expect(bar().selectedIndex, 4);
   });
 }

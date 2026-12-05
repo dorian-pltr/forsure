@@ -70,6 +70,8 @@ RSpec.describe 'API V1 Holdings', type: :request do
       tags 'Holdings'
       security [ { apiKeyAuth: [] } ]
       produces 'application/json'
+      parameter name: :portfolio_view, in: :query, type: :string, required: false,
+                description: 'positions includes quote dates and dated reporting-currency amounts; history returns compact numeric valuations without cost lots'
       parameter name: :page, in: :query, type: :integer, required: false,
                 description: 'Page number (default: 1)'
       parameter name: :per_page, in: :query, type: :integer, required: false, description: API_PER_PAGE_DESCRIPTION

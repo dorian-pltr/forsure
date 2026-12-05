@@ -6,7 +6,7 @@ import '../widgets/sure_list_group.dart';
 import 'calendar_screen.dart';
 import 'cash_flow_screen.dart';
 import 'chat_list_screen.dart';
-import 'investments_screen.dart';
+import 'finance_activity_screen.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key, this.assistantEnabled = false});
@@ -27,14 +27,14 @@ class MoreScreen extends StatelessWidget {
             SureListGroup(
               children: [
                 SureListRow(
-                  leading: _iconBadge(context, Icons.show_chart),
-                  title: l.investmentsTitle,
-                  subtitle: l.investmentsMenuSubtitle,
+                  leading: _iconBadge(context, Icons.sync),
+                  title: l.providerSync,
                   showChevron: true,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const InvestmentsScreen(),
+                      builder: (context) => const FinanceActivityScreen(
+                          kind: ActivityKind.connections),
                     ),
                   ),
                 ),

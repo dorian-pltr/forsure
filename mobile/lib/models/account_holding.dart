@@ -11,6 +11,11 @@ class AccountHolding {
   final String? securityId;
   final String? averageCost;
   final String? securityName;
+  final String? amountDecimal;
+  final String? averageCostDecimal;
+  final String? reportingCurrency;
+  final String? reportingAmount;
+  final DateTime? priceDate;
 
   AccountHolding({
     required this.id,
@@ -23,6 +28,11 @@ class AccountHolding {
     this.securityId,
     this.averageCost,
     this.securityName,
+    this.amountDecimal,
+    this.averageCostDecimal,
+    this.reportingCurrency,
+    this.reportingAmount,
+    this.priceDate,
   });
 
   factory AccountHolding.fromJson(Map<String, dynamic> json) {
@@ -50,7 +60,17 @@ class AccountHolding {
       ),
       ticker: JsonParsing.parseString(security?['ticker']),
       securityId: JsonParsing.parseString(security?['id']),
-      averageCost: JsonParsing.parseString(json['avg_cost']),
+      averageCost: (json['lots'] is List &&
+              (json['lots'] as List).any((lot) =>
+                  lot['unit_cost'] == null &&
+                  double.tryParse('${lot['qty']}') != 0))
+          ? null
+          : JsonParsing.parseString(json['avg_cost']),
+      amountDecimal: JsonParsing.parseString(json['amount_decimal']),
+      averageCostDecimal: JsonParsing.parseString(json['average_cost_decimal']),
+      reportingCurrency: JsonParsing.parseString(json['reporting_currency']),
+      reportingAmount: JsonParsing.parseString(json['reporting_amount']),
+      priceDate: JsonParsing.parseDateTime(json['price_date']),
       securityName: JsonParsing.parseString(security?['name']),
     );
   }

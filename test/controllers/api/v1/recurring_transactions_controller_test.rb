@@ -49,6 +49,21 @@ class Api::V1::RecurringTransactionsControllerTest < ActionDispatch::Integration
     assert_includes response_data["recurring_transactions"].map { |item| item["id"] }, @recurring_transaction.id
   end
 
+  test "optional month reads existing bill occurrences without generating them" do
+    occurrence = @recurring_transaction.recurring_occurrences.create!(
+      family: @family, due_on: Date.new(2026, 5, 15), original_due_on: Date.new(2026, 5, 15),
+      expected_amount: 19.99, currency: "USD"
+    )
+    assert_no_difference "RecurringOccurrence.count" do
+      get api_v1_recurring_transactions_url, params: { occurrence_month: "2026-05" }, headers: api_headers(@read_only_api_key)
+    end
+    assert_response :success
+    series = response.parsed_body.fetch("recurring_transactions").find { |r| r["id"] == @recurring_transaction.id }
+    assert series["bill"]
+    assert_equal [ occurrence.due_on.iso8601 ], series.fetch("occurrences").pluck("due_on")
+    assert_equal [], series["occurrences"].first.fetch("allocations")
+  end
+
   test "should require authentication when listing recurring transactions" do
     get api_v1_recurring_transactions_url
 

@@ -645,6 +645,10 @@ components:
       - name
       - account_type
       properties:
+        balance_date:
+          type: string
+          format: date
+          nullable: true
         id:
           type: string
           format: uuid
@@ -1895,6 +1899,38 @@ components:
           type: string
           format: date
           nullable: true
+        bill:
+          type: boolean
+        occurrences:
+          type: array
+          items:
+            type: object
+            properties:
+              due_on:
+                type: string
+                format: date
+              state:
+                type: string
+              amount:
+                type: string
+              currency:
+                type: string
+              allocations:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    state:
+                      type: string
+                    amount:
+                      type: string
+                    date:
+                      type: string
+                      format: date
+                    name:
+                      type: string
+                    account:
+                      type: string
         recurrence_rules:
           type: array
           description: Repetition patterns; multiple rows express semimonthly and
@@ -3418,6 +3454,19 @@ components:
           type: string
         currency:
           type: string
+        reporting_currency:
+          type: string
+        reporting_amount:
+          type: string
+        amount_decimal:
+          type: string
+        average_cost_decimal:
+          type: string
+          nullable: true
+        price_date:
+          type: string
+          format: date
+          nullable: true
         cost_basis_source:
           type: string
           nullable: true
@@ -3498,7 +3547,33 @@ components:
         holdings:
           type: array
           items:
-            "$ref": "#/components/schemas/Holding"
+            anyOf:
+            - "$ref": "#/components/schemas/Holding"
+            - type: object
+              required:
+              - id
+              - date
+              - qty
+              - price
+              - amount
+              - currency
+              - security
+              properties:
+                id:
+                  type: string
+                date:
+                  type: string
+                  format: date
+                qty:
+                  type: string
+                price:
+                  type: string
+                amount:
+                  type: string
+                currency:
+                  type: string
+                security:
+                  type: object
         pagination:
           "$ref": "#/components/schemas/Pagination"
     Security:
@@ -5317,6 +5392,12 @@ paths:
       security:
       - apiKeyAuth: []
       parameters:
+      - name: balance_dates
+        in: query
+        required: false
+        description: Set to true to include the most recent daily balance date
+        schema:
+          type: string
       - name: page
         in: query
         required: false
@@ -7921,6 +8002,13 @@ paths:
       security:
       - apiKeyAuth: []
       parameters:
+      - name: portfolio_view
+        in: query
+        required: false
+        description: positions includes quote dates and dated reporting-currency amounts;
+          history returns compact numeric valuations without cost lots
+        schema:
+          type: string
       - name: page
         in: query
         required: false
@@ -9314,6 +9402,13 @@ paths:
       security:
       - apiKeyAuth: []
       parameters:
+      - name: occurrence_month
+        in: query
+        required: false
+        description: Optional YYYY-MM month for existing bill occurrences and visible
+          bank allocations
+        schema:
+          type: string
       - name: page
         in: query
         required: false

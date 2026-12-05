@@ -77,6 +77,8 @@ RSpec.describe 'API V1 Recurring Transactions', type: :request do
       tags 'Recurring Transactions'
       security [ { apiKeyAuth: [] } ]
       produces 'application/json'
+      parameter name: :occurrence_month, in: :query, type: :string, required: false,
+                description: 'Optional YYYY-MM month for existing bill occurrences and visible bank allocations'
       parameter name: :page, in: :query, type: :integer, required: false,
                 description: 'Page number (default: 1)'
       parameter name: :per_page, in: :query, type: :integer, required: false, description: API_PER_PAGE_DESCRIPTION

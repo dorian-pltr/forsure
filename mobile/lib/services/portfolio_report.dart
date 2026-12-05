@@ -1,0 +1,302 @@
+import 'dart:math' as math;
+import 'package:intl/intl.dart';
+
+import '../models/account_holding.dart';
+import '../models/portfolio_history.dart';
+import '../utils/amount_parser.dart';
+import 'investments_service.dart';
+import 'portfolio_reader.dart';
+
+double? moneyValue(Object? raw) {
+  if (raw == null) return null;
+  try {
+    final value = AmountParser.parse('$raw', locale: 'en').value;
+    return value.isFinite ? value : null;
+  } on FormatException {
+    return null;
+  }
+}
+
+int minorScale(String c) => math
+    .pow(10, NumberFormat.simpleCurrency(name: c).decimalDigits ?? 2)
+    .toInt();
+String holdingKey(String account, AccountHolding h) =>
+    h.securityId ?? '$account/${h.ticker ?? h.id}';
+typedef PositionKey = ({String security, String currency});
+typedef WalletKey = ({String account, String currency});
+typedef HoldingLot = ({InvestmentAccount wallet, AccountHolding holding});
+
+class PositionGroup {
+  PositionGroup(this.name, this.currency);
+  final String name, currency;
+  final lots = <HoldingLot>[];
+  double? get value => sumComplete(lots.map((p) =>
+      double.tryParse(p.holding.amountDecimal ?? '') ??
+      moneyValue(p.holding.amount)));
+  double? get quantity =>
+      sumComplete(lots.map((p) => double.tryParse(p.holding.quantity)));
+  double? get cost => sumComplete(lots.map((p) {
+        final q = double.tryParse(p.holding.quantity),
+            c = p.holding.averageCost == null
+                ? null
+                : double.tryParse(p.holding.averageCostDecimal ?? '') ??
+                    moneyValue(p.holding.averageCost);
+        return q == null || c == null ? null : q * c;
+      }));
+  static double? sumComplete(Iterable<double?> numbers) {
+    var sum = 0.0;
+    for (final n in numbers) {
+      if (n == null || !n.isFinite) return null;
+      sum += n;
+    }
+    return sum;
+  }
+}
+
+Map<PositionKey, PositionGroup> groupPositions(
+    List<InvestmentAccount> wallets) {
+  final groups = <PositionKey, PositionGroup>{};
+  for (final w in wallets) {
+    for (final h in w.positions ?? <AccountHolding>[]) {
+      final key = (security: holdingKey(w.account.id, h), currency: h.currency);
+      groups
+          .putIfAbsent(
+              key,
+              () =>
+                  PositionGroup(h.securityName ?? h.ticker ?? '—', h.currency))
+          .lots
+          .add((wallet: w, holding: h));
+    }
+  }
+  return groups;
+}
+
+class PortfolioReport {
+  final wallets = <WalletKey, List<ReturnDay>>{};
+  final securities = <PositionKey, List<List<ReturnDay>>>{};
+  final positionWallets = <(String, PositionKey), List<ReturnDay>>{};
+  final trades = <PositionKey, List<JsonRow>>{};
+  final missingCurrencies = <String>{};
+
+  static Future<PortfolioReport> load(PortfolioReader api,
+      List<InvestmentAccount> accounts, DateTime? start, DateTime end) async {
+    final report = PortfolioReport();
+    final selected = accounts.map((w) => w.account.id).toSet();
+    Set<String>? confirmedTransfers;
+    for (final w in accounts) {
+      final filters = {
+        'account_id': w.account.id,
+        if (start != null) 'start_date': isoDay(start),
+        'end_date': isoDay(end)
+      };
+      final values = await Future.wait([
+        api.list('balances', filters),
+        api.list('transactions', filters),
+        api.list('trades', filters),
+        api.list('holdings', {
+          'portfolio_view': 'history',
+          ...filters,
+          if (start != null)
+            'start_date': isoDay(start.subtract(const Duration(days: 1)))
+        }),
+      ]);
+      final balances = values[0]
+        ..sort((a, b) => a['date'].compareTo(b['date']) as int);
+      final transactions = values[1], trades = values[2], holdings = values[3];
+      if (transactions.any((row) => row['transfer'] != null)) {
+        confirmedTransfers ??= (await api.list('transfers', {
+          'status': 'confirmed',
+          if (start != null) 'start_date': isoDay(start),
+          'end_date': isoDay(end)
+        }))
+            .where((r) => r['status'] == 'confirmed')
+            .map((r) => r['id'])
+            .whereType<String>()
+            .toSet();
+      }
+      final currency = w.account.currency;
+      if (balances.isEmpty || balances.any((r) => r['currency'] != currency)) {
+        report.missingCurrencies.add(currency);
+        continue;
+      }
+      final txByDay =
+          _byDay(transactions.where((r) => r['split_parent'] != true));
+      final tradeByDay = _byDay(trades);
+      final walletDays = <ReturnDay>[];
+      for (final row in balances) {
+        final date = row['date'] as String;
+        walletDays.add(walletDay(row, txByDay[date] ?? [],
+            tradeByDay[date] ?? [], selected, confirmedTransfers ?? {}));
+      }
+      report.wallets[(account: w.account.id, currency: currency)] = walletDays;
+      report._addSecurities(
+          w.account.id, holdings, trades, transactions, walletDays);
+    }
+    return report;
+  }
+
+  static Map<String, List<JsonRow>> _byDay(Iterable<JsonRow> rows) {
+    final map = <String, List<JsonRow>>{};
+    for (final row in rows) {
+      (map[row['date']] ??= []).add(row);
+    }
+    return map;
+  }
+
+  static ReturnDay walletDay(JsonRow row, List<JsonRow> transactions,
+      List<JsonRow> trades, Set<String> selected,
+      [Set<String> confirmedTransfers = const {}]) {
+    final currency = row['currency'] as String;
+    final scale = minorScale(currency);
+    final open = row['start_balance_cents'] as int?,
+        close = row['end_balance_cents'] as int?,
+        market = row['net_market_flows_cents'] as int?;
+    var verified = open != null && close != null && market != null;
+    var incoming = 0, outgoing = 0, internal = 0, earnings = 0;
+    for (final tx in transactions) {
+      final amount = tx['signed_amount_cents'] as int?;
+      final label =
+          (tx['investment_activity_label'] ?? '').toString().toLowerCase();
+      if (amount == null || tx['currency'] != currency) {
+        verified = false;
+        continue;
+      }
+      if (tx['transfer'] != null &&
+          !confirmedTransfers.contains(tx['transfer']['id'])) {
+        verified = false;
+        continue;
+      }
+      if ({
+        'interest',
+        'dividend',
+        'fee',
+        'tax',
+        'withholding tax',
+        'commission',
+        'funding'
+      }.contains(label)) {
+        earnings += amount;
+      } else if (tx['transfer'] != null ||
+          {'deposit', 'withdrawal', 'contribution', 'distribution'}
+              .contains(label) ||
+          tx['kind'] == 'investment_contribution') {
+        if (selected.contains(tx['transfer']?['other_account']?['id'])) {
+          internal += amount;
+        } else if (amount > 0) {
+          incoming += amount;
+        } else {
+          outgoing -= amount;
+        }
+      } else if (amount != 0) {
+        verified = false;
+      }
+    }
+    for (final t in trades) {
+      if (double.tryParse('${t['qty']}') != 0) continue;
+      final amount = moneyValue(t['amount']);
+      if (amount == null || t['amount_currency'] != currency) {
+        verified = false;
+        continue;
+      }
+      earnings -= (amount * scale).round();
+    }
+    if (verified &&
+        ((close! - open!) -
+                    (incoming - outgoing + internal + market! + earnings))
+                .abs() >
+            1) verified = false;
+    return ReturnDay(dayOf(DateTime.parse(row['date'])), open ?? 0, close ?? 0,
+        inflow: incoming,
+        outflow: outgoing,
+        internal: internal,
+        verified: verified);
+  }
+
+  void _addSecurities(
+      String account,
+      List<JsonRow> holdings,
+      List<JsonRow> operations,
+      List<JsonRow> transactions,
+      List<ReturnDay> balances) {
+    final snapshots = <PositionKey, Map<String, AccountHolding>>{};
+    final movements = <PositionKey, List<JsonRow>>{};
+    for (final row in holdings) {
+      final h = AccountHolding.fromJson(row);
+      final key = (security: holdingKey(account, h), currency: h.currency);
+      (snapshots[key] ??= {})[isoDay(h.date)] = h;
+    }
+    for (final trade in operations) {
+      final id = trade['security']?['id']?.toString();
+      if (id == null) continue;
+      final key = (security: id, currency: trade['currency'] as String);
+      (movements[key] ??= []).add(trade);
+      (trades[key] ??= []).add(trade);
+    }
+    for (final entry in snapshots.entries) {
+      final key = entry.key,
+          snapshotsByDate = entry.value,
+          scale = minorScale(key.currency);
+      final byDay = _byDay(movements[key] ?? []);
+      final income = _byDay(transactions.where((t) =>
+          t['security_id'] == key.security && t['split_parent'] != true));
+      final days = <ReturnDay>[];
+      for (final day in balances) {
+        final date = isoDay(day.date),
+            prior = isoDay(day.date.subtract(const Duration(days: 1)));
+        final before = snapshotsByDate[prior], after = snapshotsByDate[date];
+        final q0 = double.tryParse(before?.quantity ?? '0'),
+            q1 = double.tryParse(after?.quantity ?? '0');
+        final v0 = moneyValue(before?.amount ?? 0),
+            v1 = moneyValue(after?.amount ?? 0);
+        var known = q0 != null && q1 != null && v0 != null && v1 != null;
+        var bought = 0, sold = 0, revenue = 0;
+        var delta = 0.0;
+        for (final trade in byDay[date] ?? <JsonRow>[]) {
+          final q = double.tryParse('${trade['qty']}'),
+              amount = moneyValue(trade['amount']);
+          if (q == null ||
+              amount == null ||
+              trade['amount_currency'] != key.currency) {
+            known = false;
+            continue;
+          }
+          delta += q;
+          final cents = (amount * scale).round();
+          if (q == 0) {
+            revenue -= cents;
+          } else if (cents >= 0) {
+            bought += cents;
+          } else {
+            sold -= cents;
+          }
+        }
+        for (final t in income[date] ?? <JsonRow>[]) {
+          final amount = t['signed_amount_cents'];
+          if (amount is int && t['currency'] == key.currency) {
+            revenue += amount;
+          } else {
+            known = false;
+          }
+        }
+        if (q0 != null && q1 != null && (q1 - q0 - delta).abs() > 1e-10)
+          known = false;
+        // Treat income as a distribution to the security holder. Its value
+        // belongs in the gain while recent trades remain gross capital flows.
+        days.add(ReturnDay(
+            day.date, ((v0 ?? 0) * scale).round(), ((v1 ?? 0) * scale).round(),
+            inflow: bought + math.max(-revenue, 0),
+            outflow: sold + math.max(revenue, 0),
+            verified: known));
+      }
+      positionWallets[(account, key)] = days;
+      (securities[key] ??= []).add(days);
+    }
+  }
+
+  PeriodReturn byCurrency(String c) => missingCurrencies.contains(c)
+      ? PeriodReturn([])
+      : combineSeries([
+          for (final e in wallets.entries)
+            if (e.key.currency == c) e.value,
+        ]);
+}

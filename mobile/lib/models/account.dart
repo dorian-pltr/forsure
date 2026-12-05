@@ -17,6 +17,7 @@ class Account {
   final String? institutionDomain;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final DateTime? balanceDate;
 
   Account({
     required this.id,
@@ -35,6 +36,7 @@ class Account {
     this.institutionDomain,
     this.createdAt,
     this.updatedAt,
+    this.balanceDate,
   });
 
   factory Account.fromJson(Map<String, dynamic> json) {
@@ -64,6 +66,7 @@ class Account {
       institutionDomain: JsonParsing.parseString(json['institution_domain']),
       createdAt: JsonParsing.parseDateTime(json['created_at']),
       updatedAt: JsonParsing.parseDateTime(json['updated_at']),
+      balanceDate: JsonParsing.parseDateTime(json['balance_date']),
     );
   }
 

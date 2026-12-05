@@ -85,6 +85,8 @@ RSpec.describe 'API V1 Accounts', type: :request do
       tags 'Accounts'
       security [ { apiKeyAuth: [] } ]
       produces 'application/json'
+      parameter name: :balance_dates, in: :query, type: :string, required: false,
+                description: 'Set to true to include the most recent daily balance date'
       parameter name: :page, in: :query, type: :integer, required: false,
                 description: 'Page number (default: 1)'
       parameter name: :per_page, in: :query, type: :integer, required: false, description: API_PER_PAGE_DESCRIPTION
