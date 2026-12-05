@@ -9,6 +9,8 @@ tests.add_dependency(app)
 tests.add_file_references([project.main_group.new_file("../tool/ios-smoke/NavigationTests.swift")])
 tests.build_configurations.each do |config|
   config.build_settings.merge!({
+    "PRODUCT_NAME" => "NavigationUITests", "EXECUTABLE_NAME" => "NavigationUITests",
+    "PRODUCT_MODULE_NAME" => "NavigationUITests",
     "PRODUCT_BUNDLE_IDENTIFIER" => "am.sure.mobile.navigationtests",
     "GENERATE_INFOPLIST_FILE" => "YES", "SWIFT_VERSION" => "5.0",
     "TEST_TARGET_NAME" => "Runner", "SUPPORTED_PLATFORMS" => "iphonesimulator",
