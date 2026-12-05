@@ -221,7 +221,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
           final chatListView = RefreshIndicator(
             onRefresh: _handleRefresh,
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: EdgeInsets.only(top: 8, bottom: 8 + MediaQuery.paddingOf(context).bottom),
               itemCount: chatProvider.chats.length,
               itemBuilder: (context, index) {
                 final chat = chatProvider.chats[index];
@@ -354,10 +354,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openNewChat,
-        tooltip: l.chatListNewChat,
-        child: const Icon(Icons.add),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+            bottom: (MediaQuery.paddingOf(context).bottom -
+                    MediaQuery.viewPaddingOf(context).bottom)
+                .clamp(0.0, double.infinity).toDouble()),
+        child: FloatingActionButton(
+          onPressed: _openNewChat,
+          tooltip: l.chatListNewChat,
+          child: const Icon(Icons.add),
+        ),
       ),
     );
   }

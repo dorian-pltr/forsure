@@ -11,10 +11,12 @@ class SureIosTabBar extends StatefulWidget {
       required this.labels,
       required this.selected,
       required this.onChanged,
+      required this.onFloatingChanged,
       required this.fallback});
   final List<String> symbols, labels;
   final int selected;
   final ValueChanged<int> onChanged;
+  final ValueChanged<bool> onFloatingChanged;
   final Widget fallback;
 
   @override
@@ -34,8 +36,10 @@ class _SureIosTabBarState extends State<SureIosTabBar> {
 
   Future<void> _checkHost() async {
     try {
-      final ready = await host.invokeMethod<bool>('hasSystemTabs');
-      if (ready == true && mounted) setState(() => available = true);
+      final presentation = await host.invokeMethod<String>('tabPresentation');
+      if (presentation == null || !mounted) return;
+      setState(() => available = true);
+      widget.onFloatingChanged(presentation == 'floating');
     } on MissingPluginException {
       // Flutter-only hosts retain the shared navigation destinations.
     } on PlatformException {

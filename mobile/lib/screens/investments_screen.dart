@@ -262,8 +262,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                                 child: ListView(
                                     physics:
                                         const AlwaysScrollableScrollPhysics(),
-                                    padding:
-                                        const EdgeInsets.all(SureSpacing.lg),
+                                    padding: _scrollPadding(SureSpacing.lg),
                                     children: [
                                       status,
                                       if (_view == _View.positions)
@@ -280,6 +279,9 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
       ),
     );
   }
+
+  EdgeInsets _scrollPadding(double inset) => EdgeInsets.fromLTRB(
+      inset, inset, inset, inset + MediaQuery.paddingOf(context).bottom);
 
   Widget _viewSelector(AppLocalizations l) {
     final tabs = [
@@ -868,7 +870,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
         rows.values.first.every((r) => r.value >= 0) &&
         rows.values.first.map((r) => r.ticker).toSet().length ==
             rows.values.first.length;
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return ListView(padding: _scrollPadding(16), children: [
       Wrap(spacing: 12, children: [
         SureChip(
             label: l.cryptoOnly,

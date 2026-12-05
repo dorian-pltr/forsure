@@ -14,7 +14,11 @@ import Flutter
       let hasTabs = tabs != nil
       let channel = FlutterMethodChannel(name: "am.sure.mobile/selection", binaryMessenger: host.binaryMessenger)
       channel.setMethodCallHandler { [weak host] call, result in
-        if call.method == "hasSystemTabs" { result(hasTabs); return }
+        if call.method == "tabPresentation" {
+          guard hasTabs else { result(nil); return }
+          if #available(iOS 26.0, *) { result("floating") } else { result("docked") }
+          return
+        }
         guard call.method == "choose" else { result(FlutterMethodNotImplemented); return }
         guard let host = host, host.viewIfLoaded?.window != nil, host.presentedViewController == nil,
               let args = call.arguments as? [String: Any], let labels = args["labels"] as? [String] else {

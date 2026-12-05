@@ -15,14 +15,25 @@ class _Fixture extends StatefulWidget {
 }
 
 class _FixtureState extends State<_Fixture> {
+  bool floating = false;
   int tab = 0;
   String scope = 'Ensemble';
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Center(
-            child: tab == 0
-                ? const Text('Portefeuille démo')
-                : SureSelectField<String>(
+        extendBody: floating,
+        body: tab == 0
+            ? ListView.builder(
+                itemCount: 20,
+                itemBuilder: (_, i) => Container(
+                    height: 72,
+                    color: i.isEven
+                        ? const Color(0xff184567)
+                        : const Color(0xff245573),
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(i == 0 ? 'Portefeuille démo' : 'Position $i')))
+            : Center(
+                child: SureSelectField<String>(
                     value: scope,
                     decoration: const InputDecoration(labelText: 'Périmètre'),
                     items: const [
@@ -46,6 +57,7 @@ class _FixtureState extends State<_Fixture> {
               'ellipsis'
             ],
             selected: tab,
+            onFloatingChanged: (value) => setState(() => floating = value),
             onChanged: (v) => setState(() => tab = v),
             fallback: const Text('Flutter fallback')),
       );

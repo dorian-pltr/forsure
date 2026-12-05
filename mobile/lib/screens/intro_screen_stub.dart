@@ -13,7 +13,8 @@ class IntroScreenPlatform extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(SureSpacing.xl),
+      padding: const EdgeInsets.all(SureSpacing.xl) +
+          EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),

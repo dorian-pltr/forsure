@@ -187,8 +187,12 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                 _buildBody(context, provider, hideAmounts))))
               else
                 SliverPadding(
-                    padding:
-                        const EdgeInsets.fromLTRB(16, 0, 16, SureSpacing.huge),
+                    padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        SureSpacing.huge +
+                            MediaQuery.paddingOf(context).bottom),
                     sliver: SliverList.list(
                         children: _buildBody(context, provider, hideAmounts))),
             ]),
