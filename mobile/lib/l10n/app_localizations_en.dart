@@ -1670,4 +1670,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introAssistant => 'Open assistant';
+
+  @override
+  String get activityUnavailable => 'Could not load this information.';
 }

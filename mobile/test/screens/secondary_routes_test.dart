@@ -1,3 +1,4 @@
+import '../support/mobile_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,6 +64,7 @@ void main() {
       tester.view.physicalSize = const Size(375, 812);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      await loadPreviewFonts(tester);
       await tester.pumpWidget(MultiProvider(
         providers: [
           ChangeNotifierProvider<AuthProvider>(create: (_) => _OfflineAuth()),
@@ -80,10 +82,13 @@ void main() {
             theme: SureTheme.light.copyWith(platform: TargetPlatform.iOS),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
+            builder: (_, child) =>
+                RepaintBoundary(key: const Key('frame'), child: child!),
             home: route.value),
       ));
       await tester.pumpAndSettle();
       expect(find.text(route.key), findsWidgets);
+      await capture(tester, 'aux-${route.value.runtimeType}');
       expect(tester.takeException(), isNull);
     });
   }

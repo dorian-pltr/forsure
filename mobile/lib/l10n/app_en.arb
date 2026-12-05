@@ -1428,5 +1428,6 @@
   "positionAcquisition": "Acquisition",
   "introTitle": "Getting started",
   "introPending": "The guided introduction will be available soon.",
-  "introAssistant": "Open assistant"
+  "introAssistant": "Open assistant",
+  "activityUnavailable": "Could not load this information."
 }

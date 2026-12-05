@@ -276,7 +276,7 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
                         '• http://localhost:3000',
                         style: TextStyle(
                           color: colorScheme.onSurface,
-                          fontFamily: 'monospace',
+                          fontFamily: 'Geist Mono',
                         ),
                       ),
                     ],

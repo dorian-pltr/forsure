@@ -1687,4 +1687,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get introAssistant => 'Öppna assistenten';
+
+  @override
+  String get activityUnavailable => 'Informationen kunde inte hämtas.';
 }

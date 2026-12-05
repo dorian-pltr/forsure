@@ -11,6 +11,7 @@ import '../services/log_service.dart';
 import '../services/connectivity_service.dart';
 import '../utils/amount_parser.dart';
 import '../utils/money_masker.dart';
+import '../utils/finance_display.dart';
 import '../widgets/sure_segmented_control.dart';
 import '../l10n/app_localizations.dart';
 
@@ -47,7 +48,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _dateController.text=DateFormat.yMMMd(_currentLocaleName()).format(_selectedDate);
+    _dateController.text =
+        DateFormat.yMMMd(_currentLocaleName()).format(_selectedDate);
   }
 
   Future<void> _fetchCategories() async {
@@ -105,8 +107,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
     if (picked != null && mounted) {
       setState(() {
-        _selectedDate=picked;
-        _dateController.text=DateFormat.yMMMd(_currentLocaleName()).format(picked);
+        _selectedDate = picked;
+        _dateController.text =
+            DateFormat.yMMMd(_currentLocaleName()).format(picked);
       });
     }
   }
@@ -149,7 +152,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         return;
       }
 
-      final apiDate = DateFormat('yyyy-MM-dd','en').format(_selectedDate);
+      final apiDate = DateFormat('yyyy-MM-dd', 'en').format(_selectedDate);
       final canonicalAmount = AmountParser.canonicalize(
         _amountController.text,
         locale: _currentLocaleName(),
@@ -275,8 +278,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     Text(
                       l.transactionFormNewTitle,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
@@ -328,7 +331,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        '${MoneyMasker.mask(widget.account.balance, hidden: hideAmounts)} ${widget.account.currency}',
+                                        MoneyMasker.mask(
+                                            displayBalance(
+                                                context, widget.account),
+                                            hidden: hideAmounts),
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodyMedium
@@ -349,7 +355,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         // Transaction type selection
                         Text(
                           l.transactionFormTypeLabel,
-                          style: Theme.of(context).textTheme.titleSmall
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
                               ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 8),
