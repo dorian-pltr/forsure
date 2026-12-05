@@ -1,3 +1,5 @@
+import '../widgets/sure_status.dart';
+import '../widgets/sure_select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/category.dart' as models;
@@ -203,16 +205,16 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     return false;
   }
 
-  List<DropdownMenuItem<String?>> _categoryItems(
+  List<SureOption<String?>> _categoryItems(
     List<models.Category> categories,
   ) {
     final l = AppLocalizations.of(context);
-    final items = <DropdownMenuItem<String?>>[];
+    final items = <SureOption<String?>>[];
     if (_selectedCategoryId == null) {
       items.add(
-        DropdownMenuItem<String?>(
+        SureOption<String?>(
           value: null,
-          child: Text(l.transactionEditNoCategory),
+          label: l.transactionEditNoCategory,
         ),
       );
     }
@@ -221,18 +223,18 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
         categories.any((category) => category.id == _selectedCategoryId);
     if (!hasCurrent) {
       items.add(
-        DropdownMenuItem<String?>(
+        SureOption<String?>(
           value: _selectedCategoryId,
-          child: Text(widget.transaction.categoryName ?? l.transactionEditCurrentCategory),
+          label: widget.transaction.categoryName ?? l.transactionEditCurrentCategory,
         ),
       );
     }
 
     items.addAll(
       categories.map((category) {
-        return DropdownMenuItem<String?>(
+        return SureOption<String?>(
           value: category.id,
-          child: Text(category.displayName),
+          label: category.displayName,
         );
       }),
     );
@@ -240,14 +242,14 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     return items;
   }
 
-  List<DropdownMenuItem<String?>> _merchantItems(List<Merchant> merchants) {
+  List<SureOption<String?>> _merchantItems(List<Merchant> merchants) {
     final l = AppLocalizations.of(context);
-    final items = <DropdownMenuItem<String?>>[];
+    final items = <SureOption<String?>>[];
     if (_selectedMerchantId == null) {
       items.add(
-        DropdownMenuItem<String?>(
+        SureOption<String?>(
           value: null,
-          child: Text(l.transactionEditNoMerchant),
+          label: l.transactionEditNoMerchant,
         ),
       );
     }
@@ -256,18 +258,18 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
         merchants.any((merchant) => merchant.id == _selectedMerchantId);
     if (!hasCurrent) {
       items.add(
-        DropdownMenuItem<String?>(
+        SureOption<String?>(
           value: _selectedMerchantId,
-          child: Text(widget.transaction.merchantName ?? l.transactionEditCurrentMerchant),
+          label: widget.transaction.merchantName ?? l.transactionEditCurrentMerchant,
         ),
       );
     }
 
     items.addAll(
       merchants.map((merchant) {
-        return DropdownMenuItem<String?>(
+        return SureOption<String?>(
           value: merchant.id,
-          child: Text(merchant.name),
+          label: merchant.name,
         );
       }),
     );
@@ -398,14 +400,14 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
             const SizedBox(height: 16),
             Consumer<CategoriesProvider>(
               builder: (context, categoriesProvider, _) {
-                return DropdownButtonFormField<String?>(
+                return SureSelectField<String?>(
                   value: _selectedCategoryId,
                   decoration: InputDecoration(
                     labelText: l.transactionEditCategoryLabel,
                     prefixIcon: const Icon(Icons.category),
                     helperText: l.transactionEditCategoryHelper,
                   ),
-                  isExpanded: true,
+
                   items: _categoryItems(categoriesProvider.categories),
                   onChanged: canEdit && !_isSaving
                       ? (value) => setState(() => _selectedCategoryId = value)
@@ -416,14 +418,14 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
             const SizedBox(height: 16),
             Consumer<MerchantsProvider>(
               builder: (context, merchantsProvider, _) {
-                return DropdownButtonFormField<String?>(
+                return SureSelectField<String?>(
                   value: _selectedMerchantId,
                   decoration: InputDecoration(
                     labelText: l.transactionEditMerchantLabel,
                     prefixIcon: const Icon(Icons.storefront),
                     helperText: l.transactionEditMerchantHelper,
                   ),
-                  isExpanded: true,
+
                   items: _merchantItems(merchantsProvider.merchants),
                   onChanged: canEdit && !_isSaving
                       ? (value) => setState(() => _selectedMerchantId = value)
@@ -445,7 +447,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: SureSpinner(),
                     )
                   : const Icon(Icons.save),
               label: Text(_isSaving ? l.transactionEditSaving : l.commonSave),

@@ -30,7 +30,6 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final blue = dark ? Colors.lightBlueAccent : const Color(0xff2856bd);
-    final amber = dark ? Colors.amberAccent : const Color(0xff935900);
     final teal = dark ? Colors.tealAccent : const Color(0xff007568);
     final l = AppLocalizations.of(context);
     final verified =
@@ -45,20 +44,11 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
       if (includeOpening) rate ? 0 : opening,
       for (final p in verified) rate ? p.rate! : p.day.close / scale,
     ];
-    final lastCapital = points.lastIndexWhere((p) => p.capital != null);
-    final hasCapital = !rate && lastCapital >= 0;
-    final secondary = <double?>[
-      if (hasCapital) opening,
-      if (hasCapital)
-        for (final p in points) p.capital == null ? null : p.capital! / scale,
-    ];
     final dates = [
       if (includeOpening) first.day.date.subtract(const Duration(days: 1)),
       for (final p in verified) p.day.date,
     ];
-    final numbers = [...primary, ...secondary.whereType<double>()];
-    if (numbers.isEmpty) return const SizedBox.shrink();
-    final low = numbers.reduce(math.min), high = numbers.reduce(math.max);
+    final low = primary.reduce(math.min), high = primary.reduce(math.max);
     final fmt = rate
         ? NumberFormat.decimalPercentPattern(locale: locale, decimalDigits: 2)
         : NumberFormat.simpleCurrency(locale: locale, name: currency);
@@ -133,16 +123,8 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
                           width: double.infinity,
                           height: 160,
                           child: CustomPaint(
-                              painter: _Lines(
-                                  primary,
-                                  secondary,
-                                  dates,
-                                  low,
-                                  high,
-                                  chartColor,
-                                  amber,
-                                  active,
-                                  theme.dividerColor))))));
+                              painter: _Lines(primary, dates, low, high,
+                                  chartColor, active, theme.dividerColor))))));
         }),
         Text(fmt.format(low), style: theme.textTheme.labelSmall),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -152,34 +134,17 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
               style: theme.textTheme.labelSmall)
         ])
       ],
-      if (hasCapital) ...[
-        const SizedBox(height: 10),
-        Row(children: [
-          Icon(Icons.horizontal_rule, size: 18, color: amber),
-          const SizedBox(width: 6),
-          Expanded(
-              child: Text(l.performanceReference,
-                  style: theme.textTheme.bodySmall)),
-          Text(fmt.format(secondary[active] ?? secondary[lastCapital + 1]!),
-              style: theme.textTheme.labelMedium),
-        ]),
-        if (secondary[active] == null)
-          Text(
-              l.performanceCapitalAsOf(
-                  stamp.format(points[lastCapital].day.date)),
-              style: theme.textTheme.bodySmall),
-      ],
     ]);
   }
 }
 
 class _Lines extends CustomPainter {
-  _Lines(this.main, this.capital, this.dates, this.low, this.high, this.first,
-      this.second, this.active, this.grid);
-  final List<double?> main, capital;
+  _Lines(this.main, this.dates, this.low, this.high, this.first, this.active,
+      this.grid);
+  final List<double> main;
   final List<DateTime> dates;
   final double low, high;
-  final Color first, second, grid;
+  final Color first, grid;
   final int active;
   @override
   void paint(Canvas canvas, Size size) {
@@ -193,69 +158,63 @@ class _Lines extends CustomPainter {
         size.width * dates[active].difference(dates.first).inDays / days;
     canvas.drawLine(Offset(markerX, 0), Offset(markerX, size.height),
         Paint()..color = grid);
-    void line(List<double?> values, Color color, {bool fill = false}) {
-      final stroke = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = fill ? 2.6 : 1.6;
-      final gradient = Paint()
-        ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              color.withValues(alpha: .18),
-              color.withValues(alpha: 0)
-            ]).createShader(Offset.zero & size);
-      final segment = <Offset>[];
-      Offset? marker;
-      void drawSegment() {
-        if (segment.isEmpty) return;
-        final path = Path()..moveTo(segment.first.dx, segment.first.dy);
-        for (var j = 1; j < segment.length; j++) {
-          if (!fill) path.lineTo(segment[j].dx, segment[j - 1].dy);
-          path.lineTo(segment[j].dx, segment[j].dy);
-        }
-        if (fill && segment.length > 1) {
-          final area = Path.from(path)
-            ..lineTo(segment.last.dx, size.height)
-            ..lineTo(segment.first.dx, size.height)
-            ..close();
-          canvas.drawPath(area, gradient);
-        }
-        canvas.drawPath(path, stroke);
-        if (segment.length == 1) {
-          canvas.drawCircle(segment.first, 2, Paint()..color = color);
-        }
-        segment.clear();
+    final values = main;
+    final color = first;
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.6;
+    final gradient = Paint()
+      ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: .18),
+            color.withValues(alpha: 0)
+          ]).createShader(Offset.zero & size);
+    final segment = <Offset>[];
+    Offset? marker;
+    void drawSegment() {
+      if (segment.isEmpty) return;
+      final path = Path()..moveTo(segment.first.dx, segment.first.dy);
+      for (var j = 1; j < segment.length; j++) {
+        path.lineTo(segment[j].dx, segment[j].dy);
       }
-
-      for (var i = 0; i < values.length; i++) {
-        final n = values[i];
-        if (n == null ||
-            (i > 0 && dates[i].difference(dates[i - 1]).inDays != 1)) {
-          drawSegment();
-        }
-        if (n == null) continue;
-        final x = size.width * dates[i].difference(dates.first).inDays / days;
-        final y = high == low
-            ? size.height / 2
-            : (high - n) / (high - low) * (size.height - 8) + 4;
-        final point = Offset(x, y);
-        segment.add(point);
-        if (i == active) marker = point;
+      if (segment.length > 1) {
+        final area = Path.from(path)
+          ..lineTo(segment.last.dx, size.height)
+          ..lineTo(segment.first.dx, size.height)
+          ..close();
+        canvas.drawPath(area, gradient);
       }
-      drawSegment();
-      if (marker != null) {
-        canvas.drawCircle(
-            marker, 7, Paint()..color = color.withValues(alpha: .15));
-        canvas.drawCircle(marker, 3.8, Paint()..color = color);
+      canvas.drawPath(path, stroke);
+      if (segment.length == 1) {
+        canvas.drawCircle(segment.first, 2, Paint()..color = color);
       }
+      segment.clear();
     }
 
-    line(capital, second);
-    line(main, first, fill: true);
+    for (var i = 0; i < values.length; i++) {
+      final n = values[i];
+      if (i > 0 && dates[i].difference(dates[i - 1]).inDays != 1) {
+        drawSegment();
+      }
+      final x = size.width * dates[i].difference(dates.first).inDays / days;
+      final y = high == low
+          ? size.height / 2
+          : (high - n) / (high - low) * (size.height - 8) + 4;
+      final point = Offset(x, y);
+      segment.add(point);
+      if (i == active) marker = point;
+    }
+    drawSegment();
+    if (marker != null) {
+      canvas.drawCircle(
+          marker, 7, Paint()..color = color.withValues(alpha: .15));
+      canvas.drawCircle(marker, 3.8, Paint()..color = color);
+    }
   }
 
   @override

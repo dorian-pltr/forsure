@@ -1,3 +1,5 @@
+import '../widgets/sure_status.dart';
+import '../widgets/sure_select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -48,6 +50,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
   int _revision = 0;
   bool _byWallet = false, _crypto = false, _rateCurve = false;
   String? _performanceWallet;
+  String? _performanceType;
   int _sort = 0;
   final _selectedSlices = <(String, bool, bool), String?>{};
   DateTimeRange? _custom;
@@ -218,12 +221,14 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
         future: _positions,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const SureLoading();
           }
           if (snapshot.hasError) return _error(l, snapshot.error, _refresh);
           final accounts = snapshot.data ?? [];
           if (accounts.isEmpty) {
-            return Center(child: Text(l.investmentsNoAccounts));
+            return SureStatus(
+                title: l.investmentsNoAccounts,
+                icon: Icons.account_balance_wallet_outlined);
           }
           return Column(
             children: [
@@ -246,7 +251,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                                 ? _error(l, snap.error,
                                     () => setState(() => _history = null))
                                 : snap.connectionState != ConnectionState.done
-                                    ? const LinearProgressIndicator()
+                                    ? const SureLoading()
                                     : const SizedBox.shrink();
                             return RefreshIndicator(
                                 onRefresh: _refresh,
@@ -915,22 +920,39 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
 
   List<Widget> _performanceView(List<InvestmentAccount> wallets,
       AppLocalizations l, bool hidden, PortfolioReport report) {
+    final types = wallets.map((w) => w.account.accountType).toSet();
+    final type = types.contains(_performanceType) ? _performanceType : null;
+    final visible = wallets
+        .where((w) => type == null || w.account.accountType == type)
+        .toList();
     final scope =
-        wallets.where((w) => w.account.id == _performanceWallet).firstOrNull;
+        visible.where((w) => w.account.id == _performanceWallet).firstOrNull;
     final range = _range();
     return [
-      if (wallets.length > 1)
-        DropdownButtonFormField<String>(
+      if (types.length > 1) ...[
+        SureSegmentedControl<String>(
+            selected: type ?? 'all',
+            segments: [
+              SureSegment(value: 'all', label: l.commonAll),
+              SureSegment(value: 'crypto', label: l.cryptoAccountType),
+              SureSegment(value: 'investment', label: l.investmentType)
+            ],
+            onChanged: (v) => setState(() {
+                  _performanceType = v == 'all' ? null : v;
+                  _performanceWallet = null;
+                })),
+        const SizedBox(height: 8),
+      ],
+      if (visible.length > 1)
+        SureSelectField<String?>(
           value: scope?.account.id ?? '',
-          isExpanded: true,
-          decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.account_balance_wallet_outlined)),
+          decoration: InputDecoration(
+              labelText: l.portfolioSelector,
+              prefixIcon: const Icon(Icons.account_balance_wallet_outlined)),
           items: [
-            DropdownMenuItem(value: '', child: Text(l.performanceScope)),
-            for (final w in wallets)
-              DropdownMenuItem(
-                  value: w.account.id,
-                  child: Text(w.account.name, overflow: TextOverflow.ellipsis))
+            SureOption(value: '', label: l.performanceScope),
+            for (final w in visible)
+              SureOption(value: w.account.id, label: w.account.name)
           ],
           onChanged: (id) => setState(() => _performanceWallet = id),
         ),
@@ -943,11 +965,15 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
             SureSegment(value: true, label: l.chartReturn)
           ]),
       for (final c in (scope == null
-          ? wallets.map((w) => w.account.currency).toSet()
+          ? visible.map((w) => w.account.currency).toSet()
           : {scope.account.currency}))
         Builder(builder: (context) {
           final r = scope == null
-              ? report.byCurrency(c)
+              ? combineSeries([
+                  for (final w in visible.where((w) => w.account.currency == c))
+                    report.wallets[(account: w.account.id, currency: c)] ??
+                        <ReturnDay>[]
+                ])
               : PeriodReturn(
                   report.wallets[(account: scope.account.id, currency: c)] ??
                       []);
@@ -965,7 +991,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
               r.points.where((p) => p.capital == null).firstOrNull?.day.date;
           final affected = <String>[];
           if (uncheckedDay != null) {
-            for (final w in scope == null ? wallets : [scope]) {
+            for (final w in scope == null ? visible : [scope]) {
               final rows = report.wallets[(account: w.account.id, currency: c)];
               if (rows != null &&
                   rows.any((d) => d.date == uncheckedDay && !d.verified)) {
@@ -983,6 +1009,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                       PortfolioCurve(
                           key: ValueKey((
                             scope?.account.id,
+                            type,
                             c,
                             _period,
                             _custom,
@@ -1046,25 +1073,14 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                     ],
                   ]));
         }),
-      ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 8),
-          title: Text(l.performanceHelp),
-          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-          children: [Text(l.performanceGuide)]),
     ];
   }
 
   Widget _error(AppLocalizations l, Object? error, VoidCallback retry) {
     final unauthorized = error is InvestmentLoadException && error.unauthorized;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(unauthorized ? l.investmentsSignIn : l.investmentsUnavailable),
-          TextButton(onPressed: retry, child: Text(l.commonTryAgain)),
-        ],
-      ),
-    );
+    return SureStatus(
+        title: unauthorized ? l.investmentsSignIn : l.investmentsUnavailable,
+        onRetry: retry);
   }
 
   String _masked(String value, bool hidden) =>

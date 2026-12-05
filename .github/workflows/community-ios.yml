@@ -37,10 +37,10 @@ jobs:
   ios:
     needs: test
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       SURE_BUILD_VERSION: '2026.11.30'
-      SURE_BUILD_NUMBER: '6'
+      SURE_BUILD_NUMBER: '7'
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
@@ -49,9 +49,21 @@ jobs:
         with:
           flutter-version: '3.32.4'
           channel: stable
+      - name: Select an iOS 26 SDK for system glass controls
+        run: |
+          xcode=$(python3 - <<'PYTHON'
+          import glob, re
+          candidates = [(tuple(map(int, re.findall(r'\d+', path))), path)
+                        for path in glob.glob('/Applications/Xcode_26*.app') if 'beta' not in path.lower()]
+          print(max(candidates)[1])
+          PYTHON
+          )
+          sudo xcode-select --switch "$xcode/Contents/Developer"
+          xcrun --sdk iphoneos --show-sdk-version
       - name: Build unsigned iOS app
         working-directory: mobile
         run: |
+          test -s "release-notes/$SURE_BUILD_VERSION.$SURE_BUILD_NUMBER.txt"
           flutter pub get --enforce-lockfile
           cp ../public/android-chrome-512x512.png assets/icon/app_icon.png
           dart run flutter_launcher_icons
@@ -63,6 +75,18 @@ jobs:
           ditto mobile/build/ios/iphoneos/Runner.app package/Payload/Runner.app
           cd package
           ditto -c -k --keepParent Payload "../Sure-Community-${SURE_BUILD_VERSION}-${SURE_BUILD_NUMBER}-unsigned.ipa"
+      - name: Exercise UIKit navigation on an iPhone simulator
+        working-directory: mobile
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for runtime in sorted(devices,reverse=True) if ".iOS-26-" in runtime for d in devices[runtime] if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$device"
+          flutter build ios --simulator --debug --config-only --target=test/support/ios_navigation_fixture.dart
+          gem install --user-install xcodeproj --version 1.27.0 --no-document
+          ruby tool/ios-smoke/add_target.rb
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme SureNavigation -configuration Debug \
+            -destination "id=$device" -parallel-testing-enabled NO \
+            FLUTTER_TARGET=test/support/ios_navigation_fixture.dart test
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Sure-Community-iOS

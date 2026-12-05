@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -10,7 +11,6 @@ import '../providers/privacy_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_icon.dart';
-import '../widgets/sure_button.dart';
 import '../theme/sure_colors.dart';
 import '../services/portfolio_report.dart';
 import '../utils/finance_display.dart';
@@ -85,22 +85,9 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
             future: data,
             builder: (context, snap) {
               if (snap.connectionState != ConnectionState.done)
-                return const Center(child: CircularProgressIndicator());
+                return const SureLoading();
               if (snap.hasError)
-                return Center(
-                    child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child:
-                            Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(
-                              snap.error is StateError
-                                  ? l.transactionEditSessionExpired
-                                  : l.activityUnavailable,
-                              textAlign: TextAlign.center),
-                          const SizedBox(height: 12),
-                          SureButton(
-                              onPressed: _refresh, label: l.commonTryAgain)
-                        ])));
+                return SureStatus(title:snap.error is StateError ? l.transactionEditSessionExpired : l.activityUnavailable,onRetry:_refresh);
               final rows = snap.data ?? [];
               return RefreshIndicator(
                   onRefresh: _refresh,

@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -615,7 +616,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: SureSpinner(),
                   )
                 : const Icon(Icons.chevron_right),
             onTap: _isCheckingForUpdate ? null : _checkForUpdate,
@@ -760,7 +761,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    child: SureSpinner())
                 : null,
             enabled: _activeDestructiveAction == null,
             onTap: _activeDestructiveAction != null
@@ -820,7 +821,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    child: SureSpinner())
                 : null,
             enabled: _activeDestructiveAction == null,
             onTap: _activeDestructiveAction != null
@@ -836,7 +837,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    child: SureSpinner())
                 : null,
             enabled: _activeDestructiveAction == null,
             onTap: _activeDestructiveAction != null

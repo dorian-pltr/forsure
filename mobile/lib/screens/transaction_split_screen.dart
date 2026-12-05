@@ -1,3 +1,4 @@
+import '../widgets/sure_select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -300,15 +301,15 @@ class _TransactionSplitScreenState extends State<TransactionSplitScreen> {
     Navigator.pop(context, true);
   }
 
-  List<DropdownMenuItem<String?>> _categoryItems(
+  List<SureOption<String?>> _categoryItems(
     List<models.Category> categories,
     _SplitRow row,
   ) {
     final l = AppLocalizations.of(context);
-    final items = <DropdownMenuItem<String?>>[
-      DropdownMenuItem<String?>(
+    final items = <SureOption<String?>>[
+      SureOption<String?>(
         value: null,
-        child: Text(l.splitUncategorized),
+        label: l.splitUncategorized,
       ),
     ];
 
@@ -316,18 +317,18 @@ class _TransactionSplitScreenState extends State<TransactionSplitScreen> {
         categories.any((category) => category.id == row.categoryId);
     if (!hasCurrent) {
       items.add(
-        DropdownMenuItem<String?>(
+        SureOption<String?>(
           value: row.categoryId,
-          child: Text(l.transactionEditCurrentCategory),
+          label: l.transactionEditCurrentCategory,
         ),
       );
     }
 
     items.addAll(
       categories.map(
-        (category) => DropdownMenuItem<String?>(
+        (category) => SureOption<String?>(
           value: category.id,
-          child: Text(category.displayName, overflow: TextOverflow.ellipsis),
+          label: category.displayName,
         ),
       ),
     );
@@ -532,10 +533,10 @@ class _TransactionSplitScreenState extends State<TransactionSplitScreen> {
           const SizedBox(height: SureSpacing.md),
           Consumer<CategoriesProvider>(
             builder: (context, categoriesProvider, _) {
-              return DropdownButtonFormField<String?>(
+              return SureSelectField<String?>(
                 key: Key('split-category-$index'),
                 value: row.categoryId,
-                isExpanded: true,
+
                 decoration: InputDecoration(
                   labelText: l.splitEditorCategoryLabel,
                 ),

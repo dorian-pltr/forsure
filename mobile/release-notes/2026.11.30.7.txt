@@ -1,0 +1,5 @@
+• Investir → Performance : affichez tous les comptes, les cryptos ou les placements. Vous pouvez aussi choisir un portefeuille dans la catégorie sélectionnée.
+• Le graphique Valeur montre uniquement la valeur de marché. La section « Lire ce graphique » a été retirée.
+• Accueil : le récapitulatif est allégé. Les comptes restent accessibles dans leur groupe.
+• Les sélections de portefeuille, de compte, de catégorie et de commerçant utilisent une liste iOS native. Les écrans partagent leurs indicateurs de chargement, messages et boutons de nouvel essai.
+• Sur iPhone, la barre d’onglets et les feuilles de sélection utilisent les contrôles système, avec Liquid Glass sur iOS 26. Les indicateurs de chargement respectent le réglage Réduire les animations.

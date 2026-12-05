@@ -21,7 +21,7 @@ def main():
     parser.add_argument("ipa", type=Path)
     parser.add_argument("tag")
     parser.add_argument("--date", required=True, type=datetime.date.fromisoformat)
-    parser.add_argument("--description")
+    parser.add_argument("--description", help="Override the versioned release notes")
     parser.add_argument("--history", type=Path, help="Defaults to the committed source.json")
     args = parser.parse_args()
 
@@ -75,7 +75,13 @@ def main():
         entry = existing
     # Some clients show only the shared short version in the history heading.
     label = f"Build {build} · {marketing}"
-    description = args.description or entry.get("localizedDescription", "")
+    notes_file = root / "mobile" / "release-notes" / f"{marketing}.txt"
+    description = args.description
+    if description is None:
+        description = notes_file.read_text() if notes_file.exists() else entry.get("localizedDescription", "")
+    description = description.strip()
+    if not description or description == label:
+        parser.error(f"Missing release notes for {marketing}: {notes_file.name}")
     if description != label and not description.startswith(label + " — "):
         description = f"{label} — {description}" if description else label
     entry["localizedDescription"] = description
@@ -88,6 +94,7 @@ def main():
         app[key] = latest[key]
     app["subtitle"] = f"Build {latest['buildVersion']} · Companion app for self-hosted Sure"
     app["versionDate"] = latest["date"]
+    app["versionDescription"] = latest["localizedDescription"]
     if latest is entry:
         app["iconURL"] = f"https://raw.githubusercontent.com/{repository}/{args.tag}/public/android-chrome-512x512.png"
         app["appPermissions"]["privacy"] = {

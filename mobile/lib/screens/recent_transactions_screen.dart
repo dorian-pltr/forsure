@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import '../utils/finance_display.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -192,9 +193,11 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
       body: RefreshIndicator(
         onRefresh: _refreshTransactions,
         child: _initialLoading || transactionsProvider.isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const SureLoading()
             : recentTransactions.isEmpty
-                ? _buildEmptyState(colorScheme)
+                ? (transactionsProvider.error != null
+                    ? SureStatus(title:l.activityUnavailable,onRetry:_refreshTransactions)
+                    : SureStatus(icon:Icons.receipt_long_outlined,title:l.recentTransactionsEmpty,detail:l.recentTransactionsPullToRefresh))
                 : ListView.separated(
                     itemCount: recentTransactions.length,
                     separatorBuilder: (context, index) => Divider(
@@ -233,35 +236,6 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
                       );
                     },
                   ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(ColorScheme colorScheme) {
-    final l = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              size: 64,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l.recentTransactionsEmpty,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l.recentTransactionsPullToRefresh,
-              style: TextStyle(color: colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
       ),
     );
   }

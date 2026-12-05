@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -134,25 +135,11 @@ class _BudgetCategoryTransactionsScreenState
 
     Widget body;
     if (_loading && _transactions.isEmpty) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const SureLoading();
     } else if (_failed && _transactions.isEmpty) {
-      body = _centered(
-        context,
-        Icons.error_outline,
-        l.budgetCategoryTransactionsLoadFailed,
-        action: SureButton(
-          label: l.commonTryAgain,
-          onPressed: () => _loadPage(reset: true),
-          variant: SureButtonVariant.outline,
-          size: SureButtonSize.sm,
-        ),
-      );
+      body = SureStatus(title:l.budgetCategoryTransactionsLoadFailed,onRetry:()=>_loadPage(reset:true));
     } else if (_transactions.isEmpty) {
-      body = _centered(
-        context,
-        Icons.receipt_long_outlined,
-        l.budgetCategoryTransactionsEmpty(widget.periodLabel),
-      );
+      body = SureStatus(title:l.budgetCategoryTransactionsEmpty(widget.periodLabel),icon:Icons.receipt_long_outlined);
     } else {
       body = ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -209,35 +196,6 @@ class _BudgetCategoryTransactionsScreenState
     );
   }
 
-  Widget _centered(
-    BuildContext context,
-    IconData icon,
-    String message, {
-    Widget? action,
-  }) {
-    final palette = SureColors.of(context).palette;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(SureSpacing.xxxl),
-      children: [
-        const SizedBox(height: SureSpacing.huge * 2),
-        Icon(icon, size: 56, color: palette.textSubdued),
-        const SizedBox(height: SureSpacing.xl),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium
-              ?.copyWith(color: palette.textSecondary),
-        ),
-        if (action != null) ...[
-          const SizedBox(height: SureSpacing.xl),
-          Center(child: action),
-        ],
-      ],
-    );
-  }
 }
 
 class _TransactionTile extends StatelessWidget {

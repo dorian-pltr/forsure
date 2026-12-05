@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -16,7 +17,6 @@ import '../theme/sure_tokens.dart';
 import '../utils/money_masker.dart';
 import '../widgets/cash_flow_donut_chart.dart';
 import '../widgets/money_text.dart';
-import '../widgets/sure_button.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_chip.dart';
 import '../widgets/sure_icon.dart';
@@ -269,10 +269,10 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
               ),
               const SizedBox(height: SureSpacing.xl),
               if (report.isEmpty)
-                _MessageState(
-                  icon: SureIcons.receipt,
+                SureStatus(
+                  icon: Icons.receipt_long_outlined,
                   title: l.cashFlowEmpty,
-                  subtitle: l.cashFlowEmptySubtitle,
+                  detail: l.cashFlowEmptySubtitle,
                 )
               else ...[
                 SureSegmentedControl<CashFlowSide>(
@@ -308,19 +308,12 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
     if (_loading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: SureSpacing.huge * 2),
-        child: Center(child: CircularProgressIndicator()),
+        child: SureLoading(),
       );
     }
     if (_offline || _failed) {
-      return _MessageState(
-        icon: SureIcons.circleAlert,
-        title: l.cashFlowLoadFailed,
-        subtitle: _offline ? l.cashFlowOffline : null,
-        action: SureButton(
-          label: l.commonTryAgain,
-          onPressed: () => _load(force: true),
-          leading: const SureIcon(SureIcons.refresh, size: 18),
-        ),
+      return SureStatus(
+        title:l.cashFlowLoadFailed,detail:_offline ? l.cashFlowOffline : null,onRetry:()=>_load(force:true),
       );
     }
     return const SizedBox.shrink();
@@ -585,8 +578,8 @@ class _CategoryBreakdown extends StatelessWidget {
         isIncome ? l.cashFlowIncomeByCategory : l.cashFlowExpensesByCategory;
 
     if (categories.isEmpty) {
-      return _MessageState(
-        icon: SureIcons.shapes,
+      return SureStatus(
+        icon: Icons.category_outlined,
         title: isIncome ? l.cashFlowNoIncome : l.cashFlowNoExpenses,
       );
     }
@@ -715,56 +708,6 @@ class _CategoryDot extends StatelessWidget {
         width: 10,
         height: 10,
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      ),
-    );
-  }
-}
-
-class _MessageState extends StatelessWidget {
-  const _MessageState({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.action,
-  });
-
-  final String icon;
-  final String title;
-  final String? subtitle;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = SureColors.of(context).palette;
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: SureSpacing.huge,
-        horizontal: SureSpacing.xl,
-      ),
-      child: Column(
-        children: [
-          SureIcon(icon, size: SureIconSize.xxl, color: palette.textSubdued),
-          const SizedBox(height: SureSpacing.lg),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: SureSpacing.sm),
-            Text(
-              subtitle!,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: palette.textSecondary),
-            ),
-          ],
-          if (action != null) ...[
-            const SizedBox(height: SureSpacing.xl),
-            action!,
-          ],
-        ],
       ),
     );
   }

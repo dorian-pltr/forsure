@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../theme/sure_colors.dart';
 import '../widgets/sure_logo.dart';
+import '../widgets/sure_ios_tab_bar.dart';
 import 'budgets_screen.dart';
 import 'chat_list_screen.dart';
 import 'dashboard_screen.dart';
@@ -176,26 +177,46 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
       bottomNavigationBar: tabs.length < 2
           ? null
-          : DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: palette.borderSecondary)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: NavigationBar(
-                  height: 64,
-                  elevation: 0,
-                  backgroundColor: palette.container,
-                  indicatorColor: palette.surfaceInset,
-                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                  selectedIndex: selectedIndex,
-                  onDestinationSelected: (index) => _selectTab(tabs[index]),
-                  destinations: [
-                    for (final tab in tabs) _destinationFor(tab, l)
-                  ],
+          : SureIosTabBar(
+              labels: [
+                  for (final tab in tabs) _destinationFor(tab, l).label
+                ],
+              symbols: [
+                  for (final tab in tabs)
+                    switch (tab) {
+                      _Tab.home => 'house',
+                      _Tab.transactions => 'list.bullet.rectangle',
+                      _Tab.invest => 'chart.line.uptrend.xyaxis',
+                      _Tab.budgets => 'chart.pie',
+                      _Tab.more => 'ellipsis',
+                      _Tab.intro => 'sparkles',
+                      _Tab.assistant => 'bubble.left',
+                    }
+                ],
+              selected: selectedIndex,
+              onChanged: (i) => _selectTab(tabs[i]),
+              fallback: DecoratedBox(
+                decoration: BoxDecoration(
+                  border:
+                      Border(top: BorderSide(color: palette.borderSecondary)),
                 ),
-              ),
-            ),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: NavigationBar(
+                    height: 64,
+                    elevation: 0,
+                    backgroundColor: palette.container,
+                    indicatorColor: palette.surfaceInset,
+                    labelBehavior:
+                        NavigationDestinationLabelBehavior.alwaysShow,
+                    selectedIndex: selectedIndex,
+                    onDestinationSelected: (index) => _selectTab(tabs[index]),
+                    destinations: [
+                      for (final tab in tabs) _destinationFor(tab, l)
+                    ],
+                  ),
+                ),
+              )),
     );
   }
 }

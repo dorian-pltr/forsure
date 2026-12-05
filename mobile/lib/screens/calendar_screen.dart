@@ -1,3 +1,5 @@
+import '../widgets/sure_status.dart';
+import '../widgets/sure_select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -426,24 +428,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
               ),
             ),
-            child: DropdownButtonFormField<String>(
-              isExpanded: true,
+            child: SureSelectField<String?>(
               value: selectedId,
               decoration: InputDecoration(
                 labelText: l.calendarSelectAccount,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
+                prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
               ),
               items: eligibleAccounts.map((account) {
-                return DropdownMenuItem(
+                return SureOption(
                   value: account.id,
-                  child: Text('${account.name} (${account.currency})',
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: '${account.name} (${account.currency})',
                 );
               }).toList(),
               onChanged: (String? newId) {
@@ -533,7 +527,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           // Calendar
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const SureLoading()
                 : _buildCalendar(colorScheme, hideAmounts),
           ),
         ],

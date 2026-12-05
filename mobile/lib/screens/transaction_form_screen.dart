@@ -1,3 +1,5 @@
+import '../widgets/sure_status.dart';
+import '../widgets/sure_select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -463,23 +465,23 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
                               final categories = categoriesProvider.categories;
 
-                              return DropdownButtonFormField<String?>(
+                              return SureSelectField<String?>(
                                 value: _selectedCategory?.id,
                                 decoration: InputDecoration(
                                   labelText: l.transactionFormCategoryLabel,
                                   prefixIcon: const Icon(Icons.category),
                                   helperText: l.transactionFormCategoryHelper,
                                 ),
-                                isExpanded: true,
+
                                 items: [
-                                  DropdownMenuItem<String?>(
+                                  SureOption<String?>(
                                     value: null,
-                                    child: Text(l.transactionFormNoCategory),
+                                    label: l.transactionFormNoCategory,
                                   ),
                                   ...categories.map((category) {
-                                    return DropdownMenuItem<String?>(
+                                    return SureOption<String?>(
                                       value: category.id,
-                                      child: Text(category.displayName),
+                                      label: category.displayName,
                                     );
                                   }),
                                 ],
@@ -508,9 +510,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               ? const SizedBox(
                                   height: 20,
                                   width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
+                                  child: SureSpinner(),
                                 )
                               : Text(l.transactionFormCreateButton),
                         ),

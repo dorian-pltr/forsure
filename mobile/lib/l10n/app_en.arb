@@ -1432,9 +1432,6 @@
   "activityUnavailable": "Could not load this information.",
   "performanceValue": "Value",
   "performanceScope": "All portfolios",
-  "performanceReference": "Opening value + net deposits",
-  "performanceHelp": "How to read this chart",
-  "performanceGuide": "The value includes cash and holdings. The reference starts at the opening value, rises with deposits and falls with withdrawals. The difference is the gain or loss over the observed dates. Time-weighted return (TWR) measures how the investments performed after removing the effect of those flows.",
   "performanceCoverage": "Coverage · {count} of {total} days",
   "performanceHistory": "Observed dates",
   "performanceLastVerified": "Return verified through {date}",
@@ -1458,10 +1455,11 @@
       }
     }
   },
-  "performanceCapitalAsOf": "Last verified baseline on {date}",
-  "@performanceCapitalAsOf": {"placeholders":{"date":{"type":"String"}}},
   "performanceOpening": "Opening on {date}",
   "@performanceOpening": {"placeholders":{"date":{"type":"String"}}},
   "performanceCheckAccount": "{account} · Check movements on {date}",
-  "@performanceCheckAccount": {"placeholders":{"account":{"type":"String"},"date":{"type":"String"}}}
+  "@performanceCheckAccount": {"placeholders":{"account":{"type":"String"},"date":{"type":"String"}}},
+  "loadingState": "Loading",
+  "cryptoAccountType": "Crypto",
+  "portfolioSelector": "Portfolio"
 }

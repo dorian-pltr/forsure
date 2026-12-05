@@ -1,3 +1,4 @@
+import 'widgets/sure_status.dart';
 import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
@@ -282,9 +283,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     if (_isCheckingConfig) {
       return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
+        body: SureLoading(),
       );
     }
 
@@ -299,9 +298,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
         // Only show loading spinner during initial auth check
         if (authProvider.isInitializing) {
           return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
+            body: SureLoading(),
           );
         }
 

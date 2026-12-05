@@ -462,16 +462,15 @@
   "activityUnavailable": "Informationen kunde inte hämtas.",
   "performanceValue": "Värde",
   "performanceScope": "Alla portföljer",
-  "performanceReference": "Startvärde + nettoinsättningar",
-  "performanceHelp": "Så läser du diagrammet",
-  "performanceGuide": "Värdet omfattar innehav och kontanter. Referensen börjar vid startvärdet och justeras för insättningar och uttag. Skillnaden är vinsten eller förlusten under de observerade datumen. Tidsviktad avkastning (TWR) visar utvecklingen oberoende av kapitalflöden.",
   "performanceCoverage": "Historik · {count} av {total} dagar",
   "performanceHistory": "Observerade datum",
   "performanceLastVerified": "Avkastning verifierad till {date}",
   "performancePartial": "Vissa saldon eller flöden är inte avstämda. Endast marknadsvärdet är tillgängligt för hela det observerade intervallet.",
   "performanceOnlyDay": "En dags verifierad avkastning",
   "performanceInRange": "Vinst under observerade datum",
-  "performanceCapitalAsOf": "Senast verifierade referensvärde den {date}",
   "performanceOpening": "Vid öppning den {date}",
-  "performanceCheckAccount": "{account} · Kontrollera rörelser den {date}"
+  "performanceCheckAccount": "{account} · Kontrollera rörelser den {date}",
+  "loadingState": "Laddar",
+  "cryptoAccountType": "Krypto",
+  "portfolioSelector": "Portfölj"
 }

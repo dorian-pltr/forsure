@@ -1,3 +1,4 @@
+import 'sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/connectivity_service.dart';
@@ -145,10 +146,7 @@ class _ConnectivityBannerState extends State<ConnectivityBanner> {
                             ? SizedBox(
                                 width: 16,
                                 height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.blue.shade900),
-                                ),
+                                child: SureSpinner(size:16,color:Colors.blue.shade900),
                               )
                             : Text(l.connectivitySyncNow),
                       );

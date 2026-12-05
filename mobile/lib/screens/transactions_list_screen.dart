@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -522,7 +523,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
             child: Consumer<TransactionsProvider>(
               builder: (context, transactionsProvider, child) {
           if (transactionsProvider.isLoading) {
-            return const Center(child: CircularProgressIndicator());
+            return const SureLoading();
           }
 
           if (transactionsProvider.error != null) {
@@ -531,24 +532,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
               child: CustomScrollView(
                 slivers: [
                   SliverFillRemaining(
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                          const SizedBox(height: 16),
-                          Text(
-                            transactionsProvider.error!,
-                            style: const TextStyle(color: Colors.red),
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: _loadTransactions,
-                            child: Text(l.transactionsListRetry),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: SureStatus(title:l.activityUnavailable,detail:transactionsProvider.error,onRetry:_loadTransactions),
                   ),
                 ],
               ),
@@ -563,34 +547,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
               child: CustomScrollView(
                 slivers: [
                   SliverFillRemaining(
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.receipt_long_outlined,
-                            size: 64,
-                            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            l.transactionsListNoTransactionsYet,
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            l.transactionsListEmptyAddFirst,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: SureStatus(icon:Icons.receipt_long_outlined,title:l.transactionsListNoTransactionsYet,detail:l.transactionsListEmptyAddFirst),
                   ),
                 ],
               ),

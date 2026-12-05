@@ -1681,16 +1681,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get performanceScope => 'All portfolios';
 
   @override
-  String get performanceReference => 'Opening value + net deposits';
-
-  @override
-  String get performanceHelp => 'How to read this chart';
-
-  @override
-  String get performanceGuide =>
-      'The value includes cash and holdings. The reference starts at the opening value, rises with deposits and falls with withdrawals. The difference is the gain or loss over the observed dates. Time-weighted return (TWR) measures how the investments performed after removing the effect of those flows.';
-
-  @override
   String performanceCoverage(int count, int total) {
     return 'Coverage · $count of $total days';
   }
@@ -1714,11 +1704,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get performanceInRange => 'Gain on observed dates';
 
   @override
-  String performanceCapitalAsOf(String date) {
-    return 'Last verified baseline on $date';
-  }
-
-  @override
   String performanceOpening(String date) {
     return 'Opening on $date';
   }
@@ -1727,4 +1712,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String performanceCheckAccount(String account, String date) {
     return '$account · Check movements on $date';
   }
+
+  @override
+  String get loadingState => 'Loading';
+
+  @override
+  String get cryptoAccountType => 'Crypto';
+
+  @override
+  String get portfolioSelector => 'Portfolio';
 }

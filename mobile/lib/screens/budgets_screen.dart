@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +13,6 @@ import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../widgets/budget_category_row.dart';
 import '../widgets/budget_summary_card.dart';
-import '../widgets/sure_button.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_chip.dart';
 import '../widgets/sure_segmented_control.dart';
@@ -163,19 +163,28 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: () => _load(forceRefresh: true),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            SureSpacing.xl,
-            SureSpacing.md,
-            SureSpacing.xl,
-            SureSpacing.huge,
-          ),
-          children: [
-            _buildMonthHeader(context, provider),
-            ..._buildBody(context, provider, hideAmounts),
-          ],
-        ),
+        child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  sliver: SliverToBoxAdapter(
+                      child: _buildMonthHeader(context, provider))),
+              if (provider.budget == null && !provider.refreshFailed)
+                SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                        child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children:
+                                _buildBody(context, provider, hideAmounts))))
+              else
+                SliverPadding(
+                    padding:
+                        const EdgeInsets.fromLTRB(16, 0, 16, SureSpacing.huge),
+                    sliver: SliverList.list(
+                        children: _buildBody(context, provider, hideAmounts))),
+            ]),
       ),
     );
   }
@@ -217,12 +226,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final palette = SureColors.of(context).palette;
 
     if (provider.isLoading && !provider.hasLoadedMonth) {
-      return const [
-        Padding(
-          padding: EdgeInsets.only(top: SureSpacing.huge * 3),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ];
+      return const [SureLoading()];
     }
 
     // A failed refresh keeps the month already loaded on screen (with a
@@ -353,7 +357,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     }
 
     if (provider.isLoading) {
-      widgets.add(const LinearProgressIndicator(minHeight: 2));
+      widgets.add(const Center(child: SureSpinner(size: 16)));
       widgets.add(const SizedBox(height: SureSpacing.md));
     }
 
@@ -472,44 +476,6 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     String? body,
     VoidCallback? onRetry,
   }) {
-    final l = AppLocalizations.of(context);
-    final palette = SureColors.of(context).palette;
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: EdgeInsets.only(
-        top: title == null ? 0 : SureSpacing.huge * 2,
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: title == null ? 32 : 56, color: palette.textSubdued),
-          if (title != null) ...[
-            const SizedBox(height: SureSpacing.xl),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: textTheme.titleMedium,
-            ),
-          ],
-          if (body != null && body.isNotEmpty) ...[
-            const SizedBox(height: SureSpacing.md),
-            Text(
-              body,
-              textAlign: TextAlign.center,
-              style:
-                  textTheme.bodyMedium?.copyWith(color: palette.textSecondary),
-            ),
-          ],
-          if (onRetry != null) ...[
-            const SizedBox(height: SureSpacing.xl),
-            SureButton(
-              label: l.commonTryAgain,
-              onPressed: onRetry,
-              variant: SureButtonVariant.outline,
-              size: SureButtonSize.sm,
-            ),
-          ],
-        ],
-      ),
-    );
+    return SureStatus(icon: icon, title: title, detail: body, onRetry: onRetry);
   }
 }

@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -302,39 +303,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       body: Consumer<ChatProvider>(
         builder: (context, chatProvider, _) {
           if (chatProvider.isLoading && chatProvider.currentChat == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const SureLoading();
           }
 
           if (chatProvider.errorMessage != null &&
               chatProvider.currentChat == null &&
               _chatId != null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error_outline,
-                        size: 64, color: colorScheme.error),
-                    const SizedBox(height: 16),
-                    Text(l.chatConversationLoadError,
-                        style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 8),
-                    Text(
-                      chatProvider.errorMessage!,
-                      style: TextStyle(color: colorScheme.onSurfaceVariant),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton.icon(
-                      onPressed: _loadChat,
-                      icon: const Icon(Icons.refresh),
-                      label: Text(l.commonTryAgain),
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return SureStatus(title:l.chatConversationLoadError,detail:chatProvider.errorMessage,onRetry:_loadChat);
           }
 
           final allMessages = chatProvider.currentChat?.messages ?? [];
