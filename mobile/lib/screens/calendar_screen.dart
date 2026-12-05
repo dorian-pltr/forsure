@@ -12,6 +12,7 @@ import '../services/log_service.dart';
 import '../utils/amount_parser.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/money_masker.dart';
+import '../utils/finance_display.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -26,6 +27,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   DateTime _currentMonth = DateTime.now();
   Map<String, double> _dailyChanges = {};
   bool _isLoading = false;
+  bool _hasHistory = false;
   String _accountType = 'asset'; // 'asset' or 'liability'
   DateTime? _selectedDate; // Track selected date for tap interaction
   List<Transaction> _transactions = []; // Store transactions for filtering
@@ -78,14 +80,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     setState(() {
       _isLoading = true;
+      _hasHistory = false;
     });
 
     final authProvider = context.read<AuthProvider>();
     final transactionsProvider = context.read<TransactionsProvider>();
 
-    final accountId=_selectedAccount!.id;
+    final accountId = _selectedAccount!.id;
     final accessToken = await authProvider.getValidAccessToken();
-    if (!mounted || _selectedAccount?.id!=accountId) return;
+    if (!mounted || _selectedAccount?.id != accountId) return;
 
     if (accessToken != null) {
       await transactionsProvider.fetchTransactions(
@@ -94,8 +97,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
         forceSync: false,
       );
 
-      if (!mounted || _selectedAccount?.id!=accountId) return;
-      final transactions = transactionsProvider.transactions;
+      if (!mounted || _selectedAccount?.id != accountId) return;
+      final transactions = transactionsProvider.transactions
+          .where((t) => t.accountId == accountId)
+          .toList();
+      _hasHistory =
+          transactionsProvider.error == null || transactions.isNotEmpty;
       _log.info(
         'CalendarScreen',
         'Loaded ${transactions.length} transactions for selected account',
@@ -335,7 +342,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final accountsProvider = context.watch<AccountsProvider>();
     final eligibleAccounts = _getFilteredAccounts(accountsProvider.accounts);
-    final selectedId = eligibleAccounts.any((a) => a.id == _selectedAccount?.id) ? _selectedAccount?.id : null;
+    final selectedId = eligibleAccounts.any((a) => a.id == _selectedAccount?.id)
+        ? _selectedAccount?.id
+        : null;
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
 
     return Scaffold(
@@ -386,6 +395,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       // Switch to first account of new type
                       final filteredAccounts =
                           _getFilteredAccounts(accountsProvider.accounts);
+                      _hasHistory = false;
+                      _isLoading = false;
                       _selectedAccount = filteredAccounts.isNotEmpty
                           ? filteredAccounts.first
                           : null;
@@ -416,7 +427,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
             ),
             child: DropdownButtonFormField<String>(
-              isExpanded:true,
+              isExpanded: true,
               value: selectedId,
               decoration: InputDecoration(
                 labelText: l.calendarSelectAccount,
@@ -428,15 +439,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   vertical: 12,
                 ),
               ),
-              items: eligibleAccounts
-                  .map((account) {
+              items: eligibleAccounts.map((account) {
                 return DropdownMenuItem(
                   value: account.id,
-                  child: Text('${account.name} (${account.currency})', maxLines:1,overflow:TextOverflow.ellipsis),
+                  child: Text('${account.name} (${account.currency})',
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
                 );
               }).toList(),
               onChanged: (String? newId) {
-                final newAccount=eligibleAccounts.where((a)=>a.id==newId).firstOrNull;
+                final newAccount =
+                    eligibleAccounts.where((a) => a.id == newId).firstOrNull;
                 setState(() {
                   _selectedAccount = newAccount;
                   _dailyChanges = {};
@@ -502,13 +514,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
                 Text(
                   MoneyMasker.mask(
-                    _formatCurrency(_getTotalForMonth()),
+                    _hasHistory ? _formatCurrency(_getTotalForMonth()) : '—',
                     hidden: hideAmounts,
                   ),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: _getTotalForMonth() >= 0
-                            ? Colors.green
-                            : Colors.red,
+                        color: !_hasHistory
+                            ? colorScheme.onSurfaceVariant
+                            : _getTotalForMonth() >= 0
+                                ? Colors.green
+                                : Colors.red,
                         fontWeight: FontWeight.bold,
                       ),
                 ),
@@ -688,16 +702,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   String _formatAmount(double amount) {
     // Support up to 8 decimal places, but omit unnecessary trailing zeros
-    final formatter = NumberFormat('#,##0.########');
+    final formatter = NumberFormat(
+        '#,##0.########', Localizations.localeOf(context).toString());
     final sign = amount >= 0 ? '+' : '';
     return '$sign${formatter.format(amount)}';
   }
 
   String _formatCurrency(double amount) {
-    final currencySymbol = _selectedAccount?.currency ?? '';
-    // Support up to 8 decimal places for monthly total
-    final formatter = NumberFormat('#,##0.########');
-    final sign = amount >= 0 ? '+' : '';
-    return '$sign$currencySymbol${formatter.format(amount.abs())}';
+    final account = _selectedAccount;
+    if (account == null) return '—';
+    final value = displayMoney(context, amount, account.currency);
+    return amount > 0 ? '+$value' : value;
   }
 }

@@ -458,5 +458,6 @@
   "positionAcquisition": "Anskaffning",
   "introTitle": "Kom igång",
   "introPending": "Den guidade introduktionen blir snart tillgänglig.",
-  "introAssistant": "Öppna assistenten"
+  "introAssistant": "Öppna assistenten",
+  "activityUnavailable": "Informationen kunde inte hämtas."
 }

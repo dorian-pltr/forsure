@@ -1693,4 +1693,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get introAssistant => 'Ouvrir l’assistant';
+
+  @override
+  String get activityUnavailable => 'Impossible de charger ces informations.';
 }

@@ -97,7 +97,7 @@ void main() {
         appName: 'Sure',
         packageName: 'am.sure.mobile',
         version: '2026.11.30',
-        buildNumber: '2',
+        buildNumber: '5',
         buildSignature: '',
       );
       tester.view.physicalSize = Size(french ? 320 : 360, 800);
@@ -176,10 +176,12 @@ void main() {
         await tester.tap(find.text('Compte démo'));
         await tester.pumpAndSettle();
         expect(find.byType(TransactionFormScreen), findsOneWidget);
+        if (french) await capture(tester, 'nav-0');
         await goBack();
       }
       await openTab(french ? 'Activité' : 'Activity');
       expect(find.byType(RecentTransactionsScreen), findsOneWidget);
+      if (french) await capture(tester, 'nav-1');
       expect(bar().selectedIndex, 1);
       if (french) {
         await tester.tap(find.byTooltip('Nombre de lignes'));
@@ -191,22 +193,26 @@ void main() {
 
       await openTab(french ? 'Budget' : 'Budgets');
       expect(find.byType(BudgetsScreen), findsOneWidget);
+      if (french) await capture(tester, 'nav-2');
       expect(bar().selectedIndex, 3);
 
       if (french) {
         await tester.tap(find.byTooltip('Échéances récurrentes'));
         await tester.pumpAndSettle();
         expect(find.byType(FinanceActivityScreen), findsOneWidget);
+        if (french) await capture(tester, 'nav-3');
         await goBack();
       }
       await tester.tap(find.byTooltip(french ? 'Réglages' : 'Settings'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
+      if (french) await capture(tester, 'nav-4');
       if (french) {
         await tester.ensureVisible(find.text('Journal de diagnostic'));
         await tester.tap(find.text('Journal de diagnostic'));
         await tester.pumpAndSettle();
         expect(find.byType(LogViewerScreen), findsOneWidget);
+        if (french) await capture(tester, 'nav-5');
         await goBack();
         await tester.scrollUntilVisible(
             find.text('En-têtes de proxy personnalisés'), 160,
@@ -253,6 +259,7 @@ void main() {
       expect(find.text(french ? 'Flux de trésorerie' : 'Cash Flow'),
           findsOneWidget);
       expect(find.text('Assistant'), findsNothing);
+      if (french) await capture(tester, 'nav-6');
       if (french) {
         for (final e in [
           ('Synchronisations', FinanceActivityScreen),
@@ -262,6 +269,8 @@ void main() {
           await tester.tap(find.text(e.$1));
           await tester.pumpAndSettle();
           expect(find.byType(e.$2), findsOneWidget);
+          if (e.$2 == CalendarScreen) expect(find.text('—'), findsOneWidget);
+          await capture(tester, 'nav-${e.$2}');
           await goBack();
         }
       }

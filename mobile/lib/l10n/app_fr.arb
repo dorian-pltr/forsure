@@ -494,5 +494,6 @@
   "positionAcquisition": "Acquisition",
   "introTitle": "Premiers pas",
   "introPending": "Le parcours de découverte sera bientôt disponible.",
-  "introAssistant": "Ouvrir l’assistant"
+  "introAssistant": "Ouvrir l’assistant",
+  "activityUnavailable": "Impossible de charger ces informations."
 }

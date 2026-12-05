@@ -10,6 +10,7 @@ import '../providers/privacy_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_icon.dart';
+import '../widgets/sure_button.dart';
 import '../theme/sure_colors.dart';
 import '../services/portfolio_report.dart';
 import '../utils/finance_display.dart';
@@ -87,8 +88,19 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
                 return const Center(child: CircularProgressIndicator());
               if (snap.hasError)
                 return Center(
-                    child: TextButton(
-                        onPressed: _refresh, child: Text(l.commonTryAgain)));
+                    child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(
+                              snap.error is StateError
+                                  ? l.transactionEditSessionExpired
+                                  : l.activityUnavailable,
+                              textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          SureButton(
+                              onPressed: _refresh, label: l.commonTryAgain)
+                        ])));
               final rows = snap.data ?? [];
               return RefreshIndicator(
                   onRefresh: _refresh,

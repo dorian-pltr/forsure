@@ -10,6 +10,9 @@ Future<void> loadPreviewFonts(WidgetTester tester) async {
     final fonts = FontLoader('Geist')
       ..addFont(rootBundle.load('assets/fonts/Geist-Regular.ttf'));
     await fonts.load();
+    final mono = FontLoader('Geist Mono')
+      ..addFont(rootBundle.load('assets/fonts/GeistMono-Regular.ttf'));
+    await mono.load();
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();

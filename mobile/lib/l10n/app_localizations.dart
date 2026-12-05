@@ -3069,6 +3069,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open assistant'**
   String get introAssistant;
+
+  /// No description provided for @activityUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this information.'**
+  String get activityUnavailable;
 }
 
 class _AppLocalizationsDelegate
