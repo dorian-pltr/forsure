@@ -321,7 +321,9 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
   ) {
     final weights = InvestmentsService.weights(accounts);
     final currencies = weights.map((weight) => weight.currency).toSet();
+    final uniqueTickers = weights.map((weight) => weight.ticker).toSet();
     final possibleComparison = currencies.length == 1 &&
+        uniqueTickers.length == weights.length &&
         accounts.every((account) =>
             account.positions?.every(
               (position) => position.currency == currencies.single,
@@ -337,6 +339,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
       for (final weight in weights)
         (
           weight.ticker,
+          weight.name,
           weight.currency,
           weight.percent,
           possibleComparison && _targets.isNotEmpty
@@ -347,7 +350,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
         for (final target in _targets.entries)
           if (target.value > 0 &&
               !weights.any((weight) => weight.ticker == target.key))
-            (target.key, currencies.single, 0.0, target.value),
+            (target.key, null, currencies.single, 0.0, target.value),
     ];
 
     return ListView(
@@ -374,10 +377,14 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
               children: [
                 Text(l.investmentsWeightBasis,
                     style: Theme.of(context).textTheme.titleSmall),
-                for (final (ticker, currency, actual, target) in rows)
+                for (final (ticker, name, currency, actual, target) in rows)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text('$ticker · $currency'),
+                    title: Text(
+                      name != null && name != ticker
+                          ? '$name · $ticker · $currency'
+                          : '$ticker · $currency',
+                    ),
                     subtitle: target == null
                         ? null
                         : Text(l.investmentsTargetComparison(

@@ -12,6 +12,7 @@ import 'package:sure_mobile/providers/theme_provider.dart';
 import 'package:sure_mobile/providers/transactions_provider.dart';
 import 'package:sure_mobile/screens/budgets_screen.dart';
 import 'package:sure_mobile/screens/main_navigation_screen.dart';
+import 'package:sure_mobile/screens/investments_screen.dart';
 import 'package:sure_mobile/screens/recent_transactions_screen.dart';
 import 'package:sure_mobile/screens/settings_screen.dart';
 import 'package:sure_mobile/services/connectivity_service.dart';
@@ -128,6 +129,11 @@ void main() {
 
     await openTab('More');
     expect(find.text('Investments'), findsOneWidget);
+    await tester.tap(find.text('Investments'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InvestmentsScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     expect(find.text('Cash Flow'), findsOneWidget);
     expect(find.text('Assistant'), findsNothing);
     auth.setAssistant(true);

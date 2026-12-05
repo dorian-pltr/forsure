@@ -22,9 +22,10 @@ class InvestmentAccount {
 }
 
 class InvestmentWeight {
-  const InvestmentWeight(this.ticker, this.currency, this.percent);
+  const InvestmentWeight(this.ticker, this.name, this.currency, this.percent);
 
   final String ticker;
+  final String? name;
   final String currency;
   final double percent;
 }
@@ -39,6 +40,8 @@ class InvestmentReturn {
   double? get percent =>
       openingValue > 0 ? marketChange / openingValue * 100 : null;
 }
+
+typedef _PositionValue = ({String ticker, String? name, double value});
 
 class InvestmentsService {
   InvestmentsService({http.Client? client})
@@ -82,7 +85,7 @@ class InvestmentsService {
   }
 
   static List<InvestmentWeight> weights(List<InvestmentAccount> accounts) {
-    final positions = <String, Map<String, double>>{};
+    final positions = <String, Map<String, _PositionValue>>{};
     final incomplete = <String>{};
 
     for (final account in accounts) {
@@ -104,8 +107,16 @@ class InvestmentsService {
             continue;
           }
           final values = positions.putIfAbsent(holding.currency, () => {});
-          values.update(ticker, (value) => value + amount,
-              ifAbsent: () => amount);
+          values.update(
+            holding.securityId ?? ticker,
+            (position) => (
+              ticker: ticker,
+              name: position.name ?? holding.securityName,
+              value: position.value + amount,
+            ),
+            ifAbsent: () =>
+                (ticker: ticker, name: holding.securityName, value: amount),
+          );
         } on FormatException {
           incomplete.add(holding.currency);
         }
@@ -121,13 +132,14 @@ class InvestmentsService {
 
   static List<InvestmentWeight> _currencyWeights(
     String currency,
-    Map<String, double> values,
+    Map<String, _PositionValue> values,
   ) {
-    final total = values.values.fold<double>(0, (sum, value) => sum + value);
+    final total =
+        values.values.fold<double>(0, (sum, position) => sum + position.value);
     if (total <= 0) return [];
-    return values.entries
-        .map((entry) =>
-            InvestmentWeight(entry.key, currency, entry.value / total * 100))
+    return values.values
+        .map((position) => InvestmentWeight(position.ticker, position.name,
+            currency, position.value / total * 100))
         .toList()
       ..sort((a, b) => b.percent.compareTo(a.percent));
   }

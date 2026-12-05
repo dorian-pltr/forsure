@@ -8,6 +8,7 @@ class AccountHolding {
   final String amount;
   final String currency;
   final String? ticker;
+  final String? securityId;
   final String? averageCost;
   final String? securityName;
 
@@ -19,6 +20,7 @@ class AccountHolding {
     required this.amount,
     required this.currency,
     this.ticker,
+    this.securityId,
     this.averageCost,
     this.securityName,
   });
@@ -47,6 +49,7 @@ class AccountHolding {
         'account holding currency',
       ),
       ticker: JsonParsing.parseString(security?['ticker']),
+      securityId: JsonParsing.parseString(security?['id']),
       averageCost: JsonParsing.parseString(json['avg_cost']),
       securityName: JsonParsing.parseString(security?['name']),
     );
