@@ -1,0 +1,38 @@
+{
+  "name": "Sure Community",
+  "identifier": "am.sure.community.source",
+  "description": "Unsigned iOS releases of the independent Sure fork.",
+  "website": "https://github.com/dorian-pltr/sure",
+  "apps": [
+    {
+      "name": "Sure Community",
+      "bundleIdentifier": "am.sure.mobile",
+      "developerName": "Sure contributors and dorian-pltr",
+      "subtitle": "Companion app for self-hosted Sure",
+      "localizedDescription": "Independent Sure fork with a compact navigation bar and a native view of investment positions, allocation and market returns. Connect to your own Sure server and sign the IPA before installing.",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.12.5/public/android-chrome-512x512.png",
+      "version": "2026.12.5",
+      "versionDate": "2026-12-05",
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.12.5/Sure-Community-2026.12.5-3-unsigned.ipa",
+      "size": 11127075,
+      "versions": [
+        {
+          "version": "2026.12.5",
+          "buildVersion": "3",
+          "date": "2026-12-05",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.12.5/Sure-Community-2026.12.5-3-unsigned.ipa",
+          "size": 11127075,
+          "minOSVersion": "15.0",
+          "sha256": "e108fe92431ba4cdc848aa85451b6dbd4de9448bb471521808ea5a4c9c0a4a7b"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
+        }
+      }
+    }
+  ],
+  "news": []
+}
