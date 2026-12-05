@@ -73,8 +73,12 @@ def main():
         if existing["sha256"] != digest or existing["downloadURL"] != asset:
             parser.error("This build already identifies a different release asset")
         entry = existing
-    if args.description:
-        entry["localizedDescription"] = args.description
+    # Some clients show only the shared short version in the history heading.
+    label = f"Build {build} · {marketing}"
+    description = args.description or entry.get("localizedDescription", "")
+    if description != label and not description.startswith(label + " — "):
+        description = f"{label} — {description}" if description else label
+    entry["localizedDescription"] = description
     for v in history:
         v["marketingVersion"] = f"{v['version']}.{v['buildVersion']}"
     history.sort(key=version_key, reverse=True)
@@ -82,6 +86,7 @@ def main():
     latest = history[0]
     for key in ("version", "buildVersion", "marketingVersion", "downloadURL", "size"):
         app[key] = latest[key]
+    app["subtitle"] = f"Build {latest['buildVersion']} · Companion app for self-hosted Sure"
     app["versionDate"] = latest["date"]
     if latest is entry:
         app["iconURL"] = f"https://raw.githubusercontent.com/{repository}/{args.tag}/public/android-chrome-512x512.png"
