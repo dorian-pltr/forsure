@@ -472,5 +472,12 @@
   "performanceCheckAccount": "{account} · Kontrollera rörelser den {date}",
   "loadingState": "Laddar",
   "cryptoAccountType": "Krypto",
-  "portfolioSelector": "Portfölj"
+  "portfolioSelector": "Portfölj",
+  "positionPriceChange": "Kursförändring",
+  "priceChangeShort": "Kurs",
+  "verifiedPositionGain": "Verifierad vinst",
+  "cryptoPositionsOnly": "Kryptoinnehav · exklusive likvida medel",
+  "portfolioTotalValue": "Portföljvärde",
+  "includeCash": "Inkludera likvida medel",
+  "cashAtClose": "Likvida medel den {date} · {amount}"
 }

@@ -3153,6 +3153,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Portfolio'**
   String get portfolioSelector;
+
+  /// No description provided for @positionPriceChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Price change'**
+  String get positionPriceChange;
+
+  /// No description provided for @priceChangeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get priceChangeShort;
+
+  /// No description provided for @verifiedPositionGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified gain'**
+  String get verifiedPositionGain;
+
+  /// No description provided for @cryptoPositionsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Crypto positions · cash excluded'**
+  String get cryptoPositionsOnly;
+
+  /// No description provided for @portfolioTotalValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio value'**
+  String get portfolioTotalValue;
+
+  /// No description provided for @includeCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Include cash'**
+  String get includeCash;
+
+  /// No description provided for @cashAtClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash as of {date} · {amount}'**
+  String cashAtClose(String date, String amount);
 }
 
 class _AppLocalizationsDelegate

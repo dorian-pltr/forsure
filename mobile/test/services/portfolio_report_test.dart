@@ -60,6 +60,68 @@ void main() {
     expect(PeriodReturn([r]).twr, isNull);
   });
   test(
+      'cash, crypto exposure and price changes remain distinct on an unmatched movement',
+      () async {
+    ApiConfig.setBaseUrl('https://sure.example.test');
+    addTearDown(() => ApiConfig.setBaseUrl(ApiConfig.defaultBaseUrl));
+    final client = MockClient((request) async {
+      final path = request.url.pathSegments.last;
+      final rows = switch (path) {
+        'balances' => [
+            {
+              'date': '2026-01-02',
+              'currency': 'EUR',
+              'start_balance_cents': 10000,
+              'end_balance_cents': 21000,
+              'start_non_cash_balance_cents': 10000,
+              'end_non_cash_balance_cents': 16000,
+              'net_market_flows_cents': -2000,
+            }
+          ],
+        'holdings' => [
+            for (final i in [1, 2])
+              {
+                'date': '2026-01-0${i}',
+                'id': '$i',
+                'currency': 'EUR',
+                'qty': '$i',
+                'price': i == 1 ? '100' : '80',
+                'amount': i == 1 ? '100' : '160',
+                'security': {'id': 'btc', 'ticker': 'BTC'}
+              }
+          ],
+        _ => [],
+      };
+      return http.Response(
+          jsonEncode({
+            path: rows,
+            'pagination': {'total_pages': 1}
+          }),
+          200);
+    });
+    addTearDown(client.close);
+    final wallet = InvestmentAccount(
+        Account(
+            id: 'w',
+            name: 'Wallet',
+            balance: '210',
+            currency: 'EUR',
+            accountType: 'crypto'),
+        []);
+    final report = await PortfolioReport.load(PortfolioReader(client, 'test'),
+        [wallet], DateTime.utc(2026, 1, 2), DateTime.utc(2026, 1, 2));
+    const key = (account: 'w', currency: 'EUR');
+    final total = PeriodReturn(report.wallets[key]!);
+    final invested = PeriodReturn(report.cryptoInvested[key]!);
+    expect(total.days.single.close - invested.days.single.close, 5000);
+    expect(total.gain, isNull);
+    expect(invested.twr, isNull);
+    final quote = report.quotes[('w', (security: 'btc', currency: 'EUR'))]!;
+    expect(quote.change, closeTo(-.2, 1e-10));
+    expect(quote.start, DateTime.utc(2026, 1, 1));
+    expect(quote.end, DateTime.utc(2026, 1, 2));
+  });
+  test(
       'partial sale with fee reconciles quantity and net proceeds, across every page',
       () async {
     ApiConfig.setBaseUrl('https://sure.example.test');

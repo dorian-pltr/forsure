@@ -75,6 +75,23 @@ class PeriodReturn {
       gain == null ? null : points.last.capital! - days.first.open;
   double? get twr => points.lastOrNull?.rate;
 
+  /// Last uninterrupted run of reconciled days, with its own opening base.
+  PeriodReturn get latestVerifiedRun {
+    var end = days.length;
+    while (end > 0 && !days[end - 1].verified) {
+      end--;
+    }
+    if (end == 0) return PeriodReturn([]);
+    var start = end - 1;
+    while (start > 0 &&
+        days[start - 1].verified &&
+        days[start].open == days[start - 1].close &&
+        days[start].date.difference(days[start - 1].date).inDays == 1) {
+      start--;
+    }
+    return PeriodReturn(days.sublist(start, end));
+  }
+
   /// XIRR only for conventional cash flows with a unique root and >=1 year.
   double? get annualizedPersonalReturn {
     if (gain == null || days.last.date.difference(days.first.date).inDays < 364)

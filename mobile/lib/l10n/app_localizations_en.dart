@@ -1721,4 +1721,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get portfolioSelector => 'Portfolio';
+
+  @override
+  String get positionPriceChange => 'Price change';
+
+  @override
+  String get priceChangeShort => 'Price';
+
+  @override
+  String get verifiedPositionGain => 'Verified gain';
+
+  @override
+  String get cryptoPositionsOnly => 'Crypto positions · cash excluded';
+
+  @override
+  String get portfolioTotalValue => 'Portfolio value';
+
+  @override
+  String get includeCash => 'Include cash';
+
+  @override
+  String cashAtClose(String date, String amount) {
+    return 'Cash as of $date · $amount';
+  }
 }

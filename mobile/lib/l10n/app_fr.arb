@@ -508,5 +508,12 @@
   "performanceCheckAccount": "{account} · Mouvements à vérifier le {date}",
   "loadingState": "Chargement",
   "cryptoAccountType": "Crypto",
-  "portfolioSelector": "Portefeuille"
+  "portfolioSelector": "Portefeuille",
+  "positionPriceChange": "Variation du cours",
+  "priceChangeShort": "Cours",
+  "verifiedPositionGain": "Gain vérifié",
+  "cryptoPositionsOnly": "Positions crypto · hors liquidités",
+  "portfolioTotalValue": "Valeur du portefeuille",
+  "includeCash": "Inclure les liquidités",
+  "cashAtClose": "Dont liquidités au {date} · {amount}"
 }

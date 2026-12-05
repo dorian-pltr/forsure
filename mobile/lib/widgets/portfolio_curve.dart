@@ -7,11 +7,13 @@ import '../l10n/app_localizations.dart';
 class PortfolioCurve extends StatefulWidget {
   const PortfolioCurve(
       {super.key,
+      this.valueLabel,
       required this.points,
       required this.rate,
       required this.currency,
       required this.scale,
       required this.locale});
+  final String? valueLabel;
   final List<ReturnPoint> points;
   final bool rate;
   final String currency, locale;
@@ -59,7 +61,8 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
       if (dates[i] != selectedDay) setState(() => selectedDay = dates[i]);
     }
 
-    final label = rate ? l.chartReturn : l.chartMarketValue;
+    final label =
+        rate ? l.chartReturn : (widget.valueLabel ?? l.chartMarketValue);
     String amount(double value) =>
         (rate && value > 0 ? '+' : '') + fmt.format(value);
     final stamp = DateFormat.yMMMd(locale);
@@ -101,7 +104,9 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
 
           String spoken(int i) => '${dateAt(i)} · ${amount(primary[i])}';
           return Semantics(
-              label: rate ? l.chartReturn : l.chartMarketValue,
+              label: rate
+                  ? l.chartReturn
+                  : (widget.valueLabel ?? l.chartMarketValue),
               value: spoken(active),
               increasedValue:
                   active + 1 < dates.length ? spoken(active + 1) : null,

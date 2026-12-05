@@ -6,6 +6,17 @@ final class NavigationTests: XCTestCase {
     app.launch()
     let invest = app.tabBars.buttons["Investir"]
     XCTAssertTrue(invest.waitForExistence(timeout: 45))
+    let tabs = app.tabBars.firstMatch
+    XCTAssertEqual(tabs.buttons.count, 5)
+    for name in ["Accueil", "Activité", "Investir", "Budget", "Plus"] {
+      let button = tabs.buttons[name]
+      XCTAssertTrue(button.isHittable)
+      XCTAssertTrue(tabs.frame.contains(CGPoint(x: button.frame.midX, y: button.frame.midY)))
+    }
+    let attachment = XCTAttachment(data: app.screenshot().pngRepresentation, uniformTypeIdentifier: "public.png")
+    attachment.name = "system-tab-bar-dark.png"
+    attachment.lifetime = .keepAlways
+    add(attachment)
     invest.tap()
     let picker = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Ensemble")).firstMatch
     XCTAssertTrue(picker.waitForExistence(timeout: 8))

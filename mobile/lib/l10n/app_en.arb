@@ -1461,5 +1461,13 @@
   "@performanceCheckAccount": {"placeholders":{"account":{"type":"String"},"date":{"type":"String"}}},
   "loadingState": "Loading",
   "cryptoAccountType": "Crypto",
-  "portfolioSelector": "Portfolio"
+  "portfolioSelector": "Portfolio",
+  "positionPriceChange": "Price change",
+  "priceChangeShort": "Price",
+  "verifiedPositionGain": "Verified gain",
+  "cryptoPositionsOnly": "Crypto positions · cash excluded",
+  "portfolioTotalValue": "Portfolio value",
+  "includeCash": "Include cash",
+  "cashAtClose": "Cash as of {date} · {amount}",
+  "@cashAtClose": {"placeholders": {"date": {"type": "String"}, "amount": {"type": "String"}}}
 }

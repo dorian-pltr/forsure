@@ -5,7 +5,7 @@ import '../models/budget.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
-import '../utils/money_masker.dart';
+import '../utils/finance_display.dart';
 import 'budget_progress_bar.dart';
 import 'money_text.dart';
 
@@ -25,15 +25,11 @@ class BudgetCategoryRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool indented;
 
-  String _money(String? formatted) =>
-      MoneyMasker.mask(formatted ?? '--', hidden: hideAmounts);
-
-  /// The API formats an overspend as a negative amount; show its magnitude.
-  static String _abs(String formatted) =>
-      formatted.replaceFirst(RegExp('^[-\u2212]'), '');
-
   @override
   Widget build(BuildContext context) {
+    String money(int? cents, String? fallback) =>
+        displayMinorMoney(context, cents, budgetCategory.currency, fallback,
+            hidden: hideAmounts);
     final l = AppLocalizations.of(context);
     final palette = SureColors.of(context).palette;
     final textTheme = Theme.of(context).textTheme;
@@ -53,18 +49,21 @@ class BudgetCategoryRow extends StatelessWidget {
       trailing = l.budgetsNoLimit;
       if (over) trailingColor = palette.destructive;
     } else if (over) {
-      trailing = l.budgetsOverBy(_money(_abs(bc.availableToSpend ?? '')));
+      trailing = l.budgetsOverBy(money(bc.availableToSpendCents?.abs(),
+          bc.availableToSpend?.replaceFirst(RegExp('^[-−]'), '')));
       trailingColor = palette.destructive;
     } else {
-      trailing = l.budgetsAmountLeft(_money(bc.availableToSpend));
+      trailing = l.budgetsAmountLeft(
+          money(bc.availableToSpendCents, bc.availableToSpend));
     }
 
     final spentLine = bc.hasDerivedAmounts
         ? (bc.isBudgeted && !bc.inheritsParentBudget
-            ? '${_money(bc.actualSpending)} '
-                '${l.budgetsOfAmount(_money(bc.displayBudgetedSpending))}'
-            : _money(bc.actualSpending))
-        : l.budgetsOfAmount(_money(bc.displayBudgetedSpending));
+            ? '${money(bc.actualSpendingCents, bc.actualSpending)} '
+                '${l.budgetsOfAmount(money(bc.displayBudgetedSpendingCents, bc.displayBudgetedSpending))}'
+            : money(bc.actualSpendingCents, bc.actualSpending))
+        : l.budgetsOfAmount(
+            money(bc.displayBudgetedSpendingCents, bc.displayBudgetedSpending));
 
     return InkWell(
       onTap: onTap,
@@ -161,7 +160,8 @@ class BudgetCategoryRow extends StatelessWidget {
                       (bc.rolledOverAmountCents ?? 0) > 0) ...[
                     const SizedBox(height: SureSpacing.xs),
                     Text(
-                      l.budgetsRolledOver(_money(bc.rolledOverAmount)),
+                      l.budgetsRolledOver(
+                          money(bc.rolledOverAmountCents, bc.rolledOverAmount)),
                       style: SureMoney.tabular(
                         textTheme.bodySmall?.copyWith(
                           color: palette.textSubdued,

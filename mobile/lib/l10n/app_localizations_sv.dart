@@ -1738,4 +1738,27 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get portfolioSelector => 'Portfölj';
+
+  @override
+  String get positionPriceChange => 'Kursförändring';
+
+  @override
+  String get priceChangeShort => 'Kurs';
+
+  @override
+  String get verifiedPositionGain => 'Verifierad vinst';
+
+  @override
+  String get cryptoPositionsOnly => 'Kryptoinnehav · exklusive likvida medel';
+
+  @override
+  String get portfolioTotalValue => 'Portföljvärde';
+
+  @override
+  String get includeCash => 'Inkludera likvida medel';
+
+  @override
+  String cashAtClose(String date, String amount) {
+    return 'Likvida medel den $date · $amount';
+  }
 }

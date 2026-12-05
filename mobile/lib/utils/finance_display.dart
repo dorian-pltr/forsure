@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/account.dart';
+import 'money_masker.dart';
 import '../services/portfolio_report.dart';
 
 String displayMoney(BuildContext context, num value, String currency) {
@@ -11,6 +12,17 @@ String displayMoney(BuildContext context, num value, String currency) {
   // Keep the precision of fractional assets and small investment amounts.
   if (value != 0 && value.abs() < 1) format.maximumFractionDigits = 8;
   return format.format(value);
+}
+
+String displayMinorMoney(
+    BuildContext context, int? units, String currency, String? fallback,
+    {required bool hidden}) {
+  final format = NumberFormat.simpleCurrency(
+      locale: AppLocalizations.of(context).localeName, name: currency);
+  if (units == null) return MoneyMasker.mask(fallback ?? '--', hidden: hidden);
+  // Mask a fixed example before localization; group separators can be spaces.
+  final amount = hidden ? (units < 0 ? -1 : 1) : units / minorScale(currency);
+  return MoneyMasker.mask(format.format(amount), hidden: hidden);
 }
 
 String displayBalance(BuildContext context, Account account) {
