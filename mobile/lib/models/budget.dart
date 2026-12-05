@@ -3,8 +3,8 @@
 ///
 /// Money fields come in pairs: a server-formatted string (already localized
 /// with the budget currency, e.g. `$1,234.56`) and the same value in minor
-/// units (`*_cents`). The strings are what we render, so formatting stays in
-/// lockstep with the web app; the cents drive comparisons and progress bars.
+/// units (`*_cents`). The UI localizes the minor units and falls back to the formatted
+/// string for older responses.
 ///
 /// The index endpoint omits the derived amounts (actual spending, available to
 /// spend, ...), so those are nullable and only populated from the show

@@ -49,6 +49,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
   final _recentReports = <(DateTime?, DateTime), PortfolioReport>{};
   int _revision = 0;
   bool _byWallet = false, _crypto = false, _rateCurve = false;
+  bool _includeCash = true;
   String? _performanceWallet;
   String? _performanceType;
   int _sort = 0;
@@ -103,8 +104,11 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
     if (key == null) return;
     try {
       final preferences = await SharedPreferences.getInstance();
-      if (mounted)
-        setState(() => _byWallet = preferences.getBool('$key.wallet') ?? false);
+      if (!mounted) return;
+      setState(() {
+        _byWallet = preferences.getBool('$key.wallet') ?? false;
+        _includeCash = preferences.getBool('$key.cash') ?? true;
+      });
       final text = preferences.getString(key);
       if (text == null || !mounted) return;
       final targets = _parseTargets(text);
@@ -374,6 +378,14 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
     }
   }
 
+  Future<void> _setIncludeCash(bool include) async {
+    setState(() => _includeCash = include);
+    if (_targetsKey != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('$_targetsKey.cash', include);
+    }
+  }
+
   String get _locale => Localizations.localeOf(context).toString();
   String _money(double? value, String c, bool hidden) => value == null
       ? '—'
@@ -555,7 +567,9 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
             p.key: combineSeries(report?.securities[p.key] ?? [])
         };
         double score(MapEntry<PositionKey, PositionGroup> p) => _sort == 1
-            ? (returns[p.key]?.twr ?? double.negativeInfinity)
+            ? (returns[p.key]?.twr ??
+                report?.quoteFor(p.key, p.value)?.change ??
+                double.negativeInfinity)
             : p.value.value ?? double.negativeInfinity;
         e.value.sort((a, b) => score(b).compareTo(score(a)));
         for (final p in e.value) {
@@ -590,7 +604,8 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
     final value = g.value;
     final symbol =
         g.lots.first.holding.ticker?.replaceFirst('CRYPTO:', '') ?? g.name;
-    final change = r?.gain?.toDouble() ?? r?.twr;
+    final quote = r?.twr == null ? report?.quoteFor(entry.key, g) : null;
+    final change = r?.gain?.toDouble() ?? r?.twr ?? quote?.change;
     final trend = change == null || hidden || change == 0
         ? MoneyTrend.neutral
         : SureMoney.trendForAmount(change);
@@ -637,7 +652,9 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                     Text(
                         change == null
                             ? l.returnUnavailable
-                            : _gain(r, c, hidden),
+                            : quote != null && r?.gain == null
+                                ? '${l.priceChangeShort} ${_ratio(quote.change, hidden)}'
+                                : _gain(r, c, hidden),
                         textAlign: TextAlign.end,
                         style: SureMoney.style(context,
                             trend: trend, base: theme.labelMedium)),
@@ -650,6 +667,15 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
             ])));
   }
 
+  Widget _observedDates(DateTime start, DateTime end, TextTheme theme,
+          {String? source}) =>
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Text(
+              ['${_date(start)} – ${_date(end)}', if (source != null) source]
+                  .join(' · '),
+              style: theme.labelSmall));
+
   Widget _positionDetails(
       BuildContext sheetContext,
       MapEntry<PositionKey, PositionGroup> entry,
@@ -661,6 +687,15 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
         hidden = sheetContext.watch<PrivacyProvider>().hidden;
     final theme = Theme.of(sheetContext).textTheme;
     final q = g.quantity, cost = g.cost, value = g.value;
+    final quote = report?.quoteFor(entry.key, g);
+    final partial =
+        quote != null && r?.twr == null ? r?.latestVerifiedRun : null;
+    final source = g.lots
+        .where((v) => v.wallet.account.id == quote?.account)
+        .firstOrNull
+        ?.wallet
+        .account
+        .name;
     final ops = (report?.trades[entry.key] ?? [])
         .where(
             (op) => wallet == null || op['account']?['id'] == wallet.account.id)
@@ -706,14 +741,27 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                   const SizedBox(height: 12),
                   SureListGroup(children: [
                     metric(l.chartMarketValue, _money(value, c, hidden)),
-                    metric(l.periodGain, _gain(r, c, hidden)),
-                    if (r != null && r.days.isNotEmpty)
-                      Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
-                          child: Text(
-                              '${_date(r.days.first.date)} – ${_date(r.days.last.date)}',
-                              style: theme.labelSmall))
+                    if (r?.gain != null || r?.twr != null || quote == null)
+                      metric(l.periodGain, _gain(r, c, hidden)),
+                    if (r?.gain != null && r!.days.isNotEmpty)
+                      _observedDates(
+                          r.days.first.date.subtract(const Duration(days: 1)),
+                          r.days.last.date,
+                          theme),
+                    if (partial != null && partial.gain != null) ...[
+                      metric(l.verifiedPositionGain, _gain(partial, c, hidden)),
+                      _observedDates(
+                          partial.days.first.date
+                              .subtract(const Duration(days: 1)),
+                          partial.days.last.date,
+                          theme),
+                    ],
+                    if (quote != null) ...[
+                      metric(
+                          l.positionPriceChange, _ratio(quote.change, hidden)),
+                      _observedDates(quote.start, quote.end, theme,
+                          source: source),
+                    ]
                   ]),
                   const SizedBox(height: 16),
                   SureListGroup(header: l.positionAcquisition, children: [
@@ -927,6 +975,12 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
         .toList();
     final scope =
         visible.where((w) => w.account.id == _performanceWallet).firstOrNull;
+    final crypto = scope != null
+        ? scope.account.accountType == 'crypto'
+        : visible.isNotEmpty &&
+            visible.every((w) => w.account.accountType == 'crypto');
+    final investedOnly = crypto && !_includeCash;
+    final histories = investedOnly ? report.cryptoInvested : report.wallets;
     final range = _range();
     return [
       if (types.length > 1) ...[
@@ -957,6 +1011,13 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
           onChanged: (id) => setState(() => _performanceWallet = id),
         ),
       const SizedBox(height: 8),
+      if (crypto)
+        SwitchListTile.adaptive(
+          title: Text(l.includeCash),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          value: _includeCash,
+          onChanged: _setIncludeCash,
+        ),
       SureSegmentedControl<bool>(
           selected: _rateCurve,
           onChanged: (v) => setState(() => _rateCurve = v),
@@ -971,12 +1032,11 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
           final r = scope == null
               ? combineSeries([
                   for (final w in visible.where((w) => w.account.currency == c))
-                    report.wallets[(account: w.account.id, currency: c)] ??
+                    histories[(account: w.account.id, currency: c)] ??
                         <ReturnDay>[]
                 ])
               : PeriodReturn(
-                  report.wallets[(account: scope.account.id, currency: c)] ??
-                      []);
+                  histories[(account: scope.account.id, currency: c)] ?? []);
           if (r.days.isEmpty) {
             return ListTile(
                 title: Text(c), subtitle: Text(l.coverageIncomplete));
@@ -985,14 +1045,32 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
               _money(n == null ? null : n / minorScale(c), c, hidden);
           final years = r.days.map((d) => d.date.year).toSet();
           final first = r.days.first.date, last = r.days.last.date;
+          int? cashAtClose;
+          if (crypto && _includeCash && !_rateCurve) {
+            final accounts = scope == null ? visible : [scope];
+            final investedCloses = accounts
+                .where((w) => w.account.currency == c)
+                .map((w) => report
+                    .cryptoInvested[(account: w.account.id, currency: c)]
+                    ?.where((day) => day.date == last)
+                    .firstOrNull
+                    ?.close)
+                .toList();
+            if (investedCloses.isNotEmpty && !investedCloses.contains(null)) {
+              cashAtClose = r.days.last.close -
+                  investedCloses.cast<int>().reduce((a, b) => a + b);
+            }
+          }
           final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
-          final verified = r.points.where((p) => p.rate != null).lastOrNull;
+          final chart =
+              crypto && _rateCurve && r.twr == null ? r.latestVerifiedRun : r;
+          final verified = chart.points.where((p) => p.rate != null).lastOrNull;
           final uncheckedDay =
               r.points.where((p) => p.capital == null).firstOrNull?.day.date;
           final affected = <String>[];
           if (uncheckedDay != null) {
             for (final w in scope == null ? visible : [scope]) {
-              final rows = report.wallets[(account: w.account.id, currency: c)];
+              final rows = histories[(account: w.account.id, currency: c)];
               if (rows != null &&
                   rows.any((d) => d.date == uncheckedDay && !d.verified)) {
                 affected.add(w.account.name);
@@ -1013,15 +1091,30 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                             c,
                             _period,
                             _custom,
+                            investedOnly,
                             _rateCurve
                           )),
-                          points: r.points,
+                          points: chart.points,
+                          valueLabel: investedOnly
+                              ? l.chartMarketValue
+                              : l.portfolioTotalValue,
                           rate: _rateCurve,
                           currency: c,
                           scale: minorScale(c),
                           locale: _locale)
                     else
                       Text('••••', style: theme.headlineMedium),
+                    if (chart != r && chart.twr != null)
+                      _observedDates(
+                          chart.days.first.date
+                              .subtract(const Duration(days: 1)),
+                          chart.days.last.date,
+                          theme),
+                    if (cashAtClose != null)
+                      Text(l.cashAtClose(_date(last), cash(cashAtClose)),
+                          style: theme.bodySmall),
+                    if (investedOnly)
+                      Text(l.cryptoPositionsOnly, style: theme.bodySmall),
                     const Divider(height: 24),
                     Text(
                         r.days.length < expected

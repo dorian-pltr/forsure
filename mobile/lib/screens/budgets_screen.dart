@@ -124,11 +124,18 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
   }
 
   static String _periodLabel(BuildContext context, DateTime month, Budget? b) {
-    // The server name covers families with a custom month start
-    // ("Oct 15 - Nov 14, 2026"); otherwise format the month locally.
-    if (b != null && b.name.isNotEmpty) return b.name;
-    final locale = Localizations.localeOf(context).toString();
-    return DateFormat.yMMMM(locale).format(month);
+    final locale = AppLocalizations.of(context).localeName;
+    if (b == null) return DateFormat.yMMMM(locale).format(month);
+    final first = b.startDate, last = b.endDate;
+    final monthEnd = DateTime(first.year, first.month + 1, 0);
+    if (first.day == 1 &&
+        last.year == monthEnd.year &&
+        last.month == monthEnd.month &&
+        last.day == monthEnd.day) {
+      return DateFormat.yMMMM(locale).format(first);
+    }
+    final format = DateFormat.yMMMd(locale);
+    return '${format.format(first)} – ${format.format(last)}';
   }
 
   @override

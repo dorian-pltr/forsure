@@ -71,8 +71,19 @@ Map<PositionKey, PositionGroup> groupPositions(
   return groups;
 }
 
+class QuoteWindow {
+  const QuoteWindow(
+      this.start, this.end, this.firstPrice, this.lastPrice, this.account);
+  final DateTime start, end;
+  final double firstPrice, lastPrice;
+  final String account;
+  double get change => lastPrice / firstPrice - 1;
+}
+
 class PortfolioReport {
   final wallets = <WalletKey, List<ReturnDay>>{};
+  final cryptoInvested = <WalletKey, List<ReturnDay>>{};
+  final quotes = <(String, PositionKey), QuoteWindow>{};
   final securities = <PositionKey, List<List<ReturnDay>>>{};
   final positionWallets = <(String, PositionKey), List<ReturnDay>>{};
   final trades = <PositionKey, List<JsonRow>>{};
@@ -115,8 +126,16 @@ class PortfolioReport {
             .toSet();
       }
       final currency = w.account.currency;
+      if (w.account.accountType == 'crypto') {
+        report._readQuotes(w.account.id, holdings);
+      }
       if (balances.isEmpty || balances.any((r) => r['currency'] != currency)) {
         report.missingCurrencies.add(currency);
+        for (final h in w.positions ?? <AccountHolding>[]) {
+          final key =
+              (security: holdingKey(w.account.id, h), currency: h.currency);
+          (report.securities[key] ??= []).add([]);
+        }
         continue;
       }
       final txByDay =
@@ -134,9 +153,98 @@ class PortfolioReport {
       }
       report.wallets[(account: w.account.id, currency: currency)] = walletDays;
       report._addSecurities(
-          w.account.id, holdings, trades, transactions, walletDays);
+          w.account.id, holdings, trades, transactions, walletDays,
+          spot: w.account.accountType == 'crypto');
+      if (w.account.accountType == 'crypto') {
+        report._readInvested(w.account.id, currency, balances, trades);
+      }
     }
     return report;
+  }
+
+  // Compare two marks from the same source, instrument and currency. Preserve
+  // both dates because an exchange may have joined mid-period.
+  void _readQuotes(String account, List<JsonRow> holdings) {
+    for (final row in holdings) {
+      final holding = AccountHolding.fromJson(row);
+      final price = double.tryParse(holding.price);
+      if (price == null || !price.isFinite || price <= 0) continue;
+      final key = (
+        account,
+        (currency: holding.currency, security: holdingKey(account, holding))
+      );
+      final day = dayOf(holding.date), old = quotes[key];
+      if (old == null) {
+        quotes[key] = QuoteWindow(day, day, price, price, account);
+      } else if (day.isBefore(old.start)) {
+        quotes[key] = QuoteWindow(day, old.end, price, old.lastPrice, account);
+      } else if (day.isAfter(old.end)) {
+        quotes[key] =
+            QuoteWindow(old.start, day, old.firstPrice, price, account);
+      }
+    }
+  }
+
+  QuoteWindow? quoteFor(PositionKey key, PositionGroup group) {
+    final candidates = group.lots
+        .map((lot) => quotes[(lot.wallet.account.id, key)])
+        .whereType<QuoteWindow>()
+        .where((q) => q.end.isAfter(q.start))
+        .toList()
+      ..sort((a, b) {
+        final length =
+            b.end.difference(b.start).compareTo(a.end.difference(a.start));
+        if (length != 0) return length;
+        final recent = b.end.compareTo(a.end);
+        return recent != 0 ? recent : a.account.compareTo(b.account);
+      });
+    return candidates.firstOrNull;
+  }
+
+  void _readInvested(String account, String currency, List<JsonRow> balances,
+      List<JsonRow> trades) {
+    final unmatched = <String>{};
+    for (final trade in trades) {
+      final key = (
+        security: trade['security']?['id']?.toString() ?? '',
+        currency: currency
+      );
+      if (trade['amount_currency'] != currency ||
+          trade['currency'] != currency ||
+          !positionWallets.containsKey((account, key))) {
+        unmatched.add(trade['date'] as String);
+      }
+    }
+    final totals = <DateTime, ReturnDay>{};
+    final count = <DateTime, int>{};
+    for (final entry in positionWallets.entries) {
+      if (entry.key.$1 != account || entry.key.$2.currency != currency)
+        continue;
+      for (final day in entry.value) {
+        totals.update(day.date, (v) => v.plus(day), ifAbsent: () => day);
+        count.update(day.date, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    final days = <ReturnDay>[];
+    for (final b in balances) {
+      final open = b['start_non_cash_balance_cents'],
+          close = b['end_non_cash_balance_cents'];
+      if (open is! int || close is! int) continue;
+      final date = dayOf(DateTime.parse(b['date']));
+      final assets = totals[date];
+      // Each position is rounded separately, while the balance rounds the sum.
+      final tolerance = ((count[date] ?? 0) / 2).ceil();
+      final verified = !unmatched.contains(isoDay(date)) &&
+          assets != null &&
+          assets.verified &&
+          (assets.open - open).abs() <= tolerance &&
+          (assets.close - close).abs() <= tolerance;
+      days.add(ReturnDay(date, open, close,
+          inflow: assets?.inflow ?? 0,
+          outflow: assets?.outflow ?? 0,
+          verified: verified));
+    }
+    cryptoInvested[(account: account, currency: currency)] = days;
   }
 
   static Map<String, List<JsonRow>> _byDay(Iterable<JsonRow> rows) {
@@ -221,7 +329,8 @@ class PortfolioReport {
       List<JsonRow> holdings,
       List<JsonRow> operations,
       List<JsonRow> transactions,
-      List<ReturnDay> balances) {
+      List<ReturnDay> balances,
+      {required bool spot}) {
     final snapshots = <PositionKey, Map<String, AccountHolding>>{};
     final movements = <PositionKey, List<JsonRow>>{};
     for (final row in holdings) {
@@ -253,6 +362,7 @@ class PortfolioReport {
         final v0 = moneyValue(before?.amount ?? 0),
             v1 = moneyValue(after?.amount ?? 0);
         var known = q0 != null && q1 != null && v0 != null && v1 != null;
+        if (spot && ((q0 ?? 0) < 0 || (q1 ?? 0) < 0)) known = false;
         var bought = 0, sold = 0, revenue = 0;
         var delta = 0.0;
         for (final trade in byDay[date] ?? <JsonRow>[]) {

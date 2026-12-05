@@ -62,8 +62,9 @@ class _SureIosTabBarState extends State<SureIosTabBar> {
     final current = configuration;
     return SafeArea(
         top: false,
+        bottom: false,
         child: SizedBox(
-            height: 64,
+            height: 60 + MediaQuery.paddingOf(context).bottom,
             child: UiKitView(
                 viewType: 'am.sure.mobile/tabs',
                 creationParams: current,

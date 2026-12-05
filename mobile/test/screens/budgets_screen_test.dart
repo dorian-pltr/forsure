@@ -125,6 +125,15 @@ void main() {
     expect(bars.every((bar) => bar.hidden), isTrue);
   });
 
+  testWidgets(
+      'localizes a populated budget even when its server name is English',
+      (tester) async {
+    await pumpScreen(tester, buildProvider(), locale: const Locale('fr'));
+    expect(find.text('octobre 2026'), findsOneWidget);
+    expect(find.text('October 2026'), findsNothing);
+    expect(find.textContaining('000,00'), findsWidgets);
+  });
+
   testWidgets('formats the month in Swedish without extra date setup',
       (tester) async {
     await pumpScreen(

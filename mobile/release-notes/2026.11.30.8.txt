@@ -1,0 +1,3 @@
+• Sur iPhone, la barre d’onglets utilise une seule surface Liquid Glass et tient compte de la zone du geste d’accueil.
+• Dans Investissements, le graphique Crypto inclut les liquidités par défaut et indique leur montant. Désactivez « Inclure les liquidités » pour isoler les positions. En cas de mouvements incomplets, la fiche distingue le gain personnel vérifié de la variation du cours et précise les dates et la source.
+• Budget affiche les mois, les périodes personnalisées et les montants dans la langue de l’app.

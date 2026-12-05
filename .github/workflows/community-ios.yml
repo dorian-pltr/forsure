@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 45
     env:
       SURE_BUILD_VERSION: '2026.11.30'
-      SURE_BUILD_NUMBER: '7'
+      SURE_BUILD_NUMBER: '8'
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
@@ -61,7 +61,6 @@ jobs:
           sudo xcode-select --switch "$xcode/Contents/Developer"
           xcrun --sdk iphoneos --show-sdk-version
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for runtime in sorted(devices,reverse=True) if ".iOS-26-" in runtime for d in devices[runtime] if d["name"].startswith("iPhone")))')
-          xcrun simctl boot "$device"
           echo "SURE_SIMULATOR=$device" >> "$GITHUB_ENV"
       - name: Build unsigned iOS app
         working-directory: mobile
@@ -89,8 +88,16 @@ jobs:
         run: |
           flutter build ios --simulator --debug --config-only --target=test/support/ios_navigation_fixture.dart
           gem install --user-install xcodeproj --version 1.27.0 --no-document
+          xcrun simctl boot "$SURE_SIMULATOR"
           ruby tool/ios-smoke/add_target.rb
           xcrun simctl bootstatus "$SURE_SIMULATOR" -b
           xcodebuild -workspace ios/Runner.xcworkspace -scheme SureNavigation -configuration Debug \
             -destination "id=$SURE_SIMULATOR" -parallel-testing-enabled NO \
-            ONLY_ACTIVE_ARCH=YES FLUTTER_TARGET=test/support/ios_navigation_fixture.dart test
+            -resultBundlePath "$RUNNER_TEMP/navigation.xcresult" ONLY_ACTIVE_ARCH=YES FLUTTER_TARGET=test/support/ios_navigation_fixture.dart test
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/navigation.xcresult" --output-path "$RUNNER_TEMP/navigation-images"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: iPhone-navigation-preview
+          path: ${{ runner.temp }}/navigation-images/*.png
+          retention-days: 7
+          if-no-files-found: error

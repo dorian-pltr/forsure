@@ -5,7 +5,7 @@ import '../models/budget.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
-import '../utils/money_masker.dart';
+import '../utils/finance_display.dart';
 import 'budget_progress_bar.dart';
 import 'money_text.dart';
 import 'sure_card.dart';
@@ -22,11 +22,11 @@ class BudgetSummaryCard extends StatelessWidget {
   final Budget budget;
   final bool hideAmounts;
 
-  String _money(String? formatted) =>
-      MoneyMasker.mask(formatted ?? '--', hidden: hideAmounts);
-
   @override
   Widget build(BuildContext context) {
+    String money(int? cents, String? fallback) =>
+        displayMinorMoney(context, cents, budget.currency, fallback,
+            hidden: hideAmounts);
     final l = AppLocalizations.of(context);
     final palette = SureColors.of(context).palette;
     final textTheme = Theme.of(context).textTheme;
@@ -42,19 +42,22 @@ class BudgetSummaryCard extends StatelessWidget {
               Expanded(
                 child: _Stat(
                   label: l.budgetsBudgeted,
-                  value: _money(budget.budgetedSpending),
+                  value: money(
+                      budget.budgetedSpendingCents, budget.budgetedSpending),
                 ),
               ),
               Expanded(
                 child: _Stat(
                   label: l.budgetsActual,
-                  value: _money(budget.actualSpending),
+                  value:
+                      money(budget.actualSpendingCents, budget.actualSpending),
                 ),
               ),
               Expanded(
                 child: _Stat(
                   label: l.budgetsRemaining,
-                  value: _money(budget.availableToSpend),
+                  value: money(
+                      budget.availableToSpendCents, budget.availableToSpend),
                   valueColor: over ? palette.destructive : null,
                   alignEnd: true,
                 ),
@@ -89,7 +92,7 @@ class BudgetSummaryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     MoneyText(
-                      _money(budget.actualIncome),
+                      money(budget.actualIncomeCents, budget.actualIncome),
                       trend: MoneyTrend.inflow,
                       textAlign: TextAlign.end,
                       overflow: TextOverflow.ellipsis,
@@ -99,7 +102,8 @@ class BudgetSummaryCard extends StatelessWidget {
                     ),
                     if (budget.expectedIncome != null)
                       Text(
-                        l.budgetsExpectedIncome(_money(budget.expectedIncome)),
+                        l.budgetsExpectedIncome(money(
+                            budget.expectedIncomeCents, budget.expectedIncome)),
                         textAlign: TextAlign.end,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

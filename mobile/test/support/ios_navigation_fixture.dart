@@ -5,7 +5,7 @@ import 'package:sure_mobile/widgets/sure_select_field.dart';
 /// Offline entry point used only by the iOS simulator UI test.
 void main() {
   WidgetsFlutterBinding.ensureInitialized().ensureSemantics();
-  runApp(const MaterialApp(home: _Fixture()));
+  runApp(MaterialApp(theme: ThemeData.dark(), home: const _Fixture()));
 }
 
 class _Fixture extends StatefulWidget {
@@ -31,8 +31,20 @@ class _FixtureState extends State<_Fixture> {
                     ],
                     onChanged: (v) => setState(() => scope = v))),
         bottomNavigationBar: SureIosTabBar(
-            labels: const ['Accueil', 'Investir'],
-            symbols: const ['house', 'chart.line.uptrend.xyaxis'],
+            labels: const [
+              'Accueil',
+              'Activité',
+              'Investir',
+              'Budget',
+              'Plus'
+            ],
+            symbols: const [
+              'house',
+              'list.bullet.rectangle',
+              'chart.line.uptrend.xyaxis',
+              'chart.pie',
+              'ellipsis'
+            ],
             selected: tab,
             onChanged: (v) => setState(() => tab = v),
             fallback: const Text('Flutter fallback')),

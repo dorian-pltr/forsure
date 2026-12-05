@@ -92,48 +92,18 @@ private final class SureTabFactory: NSObject, FlutterPlatformViewFactory {
 }
 
 private final class SureTabView: NSObject, FlutterPlatformView, UITabBarDelegate {
-  private let container: UIView
-  private let tabs = UITabBar()
+  private let tabs: UITabBar
   private let channel: FlutterMethodChannel
   private var labels = [String]()
   private var symbols = [String]()
 
   init(_ frame: CGRect, _ id: Int64, _ messenger: FlutterBinaryMessenger, _ args: Any?) {
-    container = UIView(frame: frame)
+    tabs = UITabBar(frame: frame)
     channel = FlutterMethodChannel(name: "am.sure.mobile/tabs/\(id)", binaryMessenger: messenger)
     super.init()
     tabs.delegate = self
     tabs.itemPositioning = .fill
-    // Flutter hosts this standalone tab bar without a UITabBarController.
-    // Give it one system glass surface; UIKit manages contrast and accessibility.
-    let surface: UIView
-    if #available(iOS 26.0, *) {
-      let glass = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
-      glass.cornerConfiguration = .capsule()
-      glass.translatesAutoresizingMaskIntoConstraints = false
-      container.addSubview(glass)
-      NSLayoutConstraint.activate([
-        glass.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 8),
-        glass.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -8),
-        glass.topAnchor.constraint(equalTo: container.topAnchor, constant: 2),
-        glass.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -2)
-      ])
-      let appearance = UITabBarAppearance()
-      appearance.configureWithTransparentBackground()
-      tabs.standardAppearance = appearance
-      tabs.scrollEdgeAppearance = appearance
-      surface = glass.contentView
-    } else {
-      surface = container
-    }
-    surface.addSubview(tabs)
-    tabs.translatesAutoresizingMaskIntoConstraints = false
-    NSLayoutConstraint.activate([
-      tabs.leadingAnchor.constraint(equalTo: surface.leadingAnchor),
-      tabs.trailingAnchor.constraint(equalTo: surface.trailingAnchor),
-      tabs.topAnchor.constraint(equalTo: surface.topAnchor),
-      tabs.bottomAnchor.constraint(equalTo: surface.bottomAnchor)
-    ])
+    // UITabBar supplies its own glass and safe-area layout on iOS 26.
     update(args)
     channel.setMethodCallHandler { [weak self] call, result in
       guard call.method == "update" else { result(FlutterMethodNotImplemented); return }
@@ -142,11 +112,11 @@ private final class SureTabView: NSObject, FlutterPlatformView, UITabBarDelegate
     }
   }
   deinit { channel.setMethodCallHandler(nil) }
-  func view() -> UIView { container }
+  func view() -> UIView { tabs }
   private func update(_ configuration: Any?) {
     guard let args = configuration as? [String: Any], let names = args["labels"] as? [String],
           let icons = args["symbols"] as? [String], names.count == icons.count else { return }
-    container.overrideUserInterfaceStyle = args["dark"] as? Bool == true ? .dark : .light
+    tabs.overrideUserInterfaceStyle = args["dark"] as? Bool == true ? .dark : .light
     if labels != names || symbols != icons {
       labels = names
       symbols = icons

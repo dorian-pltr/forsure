@@ -128,6 +128,11 @@ class _PartialFixtures extends _Fixtures {
       ReturnDay(date.add(const Duration(days: 3)), 1500, 1600, verified: false),
       ReturnDay(date.add(const Duration(days: 4)), 1600, 1600)
     ];
+    const key = (account: 'second', currency: 'EUR');
+    report.cryptoInvested[key] = [
+      for (final d in report.wallets[key]!)
+        ReturnDay(d.date, d.open - 600, d.close - 600, verified: d.verified)
+    ];
     return report;
   }
 }
@@ -289,6 +294,21 @@ void main() {
     await tester.tap(find.text('Crypto').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('3 jours sur'), findsOneWidget);
+    await tester.tap(find.text('Valeur').first);
+    await tester.pumpAndSettle();
+    PortfolioCurve curve() =>
+        tester.widget<PortfolioCurve>(find.byType(PortfolioCurve));
+    expect(curve().points.last.day.close, 1600);
+    expect(curve().valueLabel, 'Valeur du portefeuille');
+    expect(find.textContaining('Dont liquidités au'), findsOneWidget);
+    await tester.tap(find.text('Inclure les liquidités'));
+    await tester.pumpAndSettle();
+    expect(curve().points.last.day.close, 1000);
+    expect(curve().valueLabel, 'Valeur de marché');
+    expect(find.textContaining('Dont liquidités au'), findsNothing);
+    await tester.tap(find.text('Inclure les liquidités'));
+    await tester.pumpAndSettle();
+    expect(curve().points.last.day.close, 1600);
     await tester.tap(find.text('Placement').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('5 jours sur'), findsOneWidget);
