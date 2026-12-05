@@ -24,7 +24,19 @@
           "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.4/Sure-Community-2026.11.30-4-unsigned.ipa",
           "size": 11243990,
           "minOSVersion": "15.0",
-          "sha256": "c31f95205a05eb9942858350c5859e00b39b92bdbf388de4f00c30a40261c5b6"
+          "sha256": "c31f95205a05eb9942858350c5859e00b39b92bdbf388de4f00c30a40261c5b6",
+          "marketingVersion": "2026.11.30.4"
+        },
+        {
+          "version": "2026.11.30",
+          "buildVersion": "3",
+          "marketingVersion": "2026.11.30.3",
+          "date": "2026-12-05",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.3/Sure-Community-2026.11.30-3-unsigned.ipa",
+          "size": 11127072,
+          "minOSVersion": "15.0",
+          "sha256": "436cb1de90f73edd64fa33a4e63fbbfc97ca3e9fb32ac4f7fd80892299c1b0d8",
+          "localizedDescription": "Historical build 3 with compact navigation and the first native investments screen."
         }
       ],
       "appPermissions": {
@@ -32,7 +44,9 @@
         "privacy": {
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
-      }
+      },
+      "buildVersion": "4",
+      "marketingVersion": "2026.11.30.4"
     }
   ],
   "news": []

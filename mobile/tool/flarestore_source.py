@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Print an AltStore Classic source for an unsigned Sure release."""
+"""Merge an unsigned Sure release into the FlareStore catalog and print it."""
 
 import argparse
 import datetime
 import hashlib
 import json
 import plistlib
+import subprocess
 from pathlib import Path
 from urllib.parse import quote
 from zipfile import ZipFile
+
+
+def version_key(entry):
+    return tuple(map(int, entry["version"].split("."))), int(entry["buildVersion"])
 
 
 def main():
@@ -16,12 +21,15 @@ def main():
     parser.add_argument("ipa", type=Path)
     parser.add_argument("tag")
     parser.add_argument("--date", required=True, type=datetime.date.fromisoformat)
+    parser.add_argument("--description")
+    parser.add_argument("--history", type=Path, help="Defaults to the committed source.json")
     args = parser.parse_args()
 
-    repository = "dorian-pltr/sure"
-    releases = f"https://github.com/{repository}/releases"
-    icon = f"https://raw.githubusercontent.com/{repository}/{args.tag}/public/android-chrome-512x512.png"
-
+    # Reading HEAD also supports redirecting stdout to the working source.json.
+    root = Path(__file__).resolve().parents[2]
+    source = json.loads(args.history.read_bytes() if args.history else subprocess.check_output(
+        ["git", "-C", str(root), "show", "HEAD:source.json"]
+    ))
     with ZipFile(args.ipa) as archive:
         plists = [
             name for name in archive.namelist()
@@ -29,52 +37,57 @@ def main():
             and name.endswith(".app/Info.plist")
         ]
         if len(plists) != 1:
-            raise ValueError("Expected one main app in the IPA")
+            parser.error("Expected one main app in the IPA")
         info = plistlib.loads(archive.read(plists[0]))
 
-    version = {
-        "version": info["CFBundleShortVersionString"],
-        "buildVersion": info["CFBundleVersion"],
-        "localizedDescription": f"Sure Community {info['CFBundleShortVersionString']}.{info['CFBundleVersion']} — native positions, allocation and performance.",
+    matches = [a for a in source["apps"] if a["bundleIdentifier"] == info["CFBundleIdentifier"]]
+    if len(matches) != 1:
+        parser.error("The IPA must match one app in the existing catalog")
+    app = matches[0]
+    version = info["CFBundleShortVersionString"]
+    build = info["CFBundleVersion"]
+    marketing = f"{version}.{build}"
+    if args.tag != f"ios-{marketing}":
+        parser.error(f"The release tag must match the IPA: ios-{marketing}")
+
+    repository = "dorian-pltr/sure"
+    asset = f"https://github.com/{repository}/releases/download/{quote(args.tag)}/{quote(args.ipa.name)}"
+    with args.ipa.open("rb") as ipa:
+        digest = hashlib.file_digest(ipa, "sha256").hexdigest()
+    entry = {
+        "version": version,
+        "buildVersion": build,
+        "marketingVersion": marketing,
         "date": args.date.isoformat(),
-        "downloadURL": f"{releases}/download/{quote(args.tag)}/{quote(args.ipa.name)}",
+        "downloadURL": asset,
         "size": args.ipa.stat().st_size,
         "minOSVersion": info["MinimumOSVersion"],
+        "sha256": digest,
     }
-    with args.ipa.open("rb") as ipa:
-        version["sha256"] = hashlib.file_digest(ipa, "sha256").hexdigest()
 
-    app = {
-        "name": "Sure Community",
-        "bundleIdentifier": info["CFBundleIdentifier"],
-        "developerName": "Sure contributors and dorian-pltr",
-        "subtitle": "Companion app for self-hosted Sure",
-        "localizedDescription": (
-            "Independent Sure fork with a compact navigation bar and a native view "
-            "of investment positions, allocation and market returns. "
-            "Connect to your own Sure server and sign the IPA before installing."
-        ),
-        "iconURL": icon,
-        "version": version["version"],
-        "versionDate": version["date"],
-        "downloadURL": version["downloadURL"],
-        "size": version["size"],
-        "versions": [version],
-        "appPermissions": {
-            "entitlements": [],
-            "privacy": {
-                key: value for key, value in info.items() if key.endswith("UsageDescription")
-            },
-        },
-    }
-    source = {
-        "name": "Sure Community",
-        "identifier": "am.sure.community.source",
-        "description": "Unsigned iOS releases of the independent Sure fork.",
-        "website": f"https://github.com/{repository}",
-        "apps": [app],
-        "news": [],
-    }
+    history = app["versions"]
+    existing = next((v for v in history if version_key(v) == version_key(entry)), None)
+    if existing is None:
+        history.append(entry)
+    else:
+        if existing["sha256"] != digest or existing["downloadURL"] != asset:
+            parser.error("This build already identifies a different release asset")
+        entry = existing
+    if args.description:
+        entry["localizedDescription"] = args.description
+    for v in history:
+        v["marketingVersion"] = f"{v['version']}.{v['buildVersion']}"
+    history.sort(key=version_key, reverse=True)
+
+    latest = history[0]
+    for key in ("version", "buildVersion", "marketingVersion", "downloadURL", "size"):
+        app[key] = latest[key]
+    app["versionDate"] = latest["date"]
+    if latest is entry:
+        app["iconURL"] = f"https://raw.githubusercontent.com/{repository}/{args.tag}/public/android-chrome-512x512.png"
+        app["appPermissions"]["privacy"] = {
+            k: v for k, v in info.items() if k.endswith("UsageDescription")
+        }
     print(json.dumps(source, ensure_ascii=False, indent=2))
 
 
