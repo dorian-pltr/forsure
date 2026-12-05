@@ -1673,4 +1673,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activityUnavailable => 'Could not load this information.';
+
+  @override
+  String get performanceValue => 'Value';
+
+  @override
+  String get performanceScope => 'All portfolios';
+
+  @override
+  String get performanceReference => 'Opening value + net deposits';
+
+  @override
+  String get performanceHelp => 'How to read this chart';
+
+  @override
+  String get performanceGuide =>
+      'The value includes cash and holdings. The reference starts at the opening value, rises with deposits and falls with withdrawals. The difference is the gain or loss over the observed dates. Time-weighted return (TWR) measures how the investments performed after removing the effect of those flows.';
+
+  @override
+  String performanceCoverage(int count, int total) {
+    return 'Coverage · $count of $total days';
+  }
+
+  @override
+  String get performanceHistory => 'Observed dates';
+
+  @override
+  String performanceLastVerified(String date) {
+    return 'Return verified through $date';
+  }
+
+  @override
+  String get performancePartial =>
+      'Some balances or cash flows are unverified. Only the market value is available for the full observed interval.';
+
+  @override
+  String get performanceOnlyDay => 'One daily return verified';
+
+  @override
+  String get performanceInRange => 'Gain on observed dates';
+
+  @override
+  String performanceCapitalAsOf(String date) {
+    return 'Last verified baseline on $date';
+  }
+
+  @override
+  String performanceOpening(String date) {
+    return 'Opening on $date';
+  }
+
+  @override
+  String performanceCheckAccount(String account, String date) {
+    return '$account · Check movements on $date';
+  }
 }

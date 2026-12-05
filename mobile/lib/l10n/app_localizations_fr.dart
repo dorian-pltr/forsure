@@ -1696,4 +1696,58 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get activityUnavailable => 'Impossible de charger ces informations.';
+
+  @override
+  String get performanceValue => 'Valeur';
+
+  @override
+  String get performanceScope => 'Tous les portefeuilles';
+
+  @override
+  String get performanceReference => 'Valeur initiale + apports nets';
+
+  @override
+  String get performanceHelp => 'Lire ce graphique';
+
+  @override
+  String get performanceGuide =>
+      'La valeur inclut les titres et les espèces. La ligne de référence part de la valeur initiale, monte avec les versements et baisse avec les retraits. L’écart donne le gain ou la perte sur les dates observées. Le rendement pondéré dans le temps (TWR) mesure la performance des placements en neutralisant ces mouvements.';
+
+  @override
+  String performanceCoverage(int count, int total) {
+    return 'Historique disponible · $count jours sur $total';
+  }
+
+  @override
+  String get performanceHistory => 'Dates observées';
+
+  @override
+  String performanceLastVerified(String date) {
+    return 'Rendement vérifié jusqu’au $date';
+  }
+
+  @override
+  String get performancePartial =>
+      'Certains soldes ou mouvements restent à rapprocher. Seule la valeur de marché est disponible sur tout l’intervalle observé.';
+
+  @override
+  String get performanceOnlyDay => 'Une seule journée de rendement vérifiée';
+
+  @override
+  String get performanceInRange => 'Gain sur les dates observées';
+
+  @override
+  String performanceCapitalAsOf(String date) {
+    return 'Dernière référence vérifiée au $date';
+  }
+
+  @override
+  String performanceOpening(String date) {
+    return 'À l’ouverture du $date';
+  }
+
+  @override
+  String performanceCheckAccount(String account, String date) {
+    return '$account · Mouvements à vérifier le $date';
+  }
 }
