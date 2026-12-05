@@ -263,8 +263,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'La comparaison nécessite des positions complètes dans une même devise.';
 
   @override
-  String get investmentsWeightBasis =>
-      'Poids des positions par devise, hors liquidités';
+  String get investmentsWeightBasis => 'Hors liquidités';
 
   @override
   String investmentsTargetComparison(String target, String gap) {
@@ -1705,11 +1704,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String performanceCoverage(int count, int total) {
-    return 'Historique disponible · $count jours sur $total';
+    return 'Historique · $count/$total j';
   }
-
-  @override
-  String get performanceHistory => 'Dates observées';
 
   @override
   String performanceLastVerified(String date) {
@@ -1717,14 +1713,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get performancePartial =>
-      'Certains soldes ou mouvements restent à rapprocher. Seule la valeur de marché est disponible sur tout l’intervalle observé.';
+  String get performancePartial => 'Historique partiel';
 
   @override
-  String get performanceOnlyDay => 'Une seule journée de rendement vérifiée';
+  String get performanceOnlyDay => '1 jour vérifié';
 
   @override
-  String get performanceInRange => 'Gain sur les dates observées';
+  String get performanceInRange => 'Gain observé';
 
   @override
   String performanceOpening(String date) {
@@ -1753,9 +1748,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get verifiedPositionGain => 'Gain vérifié';
-
-  @override
-  String get cryptoPositionsOnly => 'Positions crypto · hors liquidités';
 
   @override
   String get portfolioTotalValue => 'Valeur du portefeuille';

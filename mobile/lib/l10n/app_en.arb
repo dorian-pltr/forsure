@@ -130,7 +130,7 @@
   "investmentsInvalidTargets": "Enter unique tickers with weights totaling 100%.",
   "investmentsTargetSaveError": "Could not save your targets on this device.",
   "investmentsTargetsUnavailable": "Targets require a complete set of positions in one currency.",
-  "investmentsWeightBasis": "Share of positions in each currency, excluding cash",
+  "investmentsWeightBasis": "Excludes cash",
   "investmentsTargetComparison": "Target {target} · Gap {gap}",
   "@investmentsTargetComparison": {"placeholders": {"target": {"type": "String"}, "gap": {"type": "String"}}},
   "investmentsThisMonth": "This month",
@@ -1432,12 +1432,11 @@
   "activityUnavailable": "Could not load this information.",
   "performanceValue": "Value",
   "performanceScope": "All portfolios",
-  "performanceCoverage": "Coverage · {count} of {total} days",
-  "performanceHistory": "Observed dates",
+  "performanceCoverage": "History · {count}/{total} days",
   "performanceLastVerified": "Return verified through {date}",
-  "performancePartial": "Some balances or cash flows are unverified. Only the market value is available for the full observed interval.",
-  "performanceOnlyDay": "One daily return verified",
-  "performanceInRange": "Gain on observed dates",
+  "performancePartial": "Partial history",
+  "performanceOnlyDay": "1 verified day",
+  "performanceInRange": "Observed gain",
   "@performanceCoverage": {
     "placeholders": {
       "count": {
@@ -1465,7 +1464,6 @@
   "positionPriceChange": "Price change",
   "priceChangeShort": "Price",
   "verifiedPositionGain": "Verified gain",
-  "cryptoPositionsOnly": "Crypto positions · cash excluded",
   "portfolioTotalValue": "Portfolio value",
   "includeCash": "Include cash",
   "cashAtClose": "Cash as of {date} · {amount}",

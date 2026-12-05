@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -128,7 +129,15 @@ void main() {
   testWidgets(
       'localizes a populated budget even when its server name is English',
       (tester) async {
-    await pumpScreen(tester, buildProvider(), locale: const Locale('fr'));
+    final response = Completer<String?>();
+    await tester.pumpWidget(harness(buildProvider(),
+        hidden: false,
+        locale: const Locale('fr'),
+        loader: () => response.future));
+    await tester.pump();
+    expect(find.text('octobre 2026'), findsOneWidget);
+    response.complete('token');
+    await tester.pumpAndSettle();
     expect(find.text('octobre 2026'), findsOneWidget);
     expect(find.text('October 2026'), findsNothing);
     expect(find.textContaining('000,00'), findsWidgets);
