@@ -36,6 +36,10 @@ jobs:
       PLAID_SECRET: fixture
       PARALLEL_WORKERS: 2
     steps:
+      - name: Install release fixture tools
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends git nodejs jq python3
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
