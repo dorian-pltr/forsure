@@ -19,7 +19,7 @@ Account _account(String id,
     );
 
 AccountHolding _holding(String symbol, String value,
-        {String currency = 'EUR'}) =>
+        {String currency = 'EUR', String? securityId, String? name}) =>
     AccountHolding(
       id: symbol,
       date: DateTime(2026, 12, 4),
@@ -27,6 +27,8 @@ AccountHolding _holding(String symbol, String value,
       price: value,
       amount: value,
       ticker: symbol,
+      securityId: securityId,
+      securityName: name,
       currency: currency,
     );
 
@@ -57,6 +59,19 @@ void main() {
       ('BTC', 'EUR', 75.0),
       ('ETF', 'EUR', 25.0),
       ('ETF', 'USD', 100.0),
+    ]);
+  });
+
+  test('separates securities that share a ticker and currency', () {
+    final weights = InvestmentsService.weights([
+      InvestmentAccount(_account('a'), [
+        _holding('ETF', '60 €', securityId: 'one', name: 'First fund'),
+        _holding('ETF', '40 €', securityId: 'two', name: 'Second fund'),
+      ]),
+    ]);
+    expect(weights.map((row) => (row.name, row.percent)), [
+      ('First fund', 60.0),
+      ('Second fund', 40.0),
     ]);
   });
 
