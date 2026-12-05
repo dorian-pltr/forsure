@@ -10,7 +10,7 @@ final class NavigationTests: XCTestCase {
     XCTAssertEqual(tabs.buttons.count, 5)
     for name in ["Accueil", "Activité", "Investir", "Budget", "Plus"] {
       let button = tabs.buttons[name]
-      XCTAssertTrue(button.isHittable)
+      XCTAssertTrue(button.isHittable, "\(name) \(button.frame), tabs \(tabs.frame), screen \(app.frame)")
       XCTAssertTrue(tabs.frame.contains(CGPoint(x: button.frame.midX, y: button.frame.midY)))
     }
     let attachment = XCTAttachment(data: app.screenshot().pngRepresentation, uniformTypeIdentifier: "public.png")

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -71,6 +72,10 @@ class _SureIosTabBarState extends State<SureIosTabBar> {
             height: 60 + MediaQuery.paddingOf(context).bottom,
             child: UiKitView(
                 viewType: 'am.sure.mobile/tabs',
+                gestureRecognizers: {
+                  Factory<OneSequenceGestureRecognizer>(
+                      EagerGestureRecognizer.new)
+                },
                 creationParams: current,
                 creationParamsCodec: const StandardMessageCodec(),
                 onPlatformViewCreated: (id) {
