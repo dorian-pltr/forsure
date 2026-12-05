@@ -95,7 +95,10 @@ class InvestmentsService {
       }
 
       for (final holding in account.positions!) {
-        final ticker = holding.ticker?.trim().toUpperCase();
+        final ticker = holding.ticker
+            ?.trim()
+            .toUpperCase()
+            .replaceFirst(RegExp(r'^CRYPTO:'), '');
         if (ticker == null || ticker.isEmpty) {
           incomplete.add(holding.currency);
           continue;
