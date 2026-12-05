@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
+import '../theme/sure_colors.dart';
 import '../widgets/sure_logo.dart';
+import 'budgets_screen.dart';
 import 'chat_list_screen.dart';
 import 'dashboard_screen.dart';
 import 'intro_screen.dart';
 import 'more_screen.dart';
+import 'recent_transactions_screen.dart';
 import 'settings_screen.dart';
-import '../l10n/app_localizations.dart';
+
+enum _Tab { home, transactions, budgets, more, intro, assistant }
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -19,255 +24,167 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
   final _dashboardKey = GlobalKey<DashboardScreenState>();
+  final _visitedTabs = <_Tab>{};
+  _Tab? _selectedTab;
+  bool _settingsOpen = false;
 
-  List<Widget> _buildScreens(bool introLayout, VoidCallback? onStartChat) {
-    final screens = <Widget>[];
+  void _selectTab(_Tab tab) {
+    setState(() {
+      _visitedTabs.add(tab);
+      _selectedTab = tab;
+      _settingsOpen = false;
+    });
 
-    if (!introLayout) {
-      screens.add(DashboardScreen(key: _dashboardKey));
-    }
-
-    if (introLayout) {
-      screens.add(IntroScreen(onStartChat: onStartChat));
-    }
-
-    screens.add(const ChatListScreen());
-
-    if (!introLayout) {
-      screens.add(const MoreScreen());
-    }
-
-    screens.add(const SettingsScreen());
-
-    return screens;
-  }
-
-  Future<void> _handleDestinationSelected(
-    int index,
-    AuthProvider authProvider,
-    bool introLayout,
-  ) async {
-    const chatIndex = 1;
-
-    if (index == chatIndex && !authProvider.aiEnabled) {
-      final enabled = await _showEnableAiPrompt();
-      if (!enabled) {
-        return;
-      }
-    }
-
-    if (mounted) {
-      setState(() {
-        _currentIndex = index;
-      });
-
-      if (!introLayout && index == 0) {
-        _dashboardKey.currentState?.reloadPreferences();
-      }
+    if (tab == _Tab.home) {
+      _dashboardKey.currentState?.reloadPreferences();
     }
   }
 
-  Future<void> _handleSelectSettings(AuthProvider authProvider, bool introLayout) async {
-    final settingsIndex = introLayout ? 2 : 3;
-    await _handleDestinationSelected(settingsIndex, authProvider, introLayout);
-  }
-
-  List<NavigationDestination> _buildDestinations(bool introLayout, AppLocalizations l) {
-    final destinations = <NavigationDestination>[];
-
-    if (!introLayout) {
-      destinations.add(
-        NavigationDestination(
-          icon: const Icon(Icons.home_outlined),
-          selectedIcon: const Icon(Icons.home),
-          label: l.navHome,
-        ),
-      );
-    }
-
-    if (introLayout) {
-      destinations.add(
-        NavigationDestination(
-          icon: const Icon(Icons.auto_awesome_outlined),
-          selectedIcon: const Icon(Icons.auto_awesome),
-          label: l.navIntro,
-        ),
-      );
-    }
-
-    destinations.add(
-      NavigationDestination(
-        icon: const Icon(Icons.chat_bubble_outline),
-        selectedIcon: const Icon(Icons.chat_bubble),
-        label: l.navAssistant,
+  List<Widget> _topActions(AppLocalizations l) {
+    final amountsHidden = context.watch<PrivacyProvider>().hidden;
+    return [
+      IconButton(
+        tooltip: amountsHidden
+            ? l.navShowAmounts
+            : l.settingsPrivacyHideAmountsLabel,
+        icon: Icon(amountsHidden
+            ? Icons.visibility_off_outlined
+            : Icons.visibility_outlined),
+        onPressed: () => context.read<PrivacyProvider>().toggle(),
       ),
-    );
-
-    if (!introLayout) {
-      destinations.add(
-        NavigationDestination(
-          icon: const Icon(Icons.more_horiz),
-          selectedIcon: const Icon(Icons.more_horiz),
-          label: l.navMore,
+      if (!_settingsOpen)
+        IconButton(
+          tooltip: l.navSettings,
+          icon: const Icon(Icons.settings_outlined),
+          onPressed: () => setState(() => _settingsOpen = true),
         ),
-      );
-    }
-
-    return destinations;
+    ];
   }
 
-  PreferredSizeWidget _buildTopBar(AuthProvider authProvider, bool introLayout) {
-    return AppBar(
-      automaticallyImplyLeading: false,
-      toolbarHeight: 60,
-      elevation: 0,
-      titleSpacing: 0,
-      centerTitle: false,
-      actionsPadding: EdgeInsets.zero,
-      title: Container(
-        width: 60,
-        height: 60,
-        alignment: Alignment.topLeft,
-        child: const Padding(
-          padding: EdgeInsets.only(top: 12, left: 12),
-          child: SureLogo(),
-        ),
-      ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: Center(
-            child: Tooltip(
-              message: 'Toggle privacy',
-              child: InkWell(
-                onTap: () => context.read<PrivacyProvider>().toggle(),
-                child: SizedBox(
-                  width: 36,
-                  height: 36,
-                  child: Icon(
-                    context.watch<PrivacyProvider>().hidden
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    semanticLabel: 'Toggle privacy',
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: Center(
-            child: InkWell(
-              onTap: () {
-                _handleSelectSettings(authProvider, introLayout);
-              },
-              child: const SizedBox(
-                width: 36,
-                height: 36,
-                child: Icon(Icons.settings_outlined),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+  bool _isTabMounted(_Tab tab, _Tab selectedTab, _Tab firstTab) {
+    // The account detail screens share the transaction provider. Reopen this
+    // screen to reload the across-account view after an account was selected.
+    if (tab == _Tab.transactions) return tab == selectedTab;
+    return tab == firstTab || _visitedTabs.contains(tab);
   }
 
-  Future<bool> _showEnableAiPrompt() async {
-    final l = AppLocalizations.of(context);
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-
-    final shouldEnable = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final dl = AppLocalizations.of(context);
-        return AlertDialog(
-          title: Text(dl.navEnableAiChatTitle),
-          content: Text(dl.navEnableAiChatContent),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(dl.navEnableAiChatNotNow),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(dl.navEnableAiChatConfirm),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (shouldEnable != true) {
-      return false;
-    }
-
-    final enabled = await authProvider.enableAi();
-
-    if (!enabled && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(authProvider.errorMessage ?? l.navEnableAiChatFailed),
-          backgroundColor: Colors.red,
+  Widget _screenFor(_Tab tab, bool assistantEnabled, List<Widget> actions) {
+    return switch (tab) {
+      _Tab.home => DashboardScreen(key: _dashboardKey),
+      _Tab.transactions => RecentTransactionsScreen(appBarActions: actions),
+      _Tab.budgets => BudgetsScreen(appBarActions: actions),
+      _Tab.more => MoreScreen(assistantEnabled: assistantEnabled),
+      _Tab.intro => IntroScreen(
+          onStartChat:
+              assistantEnabled ? () => _selectTab(_Tab.assistant) : null,
         ),
-      );
-    }
-
-    return enabled;
+      _Tab.assistant => const ChatListScreen(),
+    };
   }
 
-  int _resolveBottomSelectedIndex(List<NavigationDestination> destinations) {
-    if (destinations.isEmpty) {
-      return 0;
-    }
-
-    if (_currentIndex < 0) {
-      return 0;
-    }
-
-    if (_currentIndex >= destinations.length) {
-      return destinations.length - 1;
-    }
-
-    return _currentIndex;
+  NavigationDestination _destinationFor(_Tab tab, AppLocalizations l) {
+    final (label, icon, activeIcon) = switch (tab) {
+      _Tab.home => (l.navHome, Icons.home_outlined, Icons.home),
+      _Tab.transactions => (
+          l.navTransactions,
+          Icons.receipt_long_outlined,
+          Icons.receipt_long
+        ),
+      _Tab.budgets => (
+          l.budgetsTitle,
+          Icons.pie_chart_outline,
+          Icons.pie_chart
+        ),
+      _Tab.more => (l.navMore, Icons.more_horiz, Icons.more_horiz),
+      _Tab.intro => (
+          l.navIntro,
+          Icons.auto_awesome_outlined,
+          Icons.auto_awesome
+        ),
+      _Tab.assistant => (
+          l.navAssistant,
+          Icons.chat_bubble_outline,
+          Icons.chat_bubble
+        ),
+    };
+    return NavigationDestination(
+      icon: Icon(icon),
+      selectedIcon: Icon(activeIcon),
+      label: label,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Consumer<AuthProvider>(
-      builder: (context, authProvider, _) {
-        final introLayout = authProvider.isIntroLayout;
-        const chatIndex = 1;
-        final screens = _buildScreens(
-          introLayout,
-          () => _handleDestinationSelected(chatIndex, authProvider, introLayout),
-        );
-        final destinations = _buildDestinations(introLayout, l);
-        final bottomNavIndex = _resolveBottomSelectedIndex(destinations);
+    final auth = context.watch<AuthProvider>();
+    final actions = _topActions(l);
+    final palette = SureColors.of(context).palette;
+    final tabs = auth.isIntroLayout
+        ? [_Tab.intro, if (auth.aiEnabled) _Tab.assistant]
+        : const [_Tab.home, _Tab.transactions, _Tab.budgets, _Tab.more];
+    final selectedTab =
+        tabs.contains(_selectedTab) ? _selectedTab! : tabs.first;
+    final selectedIndex = tabs.indexOf(selectedTab);
+    final hasScreenAppBar =
+        selectedTab == _Tab.transactions || selectedTab == _Tab.budgets;
 
-        if (_currentIndex >= screens.length) {
-          _currentIndex = 0;
-        }
-
-        return Scaffold(
-          appBar: _buildTopBar(authProvider, introLayout),
-          body: IndexedStack(
-            index: _currentIndex,
-            children: screens,
-          ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: bottomNavIndex,
-            onDestinationSelected: (index) {
-              _handleDestinationSelected(index, authProvider, introLayout);
-            },
-            destinations: destinations,
-          ),
-        );
-      },
+    return Scaffold(
+      appBar: _settingsOpen
+          ? AppBar(
+              leading: BackButton(onPressed: () => _selectTab(selectedTab)),
+              title: Text(l.navSettings),
+              actions: actions,
+            )
+          : hasScreenAppBar
+              ? null
+              : AppBar(
+                  automaticallyImplyLeading: false,
+                  centerTitle: false,
+                  title: const SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: SureLogo(),
+                  ),
+                  actions: actions,
+                ),
+      body: IndexedStack(
+        index: _settingsOpen ? tabs.length : selectedIndex,
+        children: [
+          for (final tab in tabs)
+            TickerMode(
+              key: ValueKey(tab),
+              enabled: !_settingsOpen && tab == selectedTab,
+              child: _isTabMounted(tab, selectedTab, tabs.first)
+                  ? _screenFor(tab, auth.aiEnabled, actions)
+                  : const SizedBox.shrink(),
+            ),
+          if (_settingsOpen) const SettingsScreen(),
+        ],
+      ),
+      bottomNavigationBar: tabs.length < 2
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: palette.borderSecondary)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: NavigationBar(
+                  height: 64,
+                  elevation: 0,
+                  backgroundColor: palette.container,
+                  indicatorColor: palette.surfaceInset,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  selectedIndex: selectedIndex,
+                  onDestinationSelected: (index) => _selectTab(tabs[index]),
+                  destinations: [
+                    for (final tab in tabs) _destinationFor(tab, l)
+                  ],
+                ),
+              ),
+            ),
     );
   }
 }

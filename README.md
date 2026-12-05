@@ -1,3 +1,17 @@
+# Sure Community for iOS
+
+An independent fork of [Sure](https://github.com/we-promise/sure), derived from
+Maybe Finance and distributed under the [AGPLv3](LICENSE). The Flutter app adds a
+compact tab bar and a native investment view for positions, cost basis,
+allocation and market returns. Connect it to your own Sure server.
+
+Add the [FlareStore source](https://raw.githubusercontent.com/dorian-pltr/sure/ios-community/source.json)
+from the Repositories section in FlareStore. The [GitHub releases](https://github.com/dorian-pltr/sure/releases)
+also provide the unsigned IPA for signing with your own certificate. Each release
+tag contains its corresponding source.
+
+---
+
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/we-promise/sure)
 [![View performance data on Skylight](https://badges.skylight.io/typical/s6PEZSKwcklL.svg)](https://oss.skylight.io/app/applications/s6PEZSKwcklL)
 [![Dosu](https://raw.githubusercontent.com/dosu-ai/assets/main/dosu-badge.svg)](https://app.dosu.dev/a72bdcfd-15f5-4edc-bd85-ea0daa6c3adc/ask)

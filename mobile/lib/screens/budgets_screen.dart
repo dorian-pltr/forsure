@@ -23,7 +23,14 @@ import 'budget_category_transactions_screen.dart';
 /// subcategories nested under their parent. Tapping a category opens its
 /// transactions for that budget period. Read-only: budgets are edited on web.
 class BudgetsScreen extends StatefulWidget {
-  const BudgetsScreen({super.key, this.provider, this.accessTokenLoader});
+  const BudgetsScreen({
+    super.key,
+    this.provider,
+    this.accessTokenLoader,
+    this.appBarActions = const [],
+  });
+
+  final List<Widget> appBarActions;
 
   /// Injected for tests; otherwise the screen owns its provider.
   final BudgetsProvider? provider;
@@ -138,7 +145,11 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.budgetsTitle)),
+      appBar: AppBar(
+        title: Text(l.budgetsTitle),
+        centerTitle: widget.appBarActions.isEmpty ? null : false,
+        actions: widget.appBarActions,
+      ),
       body: RefreshIndicator(
         onRefresh: () => _load(forceRefresh: true),
         child: ListView(

@@ -79,6 +79,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
+  String get investmentsTitle => 'Investments';
+
+  @override
+  String get investmentsMenuSubtitle => 'Positions, allocation and returns';
+
+  @override
+  String get investmentsPositions => 'Positions';
+
+  @override
+  String get investmentsAllocation => 'Allocation';
+
+  @override
+  String get investmentsPerformance => 'Returns';
+
+  @override
+  String get investmentsNoAccounts => 'No investment or crypto accounts';
+
+  @override
+  String get investmentsNoPositions => 'No positions in the latest snapshot';
+
+  @override
+  String get investmentsUnavailable => 'Investment data is unavailable.';
+
+  @override
+  String get investmentsSignIn => 'Sign in again to load investments.';
+
+  @override
+  String investmentsSnapshot(String date) {
+    return 'Positions as of $date';
+  }
+
+  @override
+  String investmentsQuantity(String quantity) {
+    return 'Qty $quantity';
+  }
+
+  @override
+  String investmentsCost(String cost) {
+    return 'Avg. cost $cost';
+  }
+
+  @override
+  String get investmentsTargets => 'Allocation targets';
+
+  @override
+  String get investmentsTargetFormat =>
+      'One ticker and percentage per line, e.g. ABC=60';
+
+  @override
+  String get investmentsInvalidTargets =>
+      'Enter unique tickers with weights totaling 100%.';
+
+  @override
+  String get investmentsTargetSaveError =>
+      'Could not save your targets on this device.';
+
+  @override
+  String get investmentsTargetsUnavailable =>
+      'Targets require a complete set of positions in one currency.';
+
+  @override
+  String get investmentsWeightBasis =>
+      'Share of positions in each currency, excluding cash';
+
+  @override
+  String investmentsTargetComparison(String target, String gap) {
+    return 'Target $target · Gap $gap';
+  }
+
+  @override
+  String get investmentsThisMonth => 'This month';
+
+  @override
+  String get investmentsYearToDate => 'Year to date';
+
+  @override
+  String get investmentsMarketChange =>
+      'Market change excluding deposits and withdrawals';
+
+  @override
+  String get navTransactions => 'Transactions';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get navShowAmounts => 'Show amounts';
+
+  @override
   String get navIntro => 'Intro';
 
   @override

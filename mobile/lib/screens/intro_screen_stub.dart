@@ -12,20 +12,20 @@ class IntroScreenPlatform extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: const Card(
+          child: Card(
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Column(
                 children: <Widget>[
-                  Text(
+                  const Text(
                     'Intro experience coming soon',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                     textAlign: TextAlign.center,
                   ),
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
                   Text(
-                    "We're building a richer onboarding journey to learn about your goals, milestones, and day-to-day needs. "
-                    'For now, head over to the chat sidebar to start a conversation with Sure and let us know where you are in your financial journey.',
+                    "We're building a richer onboarding journey to learn about your goals, milestones, and day-to-day needs."
+                    "${onStartChat == null ? '' : ' For now, open the Assistant tab to start a conversation with Sure.'}",
                     textAlign: TextAlign.center,
                   ),
                 ],

@@ -57,11 +57,17 @@ class AccountDetailService {
     required String accessToken,
     required String accountId,
     int perPage = 30,
+    int page = 1,
+    String? startDate,
+    String? endDate,
   }) async {
     final url = Uri.parse('${ApiConfig.baseUrl}/api/v1/balances').replace(
       queryParameters: {
         'account_id': accountId,
         'per_page': perPage.toString(),
+        if (page != 1) 'page': page.toString(),
+        if (startDate != null) 'start_date': startDate,
+        if (endDate != null) 'end_date': endDate,
       },
     );
 
@@ -78,7 +84,12 @@ class AccountDetailService {
             )
             .toList();
 
-        return {'success': true, 'balances': balances};
+        final pagination = responseData['pagination'] as Map<String, dynamic>?;
+        return {
+          'success': true,
+          'balances': balances,
+          'total_pages': JsonParsing.parseInt(pagination?['total_pages']) ?? 1,
+        };
       }
 
       return _failureFromStatus(
@@ -97,9 +108,9 @@ class AccountDetailService {
   Future<Map<String, dynamic>> getHoldings({
     required String accessToken,
     required String accountId,
-    int perPage = 5,
+    int? perPage = 5,
   }) async {
-    final displayLimit = perPage.clamp(1, _holdingsPageSize).toInt();
+    final displayLimit = perPage?.clamp(1, _holdingsPageSize).toInt();
 
     try {
       final firstPage = await _getHoldingsPage(
@@ -202,14 +213,14 @@ class AccountDetailService {
 
   List<AccountHolding> _topHoldings(
     List<AccountHolding> holdings,
-    int displayLimit,
+    int? displayLimit,
   ) {
     final sorted = holdings.toList()
       ..sort(
         (left, right) =>
             _amountValue(right.amount).compareTo(_amountValue(left.amount)),
       );
-    return sorted.take(displayLimit).toList();
+    return displayLimit == null ? sorted : sorted.take(displayLimit).toList();
   }
 
   double _amountValue(String amount) {

@@ -6,6 +6,8 @@ class AccountBalance {
   final String currency;
   final String balance;
   final int? balanceCents;
+  final int? endBalanceCents;
+  final int? netMarketFlowsCents;
   final String? cashBalance;
   final int? cashBalanceCents;
 
@@ -15,6 +17,8 @@ class AccountBalance {
     required this.currency,
     required this.balance,
     this.balanceCents,
+    this.endBalanceCents,
+    this.netMarketFlowsCents,
     this.cashBalance,
     this.cashBalanceCents,
   });
@@ -32,6 +36,8 @@ class AccountBalance {
         'account balance',
       ),
       balanceCents: JsonParsing.parseInt(json['balance_cents']),
+      endBalanceCents: JsonParsing.parseInt(json['end_balance_cents']),
+      netMarketFlowsCents: JsonParsing.parseInt(json['net_market_flows_cents']),
       cashBalance: JsonParsing.parseString(json['cash_balance']),
       cashBalanceCents: JsonParsing.parseInt(json['cash_balance_cents']),
     );

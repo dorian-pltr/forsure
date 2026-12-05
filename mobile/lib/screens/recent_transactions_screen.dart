@@ -14,13 +14,16 @@ import '../widgets/money_text.dart';
 import '../l10n/app_localizations.dart';
 
 class RecentTransactionsScreen extends StatefulWidget {
-  const RecentTransactionsScreen({super.key});
+  const RecentTransactionsScreen({super.key, this.appBarActions = const []});
+
+  final List<Widget> appBarActions;
 
   @override
   State<RecentTransactionsScreen> createState() => _RecentTransactionsScreenState();
 }
 
 class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
+  bool _initialLoading = true;
   int _transactionLimit = 20;
   final List<int> _limitOptions = [10, 20, 50, 100];
 
@@ -28,7 +31,7 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadAllTransactions();
+      if (mounted) _loadAllTransactions();
     });
   }
 
@@ -38,6 +41,7 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
 
     final accessToken = await authProvider.getValidAccessToken();
 
+    if (!mounted) return;
     if (accessToken != null) {
       // Load transactions for all accounts
       await transactionsProvider.fetchTransactions(
@@ -45,6 +49,7 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         forceSync: false,
       );
     }
+    if (mounted) setState(() => _initialLoading = false);
   }
 
   Future<void> _refreshTransactions() async {
@@ -99,8 +104,12 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.recentTransactionsTitle),
+        title: Text(widget.appBarActions.isEmpty
+            ? l.recentTransactionsTitle
+            : l.navTransactions),
+        centerTitle: widget.appBarActions.isEmpty ? null : false,
         actions: [
+          ...widget.appBarActions,
           PopupMenuButton<int>(
             initialValue: _transactionLimit,
             icon: const Icon(Icons.filter_list),
@@ -130,7 +139,7 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _refreshTransactions,
-        child: transactionsProvider.isLoading
+        child: _initialLoading || transactionsProvider.isLoading
             ? const Center(child: CircularProgressIndicator())
             : recentTransactions.isEmpty
                 ? _buildEmptyState(colorScheme)

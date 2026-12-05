@@ -63,7 +63,7 @@ import 'app_localizations_sv.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('sv'),
+    Locale('sv')
   ];
 
   /// Application title shown in the OS task switcher.
@@ -235,6 +235,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Home'**
   String get navHome;
+
+  /// No description provided for @investmentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get investmentsTitle;
+
+  /// No description provided for @investmentsMenuSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions, allocation and returns'**
+  String get investmentsMenuSubtitle;
+
+  /// No description provided for @investmentsPositions.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions'**
+  String get investmentsPositions;
+
+  /// No description provided for @investmentsAllocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocation'**
+  String get investmentsAllocation;
+
+  /// No description provided for @investmentsPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get investmentsPerformance;
+
+  /// No description provided for @investmentsNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No investment or crypto accounts'**
+  String get investmentsNoAccounts;
+
+  /// No description provided for @investmentsNoPositions.
+  ///
+  /// In en, this message translates to:
+  /// **'No positions in the latest snapshot'**
+  String get investmentsNoPositions;
+
+  /// No description provided for @investmentsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment data is unavailable.'**
+  String get investmentsUnavailable;
+
+  /// No description provided for @investmentsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to load investments.'**
+  String get investmentsSignIn;
+
+  /// No description provided for @investmentsSnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions as of {date}'**
+  String investmentsSnapshot(String date);
+
+  /// No description provided for @investmentsQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty {quantity}'**
+  String investmentsQuantity(String quantity);
+
+  /// No description provided for @investmentsCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg. cost {cost}'**
+  String investmentsCost(String cost);
+
+  /// No description provided for @investmentsTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocation targets'**
+  String get investmentsTargets;
+
+  /// No description provided for @investmentsTargetFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'One ticker and percentage per line, e.g. ABC=60'**
+  String get investmentsTargetFormat;
+
+  /// No description provided for @investmentsInvalidTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter unique tickers with weights totaling 100%.'**
+  String get investmentsInvalidTargets;
+
+  /// No description provided for @investmentsTargetSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your targets on this device.'**
+  String get investmentsTargetSaveError;
+
+  /// No description provided for @investmentsTargetsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets require a complete set of positions in one currency.'**
+  String get investmentsTargetsUnavailable;
+
+  /// No description provided for @investmentsWeightBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of positions in each currency, excluding cash'**
+  String get investmentsWeightBasis;
+
+  /// No description provided for @investmentsTargetComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Target {target} · Gap {gap}'**
+  String investmentsTargetComparison(String target, String gap);
+
+  /// No description provided for @investmentsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get investmentsThisMonth;
+
+  /// No description provided for @investmentsYearToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Year to date'**
+  String get investmentsYearToDate;
+
+  /// No description provided for @investmentsMarketChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Market change excluding deposits and withdrawals'**
+  String get investmentsMarketChange;
+
+  /// Bottom navigation label for the transactions tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get navTransactions;
+
+  /// Title and shortcut for app settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// Action to reveal masked monetary amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Show amounts'**
+  String get navShowAmounts;
 
   /// Bottom navigation label for the Intro tab.
   ///
@@ -2574,9 +2724,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }
