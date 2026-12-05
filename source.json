@@ -8,14 +8,25 @@
       "name": "Sure Community",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 7 · Companion app for self-hosted Sure",
+      "subtitle": "Build 8 · Companion app for self-hosted Sure",
       "localizedDescription": "Independent Sure fork with a compact navigation bar and a native view of investment positions, allocation and market returns. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.7/public/android-chrome-512x512.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.8/public/android-chrome-512x512.png",
       "version": "2026.11.30",
       "versionDate": "2026-12-05",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.7/Sure-Community-2026.11.30-7-unsigned.ipa",
-      "size": 11289935,
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.8/Sure-Community-2026.11.30-8-unsigned.ipa",
+      "size": 11300453,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "8",
+          "marketingVersion": "2026.11.30.8",
+          "date": "2026-12-05",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.8/Sure-Community-2026.11.30-8-unsigned.ipa",
+          "size": 11300453,
+          "minOSVersion": "15.0",
+          "sha256": "307344e8d2e843f2e6809458d51a94cf4ff06968f5d1fedace81209b2dbd5079",
+          "localizedDescription": "Build 8 · 2026.11.30.8 — • Sur iOS 26, la barre d’onglets Liquid Glass flotte au-dessus des listes. Le contenu défile derrière elle et la dernière ligne reste accessible.\n• Dans Investissements, le graphique Crypto inclut les liquidités par défaut et indique leur montant. Désactivez « Inclure les liquidités » pour isoler les positions. En cas de mouvements incomplets, la fiche distingue le gain personnel vérifié de la variation du cours et précise les dates et la source.\n• Les détails de l’historique se déplient à la demande sous la courbe.\n• Budget affiche les mois, les périodes personnalisées et les montants dans la langue de l’app."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "7",
@@ -78,9 +89,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "7",
-      "marketingVersion": "2026.11.30.7",
-      "versionDescription": "Build 7 · 2026.11.30.7 — • Investir → Performance : affichez tous les comptes, les cryptos ou les placements. Vous pouvez aussi choisir un portefeuille dans la catégorie sélectionnée.\n• Le graphique Valeur montre uniquement la valeur de marché. La section « Lire ce graphique » a été retirée.\n• Accueil : le récapitulatif est allégé. Les comptes restent accessibles dans leur groupe.\n• Les sélections de portefeuille, de compte, de catégorie et de commerçant utilisent une liste iOS native. Les écrans partagent leurs indicateurs de chargement, messages et boutons de nouvel essai.\n• Sur iPhone, la barre d’onglets et les feuilles de sélection utilisent les contrôles système, avec Liquid Glass sur iOS 26. Les indicateurs de chargement respectent le réglage Réduire les animations."
+      "buildVersion": "8",
+      "marketingVersion": "2026.11.30.8",
+      "versionDescription": "Build 8 · 2026.11.30.8 — • Sur iOS 26, la barre d’onglets Liquid Glass flotte au-dessus des listes. Le contenu défile derrière elle et la dernière ligne reste accessible.\n• Dans Investissements, le graphique Crypto inclut les liquidités par défaut et indique leur montant. Désactivez « Inclure les liquidités » pour isoler les positions. En cas de mouvements incomplets, la fiche distingue le gain personnel vérifié de la variation du cours et précise les dates et la source.\n• Les détails de l’historique se déplient à la demande sous la courbe.\n• Budget affiche les mois, les périodes personnalisées et les montants dans la langue de l’app."
     }
   ],
   "news": []
