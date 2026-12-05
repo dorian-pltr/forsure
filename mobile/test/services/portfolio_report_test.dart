@@ -1,0 +1,130 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sure_mobile/models/account.dart';
+import 'package:sure_mobile/models/portfolio_history.dart';
+import 'package:sure_mobile/services/investments_service.dart';
+import 'package:sure_mobile/services/portfolio_report.dart';
+import 'package:sure_mobile/services/portfolio_reader.dart';
+import 'package:sure_mobile/services/api_config.dart';
+
+void main() {
+  final date = DateTime.utc(2026, 1, 1);
+  test('a deposit is capital and daily returns compound', () {
+    final r = PeriodReturn([
+      ReturnDay(date, 10000, 15000, inflow: 5000),
+      ReturnDay(DateTime.utc(2026, 1, 2), 15000, 16500),
+      ReturnDay(DateTime.utc(2026, 1, 3), 16500, 18150)
+    ]);
+    expect(r.gain, 3150);
+    expect(r.deposits, 5000);
+    expect(r.twr, closeTo(.21, 1e-10));
+  });
+  test(
+      'paired wallet transfers conserve portfolio value and custody fee is a loss',
+      () {
+    final r = combineSeries([
+      [ReturnDay(date, 10000, 4990, internal: -5000)],
+      [ReturnDay(date, 10000, 15000, internal: 5000)]
+    ]);
+    expect(r.gain, -10);
+    expect(r.deposits, 0);
+    expect(r.twr, closeTo(-.0005, 1e-10));
+  });
+  test(
+      'coverage starts when both wallets have observations; gaps suppress returns',
+      () {
+    final second = DateTime.utc(2026, 1, 2), fourth = DateTime.utc(2026, 1, 4);
+    final r = combineSeries([
+      [
+        ReturnDay(date, 10, 10),
+        ReturnDay(second, 10, 10),
+        ReturnDay(fourth, 10, 10)
+      ],
+      [ReturnDay(second, 20, 20), ReturnDay(fourth, 20, 20)]
+    ]);
+    expect(r.days.first.date, second);
+    expect(r.twr, isNull);
+    expect(r.gain, isNull);
+  });
+  test('a reconstructed valuation cannot be reported as investment income', () {
+    final r = PortfolioReport.walletDay({
+      'date': '2026-01-01',
+      'start_balance_cents': 500,
+      'end_balance_cents': 20000,
+      'currency': 'EUR',
+      'net_market_flows_cents': 0
+    }, [], [], {});
+    expect(r.verified, false);
+    expect(PeriodReturn([r]).twr, isNull);
+  });
+  test(
+      'partial sale with fee reconciles quantity and net proceeds, across every page',
+      () async {
+    ApiConfig.setBaseUrl('https://sure.example.test');
+    addTearDown(() => ApiConfig.setBaseUrl(ApiConfig.defaultBaseUrl));
+    final count = <String, int>{};
+    final client = MockClient((request) async {
+      final path = request.url.pathSegments.last;
+      count.update(path, (n) => n + 1, ifAbsent: () => 1);
+      final current = request.url.queryParameters['page'] == '2';
+      final rows = switch (path) {
+        'balances' => [
+            {
+              'date': '2026-01-02',
+              'currency': 'EUR',
+              'start_balance_cents': 10000,
+              'end_balance_cents': 10900,
+              'net_market_flows_cents': 900
+            }
+          ],
+        'trades' => [
+            {
+              'date': '2026-01-02',
+              'id': 's',
+              'account': {'id': 'w'},
+              'security': {'id': 'x'},
+              'qty': '-4',
+              'amount': '-43.00',
+              'currency': 'EUR',
+              'amount_currency': 'EUR'
+            }
+          ],
+        'holdings' => [
+            {
+              'date': current ? '2026-01-02' : '2026-01-01',
+              'id': current ? '2' : '1',
+              'currency': 'EUR',
+              'qty': current ? '6' : '10',
+              'price': current ? '11' : '10',
+              'amount': current ? '66' : '100',
+              'security': {'id': 'x', 'ticker': 'X'}
+            }
+          ],
+        _ => []
+      };
+      return http.Response(
+          jsonEncode({
+            path: rows,
+            'pagination': {'total_pages': path == 'holdings' ? 2 : 1}
+          }),
+          200);
+    });
+    final account = Account(
+        id: 'w',
+        name: 'W',
+        balance: '109',
+        currency: 'EUR',
+        accountType: 'investment');
+    final data = await PortfolioReport.load(
+        PortfolioReader(client, 'test'),
+        [InvestmentAccount(account, [])],
+        DateTime.utc(2026, 1, 2),
+        DateTime.utc(2026, 1, 2));
+    final r = combineSeries(data.securities[(security: 'x', currency: 'EUR')]!);
+    expect(r.gain, 900);
+    expect(r.twr, closeTo(.09, 1e-10));
+    expect(count['holdings'], 2);
+  });
+}

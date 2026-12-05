@@ -185,6 +185,7 @@ class AccountDetailService {
         'account_id': accountId,
         'page': page.toString(),
         'per_page': _holdingsPageSize.toString(),
+        'portfolio_view':'positions',
       },
     );
 

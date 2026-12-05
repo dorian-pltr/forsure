@@ -49,6 +49,23 @@ class Api::V1::HoldingsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes holding_ids, @private_holding.id
   end
 
+  test "compact history and dated positions retain account scope" do
+    %w[history positions].each do |view|
+      get api_v1_holdings_url, params: { portfolio_view: view }, headers: api_headers(@api_key)
+      assert_response :success
+      rows = response.parsed_body.fetch("holdings")
+      assert_not_includes rows.pluck("id"), @private_holding.id
+      row = rows.find { |h| h["id"] == @holding.id }
+      if view == "history"
+        assert_equal @holding.amount.to_d, BigDecimal(row.fetch("amount"))
+        assert_not row.key?("lots")
+      else
+        assert row.key?("price_date")
+        assert_equal @family.currency, row.fetch("reporting_currency") if @holding.currency == @family.currency
+      end
+    end
+  end
+
   test "paginates same-date holdings in ascending ID order" do
     ids = %w[00000000-0000-4000-8000-000000000002 00000000-0000-4000-8000-000000000001]
     date = Date.current + 5.days

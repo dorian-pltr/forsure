@@ -1,7 +1,8 @@
 import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
-import '../models/account_balance.dart';
+import 'portfolio_report.dart';
+import 'portfolio_reader.dart';
 import '../models/account_holding.dart';
 import '../utils/amount_parser.dart';
 import 'account_detail_service.dart';
@@ -28,17 +29,6 @@ class InvestmentWeight {
   final String? name;
   final String currency;
   final double percent;
-}
-
-class InvestmentReturn {
-  const InvestmentReturn(this.currency, this.marketChange, this.openingValue);
-
-  final String currency;
-  final int marketChange;
-  final int openingValue;
-
-  double? get percent =>
-      openingValue > 0 ? marketChange / openingValue * 100 : null;
 }
 
 typedef _PositionValue = ({String ticker, String? name, double value});
@@ -147,92 +137,13 @@ class InvestmentsService {
       ..sort((a, b) => b.percent.compareTo(a.percent));
   }
 
-  Future<List<InvestmentReturn>> performance({
-    required List<InvestmentAccount> accounts,
-    required String token,
-    required DateTime start,
-    required DateTime end,
-  }) async {
-    String apiDate(DateTime date) => date.toIso8601String().split('T').first;
-    final from = apiDate(start);
-    final to = apiDate(end);
-    final preceding = apiDate(DateTime(start.year, start.month, start.day - 1));
-    final series = await Future.wait(accounts.map((account) async {
-      final id = account.account.id;
-      final results = await Future.wait([
-        _details.getBalances(
-            accessToken: token, accountId: id, perPage: 1, endDate: preceding),
-        _details.getBalances(
-            accessToken: token,
-            accountId: id,
-            perPage: 100,
-            startDate: from,
-            endDate: to),
-      ]);
-
-      for (final result in results) {
-        _requireSuccess(result);
-      }
-
-      final opening =
-          (results.first['balances'] as List<AccountBalance>).firstOrNull;
-      final history = [...results.last['balances'] as List<AccountBalance>];
-      final totalPages = results.last['total_pages'] as int;
-      if (totalPages > 10) throw const InvestmentLoadException();
-      for (var page = 2; page <= totalPages; page++) {
-        final result = await _details.getBalances(
-          accessToken: token,
-          accountId: id,
-          perPage: 100,
-          page: page,
-          startDate: from,
-          endDate: to,
-        );
-        _requireSuccess(result);
-        history.addAll(result['balances'] as List<AccountBalance>);
-      }
-      return (opening, history);
-    }));
-
-    final openings = <String, int>{};
-    final marketChanges = <String, int>{};
-    final incomplete = <String>{};
-    for (final (opening, history) in series) {
-      // A balance series crossing currencies cannot provide a comparable
-      // percentage without the historical FX conversion used by Sure.
-      final currencies = {
-        if (opening != null) opening.currency,
-        for (final balance in history) balance.currency,
-      };
-      if (currencies.length != 1) {
-        incomplete.addAll(currencies);
-        continue;
-      }
-
-      final currency = currencies.single;
-      final startValue = opening?.endBalanceCents;
-      if ((opening != null && startValue == null) ||
-          history.any((balance) => balance.netMarketFlowsCents == null)) {
-        incomplete.add(currency);
-        continue;
-      }
-
-      if (history.isEmpty && opening == null) continue;
-      openings.update(currency, (value) => value + (startValue ?? 0),
-          ifAbsent: () => startValue ?? 0);
-      for (final balance in history) {
-        final change = balance.netMarketFlowsCents!;
-        marketChanges.update(currency, (value) => value + change,
-            ifAbsent: () => change);
-      }
-    }
-
-    return [
-      for (final item in marketChanges.entries)
-        if (!incomplete.contains(item.key))
-          InvestmentReturn(item.key, item.value, openings[item.key] ?? 0),
-    ];
-  }
+  Future<PortfolioReport> report(List<InvestmentAccount> wallets, String token,
+          DateTime? start, DateTime end, {bool Function()? cancelled}) =>
+      PortfolioReport.load(
+          PortfolioReader(_client, token, cancelled: cancelled),
+          wallets,
+          start,
+          end);
 
   void _requireSuccess(Map<String, dynamic> response) {
     if (response['success'] != true) {

@@ -17,12 +17,15 @@ import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import '../theme/sure_typography.dart';
+import '../widgets/portfolio_overview.dart';
 import 'transaction_form_screen.dart';
 import 'transactions_list_screen.dart';
 import '../l10n/app_localizations.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, this.onInvest});
+
+  final VoidCallback? onInvest;
 
   @override
   DashboardScreenState createState() => DashboardScreenState();
@@ -511,6 +514,13 @@ class DashboardScreenState extends State<DashboardScreen> {
                     formatAmount: _formatAmount,
                     netWorthFormatted: accountsProvider.netWorthFormatted,
                     isStale: accountsProvider.isBalanceSheetStale,
+                  ),
+                ),
+
+                SliverToBoxAdapter(
+                  child: PortfolioOverview(
+                    accounts: accountsProvider.accounts,
+                    onInvest: widget.onInvest,
                   ),
                 ),
 

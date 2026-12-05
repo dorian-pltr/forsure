@@ -80,6 +80,126 @@ class AppLocalizationsSv extends AppLocalizations {
   String get navHome => 'Hem';
 
   @override
+  String get quoteDate => 'Quote date';
+
+  @override
+  String get navInvest => 'Invest';
+
+  @override
+  String get bySecurity => 'By security';
+
+  @override
+  String get byWallet => 'By wallet';
+
+  @override
+  String get oneMonth => '1 month';
+
+  @override
+  String get threeMonths => '3 months';
+
+  @override
+  String get oneYear => '1 year';
+
+  @override
+  String get allTime => 'All history';
+
+  @override
+  String get customDates => 'Custom dates';
+
+  @override
+  String get periodGain => 'Period gain';
+
+  @override
+  String get netContributions => 'Net contributions';
+
+  @override
+  String get sortValue => 'Sort by value';
+
+  @override
+  String get sortReturn => 'Sort by return';
+
+  @override
+  String get sortWeight => 'Sort by weight';
+
+  @override
+  String get positionValue => 'Position value';
+
+  @override
+  String get costBasis => 'Cost of units held';
+
+  @override
+  String get unrealized => 'Unrealized gain';
+
+  @override
+  String get lastPrice => 'Last price';
+
+  @override
+  String get periodTrades => 'Recent trades in period';
+
+  @override
+  String get brokerCash => 'Account cash';
+
+  @override
+  String get cryptoOnly => 'Crypto only';
+
+  @override
+  String get returnCurve => 'Return curve (TWR)';
+
+  @override
+  String get coverageIncomplete => 'Incomplete history or unreconciled flows';
+
+  @override
+  String get personalReturn => 'Annualized personal return (IRR)';
+
+  @override
+  String get annualReturns => 'Calendar years';
+
+  @override
+  String get providerSync => 'Bank connections';
+
+  @override
+  String get lastSync => 'Last successful sync';
+
+  @override
+  String get lastSyncUnknown => 'Last successful sync unknown';
+
+  @override
+  String get toReview => 'To review';
+
+  @override
+  String get planned => 'Scheduled';
+
+  @override
+  String get matched => 'Matched';
+
+  @override
+  String get recordedPaid => 'Recorded as paid';
+
+  @override
+  String get skippedBill => 'Skipped';
+
+  @override
+  String get billsDue => 'Recurring bills';
+
+  @override
+  String get noConnections => 'No provider connections reported';
+
+  @override
+  String get noBills => 'No bill due for this month in Sure';
+
+  @override
+  String get noLinkedPayment => 'No linked bank entry available';
+
+  @override
+  String get savingsReserve => 'Savings accounts';
+
+  @override
+  String get liquidAccounts => 'Cash accounts';
+
+  @override
+  String get internalTransfer => 'Internal transfer';
+
+  @override
   String get investmentsTitle => 'Investeringar';
 
   @override

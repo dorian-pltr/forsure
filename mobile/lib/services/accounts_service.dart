@@ -68,7 +68,7 @@ class AccountsService {
   }) async {
     try {
       final url = Uri.parse(
-        '${ApiConfig.baseUrl}/api/v1/accounts?page=$page&per_page=$perPage',
+        '${ApiConfig.baseUrl}/api/v1/accounts?page=$page&per_page=$perPage&balance_dates=true',
       );
 
       final response = await _client

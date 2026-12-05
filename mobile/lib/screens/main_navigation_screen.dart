@@ -10,11 +10,12 @@ import 'budgets_screen.dart';
 import 'chat_list_screen.dart';
 import 'dashboard_screen.dart';
 import 'intro_screen.dart';
+import 'investments_screen.dart';
 import 'more_screen.dart';
 import 'recent_transactions_screen.dart';
 import 'settings_screen.dart';
 
-enum _Tab { home, transactions, budgets, more, intro, assistant }
+enum _Tab { home, transactions, invest, budgets, more, intro, assistant }
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -71,7 +72,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   Widget _screenFor(_Tab tab, bool assistantEnabled, List<Widget> actions) {
     return switch (tab) {
-      _Tab.home => DashboardScreen(key: _dashboardKey),
+      _Tab.home => DashboardScreen(
+          key: _dashboardKey, onInvest: () => _selectTab(_Tab.invest)),
+      _Tab.invest => InvestmentsScreen(appBarActions: actions),
       _Tab.transactions => RecentTransactionsScreen(appBarActions: actions),
       _Tab.budgets => BudgetsScreen(appBarActions: actions),
       _Tab.more => MoreScreen(assistantEnabled: assistantEnabled),
@@ -85,6 +88,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   NavigationDestination _destinationFor(_Tab tab, AppLocalizations l) {
     final (label, icon, activeIcon) = switch (tab) {
+      _Tab.invest => (l.navInvest, Icons.show_chart_outlined, Icons.show_chart),
       _Tab.home => (l.navHome, Icons.home_outlined, Icons.home),
       _Tab.transactions => (
           l.navTransactions,
@@ -123,12 +127,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final palette = SureColors.of(context).palette;
     final tabs = auth.isIntroLayout
         ? [_Tab.intro, if (auth.aiEnabled) _Tab.assistant]
-        : const [_Tab.home, _Tab.transactions, _Tab.budgets, _Tab.more];
+        : const [
+            _Tab.home,
+            _Tab.transactions,
+            _Tab.invest,
+            _Tab.budgets,
+            _Tab.more
+          ];
     final selectedTab =
         tabs.contains(_selectedTab) ? _selectedTab! : tabs.first;
     final selectedIndex = tabs.indexOf(selectedTab);
-    final hasScreenAppBar =
-        selectedTab == _Tab.transactions || selectedTab == _Tab.budgets;
+    final hasScreenAppBar = selectedTab == _Tab.transactions ||
+        selectedTab == _Tab.invest ||
+        selectedTab == _Tab.budgets;
 
     return Scaffold(
       appBar: _settingsOpen

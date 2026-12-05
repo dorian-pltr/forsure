@@ -2,8 +2,16 @@
 
 An independent fork of [Sure](https://github.com/we-promise/sure), derived from
 Maybe Finance and distributed under the [AGPLv3](LICENSE). The Flutter app adds a
-compact tab bar and a native investment view for positions, cost basis,
-allocation and market returns. Connect it to your own Sure server.
+dedicated Invest tab with positions grouped by security or wallet, weighted cost
+basis, allocation, period returns and annual results. A selected period applies
+to both the performance curve and the position details. Returns require a
+reconciled history. Home summarizes accounts, Transactions groups confirmed
+transfers, Budget shows bill matches, and More shows connection status.
+Connect it to your own Sure server. The optional JSON views shipped with this
+fork add dated balances, quote provenance and payment evidence.
+
+Community releases use the upstream version plus a build suffix. For example,
+`2026.11.30.4` is upstream `2026.11.30`, iOS build `4`.
 
 Add the [FlareStore source](https://raw.githubusercontent.com/dorian-pltr/sure/ios-community/source.json)
 from the Repositories section in FlareStore. The [GitHub releases](https://github.com/dorian-pltr/sure/releases)

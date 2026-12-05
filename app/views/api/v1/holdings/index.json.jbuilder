@@ -1,8 +1,50 @@
 # frozen_string_literal: true
 
-lots = Holding.open_lots_for(@holdings.to_a)
-json.holdings @holdings do |holding|
-  json.partial! "holding", holding: holding, lots: lots[holding.id]
+if params[:portfolio_view] == "history"
+  # Charts only need quantities and valuations. Avoid replaying tax lots and
+  # cost basis for every historical day of a multi-year chart.
+  json.holdings @holdings do |h|
+    json.extract! h, :id, :date, :currency
+    json.qty h.qty.to_s("F")
+    json.price h.price.to_s("F")
+    json.amount h.amount.to_s("F")
+    json.security { json.extract! h.security, :id, :ticker, :name }
+  end
+else
+  lots = Holding.open_lots_for(@holdings.to_a)
+  snapshot = params[:portfolio_view] == "positions"
+  family_currency = Current.family.currency if snapshot
+  rates = {}
+  quote_dates = {}
+  json.holdings @holdings do |holding|
+    json.partial! "holding", holding: holding, lots: lots[holding.id]
+    if snapshot
+      json.amount_decimal holding.amount.to_s("F")
+      json.average_cost_decimal holding.avg_cost&.amount&.to_s("F")
+      rate_key = [ holding.currency, holding.date ]
+      rate = if holding.currency == family_currency
+        1
+      else
+        rates.fetch(rate_key) do
+          rates[rate_key] = ExchangeRate.find_by(from_currency: holding.currency, to_currency: family_currency, date: holding.date)&.rate
+        end
+      end
+      if rate && ExchangeRate.valid_rate?(rate)
+        json.reporting_currency family_currency
+        json.reporting_amount (holding.amount * rate).to_s("F")
+      end
+      quote_date = if holding.account_provider_id
+        holding.date
+      else
+        key = [ holding.security_id, holding.currency, holding.date ]
+        quote_dates.fetch(key) do
+          quote_dates[key] = holding.security.prices.where(currency: holding.currency, carried_forward: false)
+            .where("date <= ?", holding.date).maximum(:date)
+        end
+      end
+      json.price_date quote_date
+    end
+  end
 end
 
 json.pagination do

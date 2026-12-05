@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_fr.dart';
 import 'app_localizations_sv.dart';
 
 // ignore_for_file: type=lint
@@ -95,6 +96,7 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
+    Locale('fr'),
     Locale('sv')
   ];
 
@@ -235,6 +237,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Home'**
   String get navHome;
+
+  /// No description provided for @quoteDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote date'**
+  String get quoteDate;
+
+  /// No description provided for @navInvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Invest'**
+  String get navInvest;
+
+  /// No description provided for @bySecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'By security'**
+  String get bySecurity;
+
+  /// No description provided for @byWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'By wallet'**
+  String get byWallet;
+
+  /// No description provided for @oneMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get oneMonth;
+
+  /// No description provided for @threeMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'3 months'**
+  String get threeMonths;
+
+  /// No description provided for @oneYear.
+  ///
+  /// In en, this message translates to:
+  /// **'1 year'**
+  String get oneYear;
+
+  /// No description provided for @allTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All history'**
+  String get allTime;
+
+  /// No description provided for @customDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom dates'**
+  String get customDates;
+
+  /// No description provided for @periodGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Period gain'**
+  String get periodGain;
+
+  /// No description provided for @netContributions.
+  ///
+  /// In en, this message translates to:
+  /// **'Net contributions'**
+  String get netContributions;
+
+  /// No description provided for @sortValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by value'**
+  String get sortValue;
+
+  /// No description provided for @sortReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by return'**
+  String get sortReturn;
+
+  /// No description provided for @sortWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by weight'**
+  String get sortWeight;
+
+  /// No description provided for @positionValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Position value'**
+  String get positionValue;
+
+  /// No description provided for @costBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of units held'**
+  String get costBasis;
+
+  /// No description provided for @unrealized.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrealized gain'**
+  String get unrealized;
+
+  /// No description provided for @lastPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Last price'**
+  String get lastPrice;
+
+  /// No description provided for @periodTrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent trades in period'**
+  String get periodTrades;
+
+  /// No description provided for @brokerCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Account cash'**
+  String get brokerCash;
+
+  /// No description provided for @cryptoOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Crypto only'**
+  String get cryptoOnly;
+
+  /// No description provided for @returnCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Return curve (TWR)'**
+  String get returnCurve;
+
+  /// No description provided for @coverageIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete history or unreconciled flows'**
+  String get coverageIncomplete;
+
+  /// No description provided for @personalReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Annualized personal return (IRR)'**
+  String get personalReturn;
+
+  /// No description provided for @annualReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar years'**
+  String get annualReturns;
+
+  /// No description provided for @providerSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank connections'**
+  String get providerSync;
+
+  /// No description provided for @lastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful sync'**
+  String get lastSync;
+
+  /// No description provided for @lastSyncUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful sync unknown'**
+  String get lastSyncUnknown;
+
+  /// No description provided for @toReview.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get toReview;
+
+  /// No description provided for @planned.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get planned;
+
+  /// No description provided for @matched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get matched;
+
+  /// No description provided for @recordedPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded as paid'**
+  String get recordedPaid;
+
+  /// No description provided for @skippedBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get skippedBill;
+
+  /// No description provided for @billsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring bills'**
+  String get billsDue;
+
+  /// No description provided for @noConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'No provider connections reported'**
+  String get noConnections;
+
+  /// No description provided for @noBills.
+  ///
+  /// In en, this message translates to:
+  /// **'No bill due for this month in Sure'**
+  String get noBills;
+
+  /// No description provided for @noLinkedPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked bank entry available'**
+  String get noLinkedPayment;
+
+  /// No description provided for @savingsReserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings accounts'**
+  String get savingsReserve;
+
+  /// No description provided for @liquidAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash accounts'**
+  String get liquidAccounts;
+
+  /// No description provided for @internalTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal transfer'**
+  String get internalTransfer;
 
   /// No description provided for @investmentsTitle.
   ///
@@ -2708,7 +2950,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'sv'].contains(locale.languageCode);
+      <String>['en', 'fr', 'sv'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -2719,6 +2961,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'fr':
+      return AppLocalizationsFr();
     case 'sv':
       return AppLocalizationsSv();
   }

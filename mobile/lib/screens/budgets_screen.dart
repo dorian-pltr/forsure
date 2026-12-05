@@ -17,6 +17,7 @@ import '../widgets/sure_card.dart';
 import '../widgets/sure_chip.dart';
 import '../widgets/sure_segmented_control.dart';
 import 'budget_category_transactions_screen.dart';
+import 'finance_activity_screen.dart';
 
 /// Monthly budget overview, matching the web Budgets page: month navigation,
 /// budgeted / actual / remaining totals and a progress bar per category, with
@@ -148,7 +149,17 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
       appBar: AppBar(
         title: Text(l.budgetsTitle),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
-        actions: widget.appBarActions,
+        actions: [
+          IconButton(
+              icon: const Icon(Icons.event_repeat),
+              tooltip: l.billsDue,
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => FinanceActivityScreen(
+                          kind: ActivityKind.bills, month: provider.month)))),
+          ...widget.appBarActions
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => _load(forceRefresh: true),
