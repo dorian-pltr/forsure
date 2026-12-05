@@ -583,7 +583,7 @@ abstract class AppLocalizations {
   /// No description provided for @investmentsWeightBasis.
   ///
   /// In en, this message translates to:
-  /// **'Share of positions in each currency, excluding cash'**
+  /// **'Excludes cash'**
   String get investmentsWeightBasis;
 
   /// No description provided for @investmentsTargetComparison.
@@ -3091,14 +3091,8 @@ abstract class AppLocalizations {
   /// No description provided for @performanceCoverage.
   ///
   /// In en, this message translates to:
-  /// **'Coverage · {count} of {total} days'**
+  /// **'History · {count}/{total} days'**
   String performanceCoverage(int count, int total);
-
-  /// No description provided for @performanceHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Observed dates'**
-  String get performanceHistory;
 
   /// No description provided for @performanceLastVerified.
   ///
@@ -3109,19 +3103,19 @@ abstract class AppLocalizations {
   /// No description provided for @performancePartial.
   ///
   /// In en, this message translates to:
-  /// **'Some balances or cash flows are unverified. Only the market value is available for the full observed interval.'**
+  /// **'Partial history'**
   String get performancePartial;
 
   /// No description provided for @performanceOnlyDay.
   ///
   /// In en, this message translates to:
-  /// **'One daily return verified'**
+  /// **'1 verified day'**
   String get performanceOnlyDay;
 
   /// No description provided for @performanceInRange.
   ///
   /// In en, this message translates to:
-  /// **'Gain on observed dates'**
+  /// **'Observed gain'**
   String get performanceInRange;
 
   /// No description provided for @performanceOpening.
@@ -3171,12 +3165,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Verified gain'**
   String get verifiedPositionGain;
-
-  /// No description provided for @cryptoPositionsOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Crypto positions · cash excluded'**
-  String get cryptoPositionsOnly;
 
   /// No description provided for @portfolioTotalValue.
   ///

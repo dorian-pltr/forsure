@@ -210,8 +210,7 @@ void main() {
     final one = [points.first, points.last];
     await tester.pumpWidget(chart(true, one));
     await tester.pumpAndSettle();
-    expect(
-        find.text('Une seule journée de rendement vérifiée'), findsOneWidget);
+    expect(find.text('1 jour vérifié'), findsOneWidget);
     expect(find.text('28 nov. 2026'), findsOneWidget);
     expect(find.byKey(const ValueKey('portfolio-plot')), findsNothing);
   });
@@ -276,24 +275,31 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Performance').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('3 jours sur'), findsOneWidget);
+    expect(find.textContaining('Historique · 3/'), findsOneWidget);
+    final coverage = find.textContaining('Historique · 3/');
+    expect(find.textContaining('Mouvements à vérifier'), findsNothing);
+    await tester.ensureVisible(coverage);
+    await tester.tap(coverage);
+    await tester.pumpAndSettle();
     expect(find.textContaining('Compte récent · Mouvements à vérifier'),
         findsOneWidget);
+    await tester.tap(coverage);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Rendement').first);
     await tester.tap(find.text('Rendement').first);
     await tester.pumpAndSettle();
     await capture(tester, 'historique-partiel-390');
-    expect(
-        find.text('Une seule journée de rendement vérifiée'), findsOneWidget);
+    expect(find.text('1 jour vérifié'), findsOneWidget);
     await tester.tap(find.text('Tous les portefeuilles').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Portefeuille démo').last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('5 jours sur'), findsOneWidget);
+    expect(find.textContaining('Historique · 5/'), findsOneWidget);
     expect(find.byKey(const ValueKey('portfolio-plot')), findsOneWidget);
     expect(find.textContaining('Mouvements à vérifier'), findsNothing);
     await tester.tap(find.text('Crypto').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('3 jours sur'), findsOneWidget);
+    expect(find.textContaining('Historique · 3/'), findsOneWidget);
     await tester.tap(find.text('Valeur').first);
     await tester.pumpAndSettle();
     PortfolioCurve curve() =>
@@ -304,14 +310,14 @@ void main() {
     await tester.tap(find.text('Inclure les liquidités'));
     await tester.pumpAndSettle();
     expect(curve().points.last.day.close, 1000);
-    expect(curve().valueLabel, 'Valeur de marché');
+    expect(curve().valueLabel, 'Valeur des positions');
     expect(find.textContaining('Dont liquidités au'), findsNothing);
     await tester.tap(find.text('Inclure les liquidités'));
     await tester.pumpAndSettle();
     expect(curve().points.last.day.close, 1600);
     await tester.tap(find.text('Placement').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('5 jours sur'), findsOneWidget);
+    expect(find.textContaining('Historique · 5/'), findsOneWidget);
   });
   for (final width in [320.0, 390.0]) {
     testWidgets('French investment tabs and chart gestures at $width points',

@@ -28,7 +28,10 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
   Widget build(BuildContext context) {
     final points = widget.points, rate = widget.rate, scale = widget.scale;
     final locale = widget.locale, currency = widget.currency;
-    if (points.isEmpty) return const SizedBox.shrink();
+    if (points.isEmpty) {
+      return Text(AppLocalizations.of(context).returnUnavailable,
+          style: Theme.of(context).textTheme.titleMedium);
+    }
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final blue = dark ? Colors.lightBlueAccent : const Color(0xff2856bd);

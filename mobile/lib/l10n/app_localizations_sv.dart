@@ -263,8 +263,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Mål kräver en komplett uppsättning innehav i en valuta.';
 
   @override
-  String get investmentsWeightBasis =>
-      'Andel av innehaven i varje valuta, exklusive kontanter';
+  String get investmentsWeightBasis => 'Exklusive likvida medel';
 
   @override
   String investmentsTargetComparison(String target, String gap) {
@@ -1699,11 +1698,8 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String performanceCoverage(int count, int total) {
-    return 'Historik · $count av $total dagar';
+    return 'Historik · $count/$total dagar';
   }
-
-  @override
-  String get performanceHistory => 'Observerade datum';
 
   @override
   String performanceLastVerified(String date) {
@@ -1711,14 +1707,13 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get performancePartial =>
-      'Vissa saldon eller flöden är inte avstämda. Endast marknadsvärdet är tillgängligt för hela det observerade intervallet.';
+  String get performancePartial => 'Ofullständig historik';
 
   @override
-  String get performanceOnlyDay => 'En dags verifierad avkastning';
+  String get performanceOnlyDay => '1 verifierad dag';
 
   @override
-  String get performanceInRange => 'Vinst under observerade datum';
+  String get performanceInRange => 'Observerad vinst';
 
   @override
   String performanceOpening(String date) {
@@ -1747,9 +1742,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get verifiedPositionGain => 'Verifierad vinst';
-
-  @override
-  String get cryptoPositionsOnly => 'Kryptoinnehav · exklusive likvida medel';
 
   @override
   String get portfolioTotalValue => 'Portföljvärde';

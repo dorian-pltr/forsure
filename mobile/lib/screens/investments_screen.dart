@@ -1096,7 +1096,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                           )),
                           points: chart.points,
                           valueLabel: investedOnly
-                              ? l.chartMarketValue
+                              ? l.positionValue
                               : l.portfolioTotalValue,
                           rate: _rateCurve,
                           currency: c,
@@ -1113,30 +1113,42 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                     if (cashAtClose != null)
                       Text(l.cashAtClose(_date(last), cash(cashAtClose)),
                           style: theme.bodySmall),
-                    if (investedOnly)
-                      Text(l.cryptoPositionsOnly, style: theme.bodySmall),
-                    const Divider(height: 24),
-                    Text(
-                        r.days.length < expected
-                            ? l.performanceCoverage(r.days.length, expected)
-                            : l.performanceHistory,
-                        style: theme.labelLarge),
-                    Text('${_date(first)} – ${_date(last)} · $c',
-                        style: theme.bodySmall),
-                    if (r.gain == null || r.twr == null) ...[
-                      const SizedBox(height: 8),
-                      if (verified != null && verified.day.date != last)
-                        Text(
-                            l.performanceLastVerified(_date(verified.day.date)),
+                    if (r.days.length < expected ||
+                        r.twr == null ||
+                        r.gain == null)
+                      ExpansionTile(
+                        key: ValueKey((
+                          scope?.account.id,
+                          type,
+                          c,
+                          _period,
+                          _custom,
+                          investedOnly
+                        )),
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: const EdgeInsets.only(bottom: 8),
+                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                        expandedAlignment: Alignment.centerLeft,
+                        title: Text(
+                            r.days.length < expected
+                                ? l.performanceCoverage(r.days.length, expected)
+                                : l.performancePartial,
                             style: theme.labelMedium),
-                      if (r.gain == null)
-                        Text(l.performancePartial, style: theme.bodySmall),
-                      for (final name in affected)
-                        Text(
-                            l.performanceCheckAccount(
-                                name, _date(uncheckedDay!)),
-                            style: theme.labelMedium),
-                    ],
+                        children: [
+                          Text('${_date(first)} – ${_date(last)} · $c',
+                              style: theme.bodySmall),
+                          if (verified != null && verified.day.date != last)
+                            Text(
+                                l.performanceLastVerified(
+                                    _date(verified.day.date)),
+                                style: theme.bodySmall),
+                          for (final name in affected)
+                            Text(
+                                l.performanceCheckAccount(
+                                    name, _date(uncheckedDay!)),
+                                style: theme.bodySmall),
+                        ],
+                      ),
                     if (r.gain != null) ...[
                       const SizedBox(height: 8),
                       Text('${l.performanceInRange} · ${cash(r.gain)}'),

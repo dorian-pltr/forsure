@@ -260,8 +260,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Targets require a complete set of positions in one currency.';
 
   @override
-  String get investmentsWeightBasis =>
-      'Share of positions in each currency, excluding cash';
+  String get investmentsWeightBasis => 'Excludes cash';
 
   @override
   String investmentsTargetComparison(String target, String gap) {
@@ -1682,11 +1681,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String performanceCoverage(int count, int total) {
-    return 'Coverage · $count of $total days';
+    return 'History · $count/$total days';
   }
-
-  @override
-  String get performanceHistory => 'Observed dates';
 
   @override
   String performanceLastVerified(String date) {
@@ -1694,14 +1690,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get performancePartial =>
-      'Some balances or cash flows are unverified. Only the market value is available for the full observed interval.';
+  String get performancePartial => 'Partial history';
 
   @override
-  String get performanceOnlyDay => 'One daily return verified';
+  String get performanceOnlyDay => '1 verified day';
 
   @override
-  String get performanceInRange => 'Gain on observed dates';
+  String get performanceInRange => 'Observed gain';
 
   @override
   String performanceOpening(String date) {
@@ -1730,9 +1725,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verifiedPositionGain => 'Verified gain';
-
-  @override
-  String get cryptoPositionsOnly => 'Crypto positions · cash excluded';
 
   @override
   String get portfolioTotalValue => 'Portfolio value';
