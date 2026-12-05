@@ -45,7 +45,7 @@ void main() {
   test('combines the same ticker across accounts and keeps currencies separate',
       () {
     final weights = InvestmentsService.weights([
-      InvestmentAccount(_account('a'), [_holding('BTC', '€1,234.50')]),
+      InvestmentAccount(_account('a'), [_holding('CRYPTO:BTC', '€1,234.50')]),
       InvestmentAccount(_account('b'), [
         _holding('BTC', '265,50 €'),
         _holding('ETF', '500,00 €'),
