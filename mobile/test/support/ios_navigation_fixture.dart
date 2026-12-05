@@ -15,6 +15,7 @@ class _Fixture extends StatefulWidget {
 }
 
 class _FixtureState extends State<_Fixture> {
+  static const labels = ['Accueil', 'Activité', 'Investir', 'Budget', 'Plus'];
   bool floating = false;
   int tab = 0;
   String scope = 'Ensemble';
@@ -33,22 +34,19 @@ class _FixtureState extends State<_Fixture> {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Text(i == 0 ? 'Portefeuille démo' : 'Position $i')))
             : Center(
-                child: SureSelectField<String>(
-                    value: scope,
-                    decoration: const InputDecoration(labelText: 'Périmètre'),
-                    items: const [
-                      SureOption(value: 'Ensemble', label: 'Ensemble'),
-                      SureOption(value: 'Crypto', label: 'Crypto')
-                    ],
-                    onChanged: (v) => setState(() => scope = v))),
+                child: tab != 2
+                    ? Text('Section ${labels[tab]}')
+                    : SureSelectField<String>(
+                        value: scope,
+                        decoration:
+                            const InputDecoration(labelText: 'Périmètre'),
+                        items: const [
+                          SureOption(value: 'Ensemble', label: 'Ensemble'),
+                          SureOption(value: 'Crypto', label: 'Crypto')
+                        ],
+                        onChanged: (v) => setState(() => scope = v))),
         bottomNavigationBar: SureIosTabBar(
-            labels: const [
-              'Accueil',
-              'Activité',
-              'Investir',
-              'Budget',
-              'Plus'
-            ],
+            labels: labels,
             symbols: const [
               'house',
               'list.bullet.rectangle',

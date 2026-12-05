@@ -10,7 +10,6 @@ final class NavigationTests: XCTestCase {
     XCTAssertEqual(tabs.buttons.count, 5)
     for name in ["Accueil", "Activité", "Investir", "Budget", "Plus"] {
       let button = tabs.buttons[name]
-      XCTAssertTrue(button.isHittable, "\(name) \(button.frame), tabs \(tabs.frame), screen \(app.frame)")
       XCTAssertTrue(tabs.frame.contains(CGPoint(x: button.frame.midX, y: button.frame.midY)))
     }
     let attachment = XCTAttachment(data: app.screenshot().pngRepresentation, uniformTypeIdentifier: "public.png")
@@ -35,6 +34,12 @@ final class NavigationTests: XCTestCase {
     XCTAssertTrue(cancel.waitForExistence(timeout: 8))
     cancel.tap()
     XCTAssertTrue(updated.waitForExistence(timeout: 8))
+    for name in ["Activité", "Budget", "Plus"] {
+      tabs.buttons[name].tap()
+      let destination = app.descendants(matching: .any)
+        .matching(NSPredicate(format: "label == %@", "Section " + name)).firstMatch
+      XCTAssertTrue(destination.waitForExistence(timeout: 8), name)
+    }
     app.tabBars.buttons["Accueil"].tap()
     for _ in 0..<4 { app.swipeDown() }
     XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Portefeuille démo")).firstMatch.waitForExistence(timeout: 8))
