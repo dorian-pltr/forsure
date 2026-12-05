@@ -305,34 +305,27 @@ class OfflineStorageService {
   }
 
   // Account operations (for caching)
-  Future<void> saveAccount(Account account) async {
-    final accountMap = {
-      'id': account.id,
-      'name': account.name,
-      'balance': account.balance,
-      'currency': account.currency,
-      'classification': account.classification,
-      'account_type': account.accountType,
-      'synced_at': DateTime.now().toIso8601String(),
-    };
+  Map<String, Object?> _cachedAccount(Account account) => {
+        'id': account.id,
+        'name': account.name,
+        'balance': account.balance,
+        'currency': account.currency,
+        'classification': account.classification,
+        'account_type': account.accountType,
+        'subtype': account.subtype,
+        'status': account.status,
+        'balance_cents': account.balanceCents,
+        'balance_date': account.balanceDate?.toIso8601String(),
+        'exclude_from_reports': account.excludeFromReports ? 1 : 0,
+        'synced_at': DateTime.now().toIso8601String(),
+      };
 
-    await _dbHelper.insertAccount(accountMap);
+  Future<void> saveAccount(Account account) async {
+    await _dbHelper.insertAccount(_cachedAccount(account));
   }
 
   Future<void> saveAccounts(List<Account> accounts) async {
-    final accountMaps = accounts
-        .map((account) => {
-              'id': account.id,
-              'name': account.name,
-              'balance': account.balance,
-              'currency': account.currency,
-              'classification': account.classification,
-              'account_type': account.accountType,
-              'synced_at': DateTime.now().toIso8601String(),
-            })
-        .toList();
-
-    await _dbHelper.insertAccounts(accountMaps);
+    await _dbHelper.insertAccounts(accounts.map(_cachedAccount).toList());
   }
 
   Future<List<Account>> getAccounts() async {

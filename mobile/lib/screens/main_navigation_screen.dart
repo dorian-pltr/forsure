@@ -91,7 +91,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       _Tab.invest => (l.navInvest, Icons.show_chart_outlined, Icons.show_chart),
       _Tab.home => (l.navHome, Icons.home_outlined, Icons.home),
       _Tab.transactions => (
-          l.navTransactions,
+          l.navActivity,
           Icons.receipt_long_outlined,
           Icons.receipt_long
         ),
@@ -116,6 +116,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       icon: Icon(icon),
       selectedIcon: Icon(activeIcon),
       label: label,
+      tooltip: tab == _Tab.transactions ? l.navTransactions : label,
     );
   }
 
@@ -153,11 +154,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               : AppBar(
                   automaticallyImplyLeading: false,
                   centerTitle: false,
-                  title: const SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: SureLogo(),
-                  ),
+                  title: selectedTab == _Tab.home || selectedTab == _Tab.more
+                      ? Text(selectedTab == _Tab.home ? l.navHome : l.navMore)
+                      : const SizedBox(
+                          width: 40, height: 40, child: SureLogo()),
                   actions: actions,
                 ),
       body: IndexedStack(

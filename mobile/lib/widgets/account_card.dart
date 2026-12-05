@@ -1,3 +1,4 @@
+import '../utils/finance_display.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/account.dart';
@@ -99,7 +100,7 @@ class AccountCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  account.displayAccountType,
+                  accountTypeName(context, account),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -108,12 +109,13 @@ class AccountCard extends StatelessWidget {
             ),
           ),
 
+          const SizedBox(width:8),
           // Balance
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                MoneyMasker.mask(account.balance, hidden: hideAmounts),
+                MoneyMasker.mask(displayBalance(context, account), hidden: hideAmounts),
                 style: SureMoney.tabular(
                   Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: SureTokens.weightMedium,

@@ -137,6 +137,11 @@ class DatabaseHelper {
           currency TEXT NOT NULL,
           classification TEXT,
           account_type TEXT NOT NULL,
+          subtype TEXT,
+          status TEXT,
+          balance_cents INTEGER,
+          balance_date TEXT,
+          exclude_from_reports INTEGER,
           synced_at TEXT NOT NULL
         )
       ''');
@@ -242,6 +247,9 @@ class DatabaseHelper {
         UPDATE transactions SET sync_status = 'pending'
         WHERE sync_status = 'failed' AND server_id IS NULL
       """);
+      for (final field in ['subtype TEXT','status TEXT','balance_cents INTEGER','balance_date TEXT','exclude_from_reports INTEGER']) {
+        await db.execute('ALTER TABLE accounts ADD COLUMN $field');
+      }
     }
   }
 

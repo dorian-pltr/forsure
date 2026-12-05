@@ -61,7 +61,7 @@ class Account {
       ),
       subtype: JsonParsing.parseString(json['subtype']),
       status: JsonParsing.parseString(json['status']),
-      excludeFromReports: json['exclude_from_reports'] == true,
+      excludeFromReports: json['exclude_from_reports'] == true || json['exclude_from_reports'] == 1,
       institutionName: JsonParsing.parseString(json['institution_name']),
       institutionDomain: JsonParsing.parseString(json['institution_domain']),
       createdAt: JsonParsing.parseDateTime(json['created_at']),

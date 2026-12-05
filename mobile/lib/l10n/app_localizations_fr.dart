@@ -12,68 +12,69 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appTitle => 'Sure Finances';
 
   @override
-  String get commonCancel => 'Cancel';
+  String get commonCancel => 'Annuler';
 
   @override
-  String get commonSave => 'Save';
+  String get commonSave => 'Enregistrer';
 
   @override
   String get commonTryAgain => 'Réessayer';
 
   @override
-  String get commonDelete => 'Delete';
+  String get commonDelete => 'Supprimer';
 
   @override
-  String get commonAll => 'All';
+  String get commonAll => 'Tout';
 
   @override
-  String get commonRefresh => 'Refresh';
+  String get commonRefresh => 'Actualiser';
 
   @override
-  String get commonClose => 'Close';
+  String get commonClose => 'Fermer';
 
   @override
-  String get commonUndo => 'Undo';
+  String get commonUndo => 'Annuler';
 
   @override
-  String get chatSuggestionNetWorth => 'What is my current net worth?';
+  String get chatSuggestionNetWorth => 'Quel est mon patrimoine net actuel ?';
 
   @override
   String get chatSuggestionSpending =>
-      'How has my spending changed this month?';
+      'Comment mes dépenses ont-elles évolué ce mois-ci ?';
 
   @override
-  String get chatSuggestionSavings => 'How can I improve my savings rate?';
+  String get chatSuggestionSavings => 'Comment améliorer mon taux d’épargne ?';
 
   @override
-  String get chatSuggestionExpenses => 'What are my biggest expenses lately?';
+  String get chatSuggestionExpenses =>
+      'Quels sont mes principaux postes de dépense récemment ?';
 
   @override
-  String get loginEmailLabel => 'Email';
+  String get loginEmailLabel => 'E-mail';
 
   @override
-  String get loginEmailRequired => 'Email is required';
+  String get loginEmailRequired => 'L’adresse e-mail est obligatoire';
 
   @override
-  String get loginEmailInvalid => 'Please enter a valid email';
+  String get loginEmailInvalid => 'Saisis une adresse e-mail valide';
 
   @override
-  String get loginPasswordLabel => 'Password';
+  String get loginPasswordLabel => 'Mot de passe';
 
   @override
-  String get loginPasswordRequired => 'Password is required';
+  String get loginPasswordRequired => 'Le mot de passe est obligatoire';
 
   @override
-  String get loginSignIn => 'Sign in';
+  String get loginSignIn => 'Se connecter';
 
   @override
-  String get loginSignInWithGoogle => 'Sign in with Google';
+  String get loginSignInWithGoogle => 'Se connecter avec Google';
 
   @override
-  String get loginMfaLabel => 'Authentication Code';
+  String get loginMfaLabel => 'Code d’authentification';
 
   @override
-  String get loginApiKeyLabel => 'API Key';
+  String get loginApiKeyLabel => 'Clé API';
 
   @override
   String get navHome => 'Accueil';
@@ -112,13 +113,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get netContributions => 'Apports nets';
 
   @override
-  String get sortValue => 'Trier par valeur';
+  String get sortValue => 'Valeur';
 
   @override
-  String get sortReturn => 'Trier par rendement';
+  String get sortReturn => 'Rendement';
 
   @override
-  String get sortWeight => 'Trier par poids';
+  String get sortWeight => 'Poids';
 
   @override
   String get positionValue => 'Valeur des positions';
@@ -203,7 +204,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get investmentsTitle => 'Investissements';
 
   @override
-  String get investmentsMenuSubtitle => 'Positions, allocation and returns';
+  String get investmentsMenuSubtitle => 'Positions, répartition et rendement';
 
   @override
   String get investmentsPositions => 'Positions';
@@ -229,7 +230,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String investmentsSnapshot(String date) {
-    return 'Positions as of $date';
+    return 'Positions au $date';
   }
 
   @override
@@ -271,14 +272,14 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get investmentsThisMonth => 'This month';
+  String get investmentsThisMonth => 'Ce mois-ci';
 
   @override
   String get investmentsYearToDate => 'Depuis janvier';
 
   @override
   String get investmentsMarketChange =>
-      'Market change excluding deposits and withdrawals';
+      'Variation du marché hors versements et retraits';
 
   @override
   String get navTransactions => 'Transactions';
@@ -287,10 +288,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navSettings => 'Réglages';
 
   @override
-  String get navShowAmounts => 'Show amounts';
+  String get navShowAmounts => 'Afficher les montants';
 
   @override
-  String get navIntro => 'Intro';
+  String get navIntro => 'Présentation';
 
   @override
   String get navAssistant => 'Assistant';
@@ -299,1024 +300,1040 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navMore => 'Plus';
 
   @override
-  String get dashboardSyncError => 'Sync failed';
+  String get dashboardSyncError => 'Échec de la synchronisation';
 
   @override
-  String get dashboardSyncFailed => 'Sync failed. Please try again.';
+  String get dashboardSyncFailed => 'La synchronisation a échoué. Réessaie.';
 
   @override
-  String get dashboardRefreshing => 'Refreshing accounts…';
+  String get dashboardRefreshing => 'Actualisation des comptes…';
 
   @override
-  String get dashboardAccountsUpdated => 'Accounts updated';
+  String get dashboardAccountsUpdated => 'Comptes actualisés';
 
   @override
-  String get dashboardSyncing => 'Syncing data from server…';
+  String get dashboardSyncing => 'Synchronisation avec le serveur…';
 
   @override
-  String get dashboardSynced => 'Synced';
+  String get dashboardSynced => 'Synchronisé';
 
   @override
-  String get dashboardErrorLoadingAccounts => 'Failed to load accounts';
+  String get dashboardErrorLoadingAccounts =>
+      'Impossible de charger les comptes';
 
   @override
-  String get dashboardNoAccounts => 'No accounts yet';
+  String get dashboardNoAccounts => 'Aucun compte pour le moment';
 
   @override
   String get dashboardNoAccountsSubtitle =>
-      'Add accounts in the web app to see them here.';
+      'Ajoute tes comptes dans l’application web pour les retrouver ici.';
 
   @override
-  String get dashboardFilterEmpty => 'No accounts match the current filter';
+  String get dashboardFilterEmpty =>
+      'Aucun compte ne correspond au filtre sélectionné';
 
   @override
-  String get chatListTitle => 'Chats';
+  String get chatListTitle => 'Discussions';
 
   @override
-  String get chatListNewChat => 'New chat';
+  String get chatListNewChat => 'Nouvelle discussion';
 
   @override
-  String get chatListEmpty => 'No chats yet';
+  String get chatListEmpty => 'Aucune discussion';
 
   @override
   String get chatListEmptySubtitle =>
-      'Start a conversation with your AI assistant';
+      'Démarre une conversation avec ton assistant IA';
 
   @override
-  String get chatListDeleteTitle => 'Delete Chat';
+  String get chatListDeleteTitle => 'Supprimer la discussion';
 
   @override
-  String get chatConversationNewTitle => 'New Conversation';
+  String get chatConversationNewTitle => 'Nouvelle conversation';
 
   @override
-  String get chatConversationMessageHint => 'Ask anything about your finances…';
+  String get chatConversationMessageHint =>
+      'Pose une question sur tes finances…';
 
   @override
   String chatConversationGreetingWithName(String firstName) {
-    return 'Hi $firstName, how can I help?';
+    return 'Bonjour $firstName, comment puis-je t’aider ?';
   }
 
   @override
-  String get chatConversationGreetingNoName => 'Hi there, how can I help?';
+  String get chatConversationGreetingNoName =>
+      'Bonjour, comment puis-je t’aider ?';
 
   @override
-  String get transactionFormNewTitle => 'New Transaction';
+  String get transactionFormNewTitle => 'Nouvelle opération';
 
   @override
   String get transactionFormTypeLabel => 'Type';
 
   @override
-  String get transactionFormTypeExpense => 'Expense';
+  String get transactionFormTypeExpense => 'Dépense';
 
   @override
-  String get transactionFormTypeIncome => 'Income';
+  String get transactionFormTypeIncome => 'Revenu';
 
   @override
-  String get transactionFormAmountLabel => 'Amount';
+  String get transactionFormAmountLabel => 'Montant';
 
   @override
-  String get transactionFormAmountRequired => 'Amount is required';
+  String get transactionFormAmountRequired => 'Le montant est obligatoire';
 
   @override
-  String get transactionFormAmountInvalid => 'Please enter a valid amount';
+  String get transactionFormAmountInvalid => 'Saisis un montant valide';
 
   @override
   String get transactionFormDateLabel => 'Date';
 
   @override
-  String get transactionFormNameLabel => 'Name';
+  String get transactionFormNameLabel => 'Libellé';
 
   @override
-  String get transactionFormCategoryLabel => 'Category';
+  String get transactionFormCategoryLabel => 'Catégorie';
 
   @override
-  String get transactionEditTitle => 'Edit Transaction';
+  String get transactionEditTitle => 'Modifier l’opération';
 
   @override
-  String get transactionEditNameLabel => 'Name';
+  String get transactionEditNameLabel => 'Libellé';
 
   @override
-  String get transactionEditNameRequired => 'Name is required';
+  String get transactionEditNameRequired => 'Le libellé est obligatoire';
 
   @override
   String get transactionEditNotesLabel => 'Notes';
 
   @override
-  String get transactionEditCategoryLabel => 'Category';
+  String get transactionEditCategoryLabel => 'Catégorie';
 
   @override
-  String get transactionEditMerchantLabel => 'Merchant';
+  String get transactionEditMerchantLabel => 'Commerçant';
 
   @override
-  String get transactionEditTagsLabel => 'Tags';
+  String get transactionEditTagsLabel => 'Étiquettes';
 
   @override
-  String get transactionEditSaving => 'Saving…';
+  String get transactionEditSaving => 'Enregistrement…';
 
   @override
-  String get transactionsListDeleteTitle => 'Delete Transaction';
+  String get transactionsListDeleteTitle => 'Supprimer l’opération';
 
   @override
   String transactionsListDeleteSingleContent(String name) {
-    return 'Are you sure you want to delete \"$name\"?';
+    return 'Supprimer « $name » ?';
   }
 
   @override
-  String get transactionsListDeleteMultiTitle => 'Delete Transactions';
+  String get transactionsListDeleteMultiTitle => 'Supprimer les opérations';
 
   @override
   String get transactionsListDeleteMultiContent =>
-      'Are you sure you want to delete the selected transactions?';
+      'Supprimer les opérations sélectionnées ?';
 
   @override
-  String get transactionsListEmpty => 'No transactions';
+  String get transactionsListEmpty => 'Aucune opération';
 
   @override
   String get transactionsListAuthFailed =>
-      'Authentication failed: Please log in again';
+      'Authentification impossible. Reconnecte-toi.';
 
   @override
-  String get transactionsListNoTransactionsYet => 'No transactions yet';
+  String get transactionsListNoTransactionsYet =>
+      'Aucune opération pour le moment';
 
   @override
   String get transactionsListEmptyAddFirst =>
-      'Tap + to add your first transaction';
+      'Touche + pour ajouter ta première opération';
 
   @override
   String get transactionsListNoCategoryMatch =>
-      'No transactions match this category';
+      'Aucune opération dans cette catégorie';
 
   @override
-  String get transactionsListRetry => 'Retry';
+  String get transactionsListRetry => 'Réessayer';
 
   @override
-  String get transactionsListDeletedSuccess => 'Transaction deleted';
+  String get transactionsListDeletedSuccess => 'Opération supprimée';
 
   @override
   String get transactionsListSingleDeleteFailed =>
-      'Failed to delete transaction';
+      'Impossible de supprimer l’opération';
 
   @override
   String transactionsListDeletedMulti(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Deleted $count transactions',
-      one: 'Deleted $count transaction',
+      other: '$count opérations supprimées',
+      one: '$count opération supprimée',
     );
     return '$_temp0';
   }
 
   @override
-  String get transactionsListDeleteFailed => 'Failed to delete transactions';
+  String get transactionsListDeleteFailed =>
+      'Impossible de supprimer les opérations';
 
   @override
   String get transactionsListDeleteNoToken =>
-      'Failed to delete: No access token';
+      'Suppression impossible. Reconnecte-toi.';
 
   @override
-  String get transactionsListUndoTitle => 'Undo Transaction';
+  String get transactionsListUndoTitle => 'Annuler l’opération';
 
   @override
   String get transactionsListUndoRemovePending =>
-      'Remove this pending transaction?';
+      'Retirer cette opération en attente ?';
 
   @override
-  String get transactionsListUndoRestoreConfirm => 'Restore this transaction?';
+  String get transactionsListUndoRestoreConfirm => 'Rétablir cette opération ?';
 
   @override
   String get transactionsListUndoPendingRemoved =>
-      'Pending transaction removed';
+      'Opération en attente retirée';
 
   @override
-  String get transactionsListUndoRestored => 'Transaction restored';
+  String get transactionsListUndoRestored => 'Opération rétablie';
 
   @override
-  String get transactionsListUndoFailed => 'Failed to undo transaction';
+  String get transactionsListUndoFailed => 'Impossible d’annuler l’opération';
 
   @override
-  String get settingsSectionDisplay => 'Display';
+  String get settingsSectionDisplay => 'Affichage';
 
   @override
-  String get settingsSectionConnection => 'Connection';
+  String get settingsSectionConnection => 'Connexion';
 
   @override
-  String get settingsSectionDataManagement => 'Data Management';
+  String get settingsSectionDataManagement => 'Gestion des données';
 
   @override
-  String get settingsSectionSecurity => 'Security';
+  String get settingsSectionSecurity => 'Sécurité';
 
   @override
-  String get settingsSectionDangerZone => 'Danger Zone';
+  String get settingsSectionDangerZone => 'Actions irréversibles';
 
   @override
-  String get settingsThemeLabel => 'Theme';
+  String get settingsThemeLabel => 'Thème';
 
   @override
-  String get settingsThemeSystem => 'System';
+  String get settingsThemeSystem => 'Système';
 
   @override
-  String get settingsThemeLight => 'Light';
+  String get settingsThemeLight => 'Clair';
 
   @override
-  String get settingsThemeDark => 'Dark';
+  String get settingsThemeDark => 'Sombre';
 
   @override
-  String get settingsProxyHeadersLabel => 'Custom Proxy Headers';
+  String get settingsProxyHeadersLabel => 'En-têtes de proxy personnalisés';
 
   @override
-  String get settingsPrivacyHideAmountsLabel => 'Hide amounts';
+  String get settingsPrivacyHideAmountsLabel => 'Masquer les montants';
 
   @override
   String get settingsPrivacyHideAmountsContent =>
-      'Mask money values across the app';
+      'Masquer les montants dans toute l’application';
 
   @override
-  String get settingsBiometricLabel => 'Biometric Lock';
+  String get settingsBiometricLabel => 'Verrouillage biométrique';
 
   @override
-  String get settingsBiometricEnable => 'Enable biometric lock?';
+  String get settingsBiometricEnable => 'Activer le verrouillage biométrique ?';
 
   @override
   String get settingsBiometricEnableContent =>
-      'Require biometric authentication when resuming the app.';
+      'Demander une authentification biométrique à la réouverture de l’application.';
 
   @override
-  String get settingsCheckForUpdates => 'Check for Updates';
+  String get settingsCheckForUpdates => 'Rechercher des mises à jour';
 
   @override
-  String get settingsUpdateAvailableTitle => 'Update Available';
+  String get settingsUpdateAvailableTitle => 'Mise à jour disponible';
 
   @override
   String settingsUpdateAvailableContent(String version) {
-    return 'Version $version is available. Update now?';
+    return 'La version $version est disponible. Mettre à jour ?';
   }
 
   @override
-  String get settingsUpdateNewerVersionFallback => 'a newer version';
+  String get settingsUpdateNewerVersionFallback => 'une version plus récente';
 
   @override
-  String get settingsUpdateNow => 'Update Now';
+  String get settingsUpdateNow => 'Mettre à jour';
 
   @override
-  String get settingsNoUpdateAvailable => 'You\'re on the latest version.';
+  String get settingsNoUpdateAvailable => 'Tu utilises la dernière version.';
 
   @override
-  String get settingsUpdateError => 'Could not check for updates.';
+  String get settingsUpdateError => 'Impossible de vérifier les mises à jour.';
 
   @override
-  String get settingsClearDataTitle => 'Clear All Data';
+  String get settingsClearDataTitle => 'Effacer les données locales';
 
   @override
   String get settingsClearDataContent =>
-      'This will remove all locally cached data. Your data on the server will not be affected.';
+      'Les données en cache sur cet appareil seront effacées. Tes données sur le serveur seront conservées.';
 
   @override
-  String get settingsClearData => 'Clear Data';
+  String get settingsClearData => 'Effacer les données';
 
   @override
-  String get settingsClearDataSuccess => 'Local data cleared';
+  String get settingsClearDataSuccess => 'Données locales effacées';
 
   @override
-  String get settingsDeleteAccountTitle => 'Delete Account';
+  String get settingsDeleteAccountTitle => 'Supprimer le compte';
 
   @override
-  String get settingsDeleteAccount => 'Delete Account';
+  String get settingsDeleteAccount => 'Supprimer le compte';
 
   @override
-  String get settingsSignOutTitle => 'Sign Out';
+  String get settingsSignOutTitle => 'Se déconnecter';
 
   @override
-  String get settingsSignOutContent => 'Are you sure you want to sign out?';
+  String get settingsSignOutContent => 'Veux-tu te déconnecter ?';
 
   @override
-  String get settingsSignOut => 'Sign Out';
+  String get settingsSignOut => 'Se déconnecter';
 
   @override
-  String get settingsDebugLogs => 'Debug Logs';
+  String get settingsDebugLogs => 'Journal de diagnostic';
 
   @override
-  String get ssoOnboardingTitle => 'Link Your Account';
+  String get ssoOnboardingTitle => 'Associer ton compte';
 
   @override
-  String get ssoOnboardingTabLink => 'Link existing';
+  String get ssoOnboardingTabLink => 'Associer un compte existant';
 
   @override
-  String get ssoOnboardingTabCreate => 'Create new';
+  String get ssoOnboardingTabCreate => 'Créer un compte';
 
   @override
-  String get ssoOnboardingFirstNameLabel => 'First Name';
+  String get ssoOnboardingFirstNameLabel => 'Prénom';
 
   @override
-  String get ssoOnboardingLastNameLabel => 'Last Name';
+  String get ssoOnboardingLastNameLabel => 'Nom';
 
   @override
-  String get ssoOnboardingLinkButton => 'Link Account';
+  String get ssoOnboardingLinkButton => 'Associer le compte';
 
   @override
-  String get ssoOnboardingCreateButton => 'Create Account';
+  String get ssoOnboardingCreateButton => 'Créer un compte';
 
   @override
-  String get ssoOnboardingAcceptInvitation => 'Accept Invitation';
+  String get ssoOnboardingAcceptInvitation => 'Accepter l’invitation';
 
   @override
-  String get calendarTitle => 'Account Calendar';
+  String get calendarTitle => 'Calendrier des comptes';
 
   @override
-  String get calendarAccountTypeSection => 'Account Type';
+  String get calendarAccountTypeSection => 'Type de compte';
 
   @override
-  String get calendarSegmentAssets => 'Assets';
+  String get calendarSegmentAssets => 'Actifs';
 
   @override
-  String get calendarSegmentLiabilities => 'Liabilities';
+  String get calendarSegmentLiabilities => 'Dettes';
 
   @override
-  String get calendarSelectAccount => 'Select Account';
+  String get calendarSelectAccount => 'Sélectionner un compte';
 
   @override
-  String get calendarMonthlyChange => 'Monthly Change';
+  String get calendarMonthlyChange => 'Variation mensuelle';
 
   @override
-  String get calendarNoTransactions => 'No transactions on this day';
+  String get calendarNoTransactions => 'Aucune opération ce jour-là';
 
   @override
-  String get moreCalendar => 'Account Calendar';
+  String get moreCalendar => 'Calendrier des comptes';
 
   @override
-  String get moreCalendarSubtitle => 'View monthly balance changes by account';
+  String get moreCalendarSubtitle =>
+      'Consulter les variations mensuelles par compte';
 
   @override
-  String get moreRecentTransactions => 'Recent Transactions';
+  String get moreRecentTransactions => 'Opérations récentes';
 
   @override
   String get moreRecentTransactionsSubtitle =>
-      'View recent transactions across all accounts';
+      'Consulter les dernières opérations de tous les comptes';
 
   @override
-  String get biometricTitle => 'App Locked';
+  String get biometricTitle => 'Application verrouillée';
 
   @override
-  String get biometricSubtitle => 'Authenticate to continue';
+  String get biometricSubtitle => 'Authentifie-toi pour continuer';
 
   @override
-  String get biometricUnlock => 'Unlock';
+  String get biometricUnlock => 'Déverrouiller';
 
   @override
-  String get biometricAuthenticating => 'Authenticating…';
+  String get biometricAuthenticating => 'Authentification…';
 
   @override
-  String get biometricLogOut => 'Log out';
+  String get biometricLogOut => 'Se déconnecter';
 
   @override
   String get backendConfigTitle => 'Configuration';
 
   @override
-  String get backendConfigSubtitle => 'Update your Sure server URL';
+  String get backendConfigSubtitle => 'Modifier l’adresse de ton serveur Sure';
 
   @override
-  String get backendConfigExampleUrlsLabel => 'Example URLs';
+  String get backendConfigExampleUrlsLabel => 'Exemples d’adresses';
 
   @override
-  String get backendConfigUrlLabel => 'Sure server URL';
+  String get backendConfigUrlLabel => 'Adresse du serveur Sure';
 
   @override
   String get backendConfigUrlHint => 'https://app.sure.am';
 
   @override
-  String get backendConfigProxyHeadersLabel => 'Custom proxy headers';
+  String get backendConfigProxyHeadersLabel =>
+      'En-têtes de proxy personnalisés';
 
   @override
   String get backendConfigProxyHeadersSubtitle =>
-      'Optional headers for a reverse proxy or auth gateway';
+      'En-têtes facultatifs pour un proxy inverse ou une passerelle d’authentification';
 
   @override
   String backendConfigProxyHeadersCount(int count) {
-    return '$count configured';
+    return '$count en-tête(s) configuré(s)';
   }
 
   @override
-  String get backendConfigTesting => 'Testing…';
+  String get backendConfigTesting => 'Test en cours…';
 
   @override
-  String get backendConfigTestButton => 'Test Connection';
+  String get backendConfigTestButton => 'Tester la connexion';
 
   @override
-  String get backendConfigContinueButton => 'Continue';
+  String get backendConfigContinueButton => 'Continuer';
 
   @override
   String get backendConfigChangeHint =>
-      'You can change this later in the settings.';
+      'Tu pourras modifier ce réglage plus tard.';
 
   @override
-  String get recentTransactionsTitle => 'Recent Transactions';
+  String get recentTransactionsTitle => 'Opérations récentes';
 
   @override
-  String get recentTransactionsEmpty => 'No Transactions';
+  String get recentTransactionsEmpty => 'Aucune opération';
 
   @override
-  String get recentTransactionsDisplayLimit => 'Display Limit';
+  String get recentTransactionsDisplayLimit => 'Nombre de lignes';
 
   @override
   String recentTransactionsShowN(int count) {
-    return 'Show $count';
+    return 'Afficher $count lignes';
   }
 
   @override
-  String get recentTransactionsPullToRefresh => 'Pull to refresh';
+  String get recentTransactionsPullToRefresh => 'Tirer pour actualiser';
 
   @override
-  String get logViewerTitle => 'Debug Logs';
+  String get logViewerTitle => 'Journal de diagnostic';
 
   @override
-  String get logViewerFilterAll => 'All';
+  String get logViewerFilterAll => 'Tout';
 
   @override
-  String get logViewerFilterInfo => 'Info';
+  String get logViewerFilterInfo => 'Informations';
 
   @override
-  String get logViewerFilterWarning => 'Warning';
+  String get logViewerFilterWarning => 'Avertissement';
 
   @override
-  String get logViewerFilterError => 'Error';
+  String get logViewerFilterError => 'Erreur';
 
   @override
-  String get logViewerFilterDebug => 'Debug';
+  String get logViewerFilterDebug => 'Débogage';
 
   @override
-  String get logViewerAutoScrollEnable => 'Enable auto-scroll';
+  String get logViewerAutoScrollEnable => 'Activer le défilement automatique';
 
   @override
-  String get logViewerAutoScrollDisable => 'Disable auto-scroll';
+  String get logViewerAutoScrollDisable =>
+      'Désactiver le défilement automatique';
 
   @override
-  String get logViewerCopyLogs => 'Copy logs';
+  String get logViewerCopyLogs => 'Copier le journal';
 
   @override
-  String get logViewerClearLogs => 'Clear logs';
+  String get logViewerClearLogs => 'Effacer le journal';
 
   @override
-  String get logViewerLogsCopied => 'Logs copied to clipboard';
+  String get logViewerLogsCopied => 'Journal copié';
 
   @override
-  String get logViewerEmpty => 'No logs yet';
+  String get logViewerEmpty => 'Aucune entrée';
 
   @override
-  String get connectivityOffline => 'You are offline';
+  String get connectivityOffline => 'Tu es hors ligne';
 
   @override
   String connectivityPendingSync(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count transactions pending sync',
-      one: '$count transaction pending sync',
+      other: '$count opérations à synchroniser',
+      one: '$count opération à synchroniser',
     );
     return '$_temp0';
   }
 
   @override
-  String get connectivitySyncNow => 'Sync Now';
+  String get connectivitySyncNow => 'Synchroniser';
 
   @override
-  String get proxyHeadersAddHeader => 'Add header';
+  String get proxyHeadersAddHeader => 'Ajouter un en-tête';
 
   @override
-  String get proxyHeadersNameLabel => 'Header name';
+  String get proxyHeadersNameLabel => 'Nom de l’en-tête';
 
   @override
   String get proxyHeadersNameHint => 'X-Auth-Token';
 
   @override
-  String get proxyHeadersValueLabel => 'Header value';
+  String get proxyHeadersValueLabel => 'Valeur de l’en-tête';
 
   @override
-  String get proxyHeadersRemove => 'Remove header';
+  String get proxyHeadersRemove => 'Retirer l’en-tête';
 
   @override
-  String get accountDetailRefreshTooltip => 'Refresh account details';
+  String get accountDetailRefreshTooltip => 'Actualiser les détails du compte';
 
   @override
-  String get accountDetailRecentBalanceHistory => 'Recent balance history';
+  String get accountDetailRecentBalanceHistory => 'Historique récent du solde';
 
   @override
-  String get accountDetailTopHoldings => 'Top holdings';
+  String get accountDetailTopHoldings => 'Principales positions';
 
   @override
-  String get accountDetailHoldingFallback => 'Holding';
+  String get accountDetailHoldingFallback => 'Position';
 
   @override
   String accountDetailCashChip(String amount) {
-    return 'Cash $amount';
+    return 'Liquidités $amount';
   }
 
   @override
   String get biometricLockFailedRetry =>
-      'Authentication failed. Tap Unlock to try again.';
+      'Échec de l’authentification. Touche Déverrouiller pour réessayer.';
 
   @override
   String get settingsBiometricVerifyReason =>
-      'Verify biometric to enable app lock';
+      'Confirme ton identité pour activer le verrouillage';
 
   @override
-  String get settingsBiometricFailed => 'Biometric authentication failed.';
+  String get settingsBiometricFailed =>
+      'Échec de l’authentification biométrique.';
 
   @override
-  String get settingsUpdateOpenStoreError => 'Unable to open store link';
+  String get settingsUpdateOpenStoreError =>
+      'Impossible d’ouvrir le lien vers la boutique';
 
   @override
-  String get settingsClearDataFailed => 'Failed to clear local data.';
+  String get settingsClearDataFailed =>
+      'Impossible d’effacer les données locales.';
 
   @override
   String get settingsClearDataSuccessDetailed =>
-      'Local data cleared successfully. Pull to refresh to sync from server.';
+      'Données locales effacées. Tire pour synchroniser avec le serveur.';
 
   @override
-  String get settingsContactOpenLinkError => 'Unable to open link';
+  String get settingsContactOpenLinkError => 'Impossible d’ouvrir le lien';
 
   @override
   String get settingsResetAccountContent =>
-      'Resetting your account will delete all your accounts, categories, merchants, tags, and other data, but keep your user account intact.\n\nThis action cannot be undone. Are you sure?';
+      'La réinitialisation supprimera tes comptes financiers, catégories, commerçants, étiquettes et autres données. Ton compte utilisateur sera conservé. Cette action est irréversible. Continuer ?';
 
   @override
-  String get settingsResetAccount => 'Reset Account';
+  String get settingsResetAccount => 'Réinitialiser le compte';
 
   @override
   String get settingsResetAccountInitiated =>
-      'Account reset has been initiated. This may take a moment.';
+      'Réinitialisation en cours. Cela peut prendre un moment.';
 
   @override
-  String get settingsResetAccountFailed => 'Failed to reset account';
+  String get settingsResetAccountFailed =>
+      'Impossible de réinitialiser le compte';
 
   @override
   String get settingsDeleteAccountConfirmContent =>
-      'Deleting your account will permanently remove all your data and cannot be undone.\n\nAre you sure you want to delete your account?';
+      'La suppression de ton compte effacera définitivement toutes tes données. Veux-tu supprimer ton compte ?';
 
   @override
-  String get settingsDeleteAccountFailed => 'Failed to delete account';
+  String get settingsDeleteAccountFailed => 'Impossible de supprimer le compte';
 
   @override
   String get settingsProxyHeadersNote =>
-      'Headers are sent by the app with API requests. External browser SSO pages may not receive them.';
+      'L’application envoie ces en-têtes avec ses requêtes API. Les pages de connexion unique ouvertes dans un navigateur externe peuvent ne pas les recevoir.';
 
   @override
-  String get settingsProxyHeadersSaved => 'Custom proxy headers saved';
+  String get settingsProxyHeadersSaved => 'En-têtes de proxy enregistrés';
 
   @override
   String get settingsProxyHeadersSaveFailed =>
-      'Failed to save custom proxy headers.';
+      'Impossible d’enregistrer les en-têtes de proxy.';
 
   @override
   String settingsAppVersion(String version) {
-    return 'App Version: $version';
+    return 'Version de l’application · $version';
   }
 
   @override
   String get settingsCheckForUpdatesSubtitle =>
-      'See if a newer version is available';
+      'Vérifier si une nouvelle version est disponible';
 
   @override
-  String get settingsContactUs => 'Contact us';
+  String get settingsContactUs => 'Nous contacter';
 
   @override
-  String get settingsDebugLogsSemantics => 'Open debug logs';
+  String get settingsDebugLogsSemantics => 'Ouvrir le journal de diagnostic';
 
   @override
-  String get settingsDebugLogsSubtitle => 'View app diagnostic logs';
+  String get settingsDebugLogsSubtitle =>
+      'Consulter le journal de l’application';
 
   @override
-  String get settingsGroupByAccountType => 'Group by Account Type';
+  String get settingsGroupByAccountType => 'Regrouper par type de compte';
 
   @override
   String get settingsGroupByAccountTypeSubtitle =>
-      'Group accounts by type (Crypto, Bank, etc.)';
+      'Regrouper les comptes par type (banque, crypto…)';
 
   @override
-  String get settingsProxyHeadersTileTitle => 'Custom proxy headers';
+  String get settingsProxyHeadersTileTitle => 'En-têtes de proxy personnalisés';
 
   @override
   String get settingsProxyHeadersTileSubtitleEmpty =>
-      'Optional headers for a reverse proxy or auth gateway';
+      'En-têtes facultatifs pour un proxy inverse ou une passerelle d’authentification';
 
   @override
   String settingsProxyHeadersTileSubtitleCount(int count) {
-    return '$count configured';
+    return '$count en-tête(s) configuré(s)';
   }
 
   @override
   String get settingsClearDataTileSubtitle =>
-      'Remove all cached transactions and accounts';
+      'Effacer les opérations et les comptes en cache';
 
   @override
   String get settingsResetAccountTileSubtitle =>
-      'Delete all accounts, categories, merchants, and tags but keep your user account';
+      'Supprimer les comptes financiers, catégories, commerçants et étiquettes en conservant le compte utilisateur';
 
   @override
   String get settingsDeleteAccountTileSubtitle =>
-      'Permanently remove all your data. This cannot be undone.';
+      'Supprimer définitivement toutes les données. Cette action est irréversible.';
 
   @override
-  String get settingsUserFallback => 'User';
+  String get settingsUserFallback => 'Utilisateur';
 
   @override
   String chatListDeleteMultiContent(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count chats? This cannot be undone.',
-      one: 'Delete $count chat? This cannot be undone.',
+      other: 'Supprimer $count discussions ? Cette action est irréversible.',
+      one: 'Supprimer $count discussion ? Cette action est irréversible.',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatListDeletedSuccess => 'Chats deleted';
+  String get chatListDeletedSuccess => 'Discussions supprimées';
 
   @override
-  String get chatListDeleteFailed => 'Failed to delete chats';
+  String get chatListDeleteFailed => 'Impossible de supprimer les discussions';
 
   @override
   String get chatListIncomplete =>
-      'Some chats may be missing. The list didn\'t finish loading.';
+      'Le chargement est incomplet. Certaines discussions peuvent manquer.';
 
   @override
-  String get chatListError => 'Failed to load chats';
+  String get chatListError => 'Impossible de charger les discussions';
 
   @override
-  String get chatListJustNow => 'Just now';
+  String get chatListJustNow => 'À l’instant';
 
   @override
   String chatListDeleteSingleContent(String title) {
-    return 'Are you sure you want to delete \"$title\"?';
+    return 'Supprimer « $title » ?';
   }
 
   @override
-  String get loginSignUpOpenError => 'Unable to open sign up page';
+  String get loginSignUpOpenError =>
+      'Impossible d’ouvrir la page d’inscription';
 
   @override
-  String get loginApiKeyDialogTitle => 'API Key Login';
+  String get loginApiKeyDialogTitle => 'Connexion par clé API';
 
   @override
-  String get loginApiKeyDialogBody => 'Enter your API key to sign in.';
+  String get loginApiKeyDialogBody => 'Saisis ta clé API pour te connecter.';
 
   @override
-  String get loginApiKeyInvalid => 'Invalid API key';
+  String get loginApiKeyInvalid => 'Clé API invalide';
 
   @override
-  String get loginApiKeySignIn => 'Sign In';
+  String get loginApiKeySignIn => 'Se connecter';
 
   @override
-  String get loginDemoOrSignUpPrefix => 'Demo account or ';
+  String get loginDemoOrSignUpPrefix => 'Compte de démonstration ou ';
 
   @override
-  String get loginSignUpLink => 'Sign Up';
+  String get loginSignUpLink => 'S’inscrire';
 
   @override
-  String get loginSignUpSuffix => '!';
+  String get loginSignUpSuffix => ' !';
 
   @override
   String get loginMfaInfo =>
-      'Two-factor authentication is enabled. Enter your code.';
+      'L’authentification à deux facteurs est activée. Saisis ton code.';
 
   @override
-  String get loginMfaCodeRequired => 'Please enter your authentication code';
+  String get loginMfaCodeRequired => 'Saisis ton code d’authentification';
 
   @override
-  String get loginOrDivider => 'or';
+  String get loginOrDivider => 'ou';
 
   @override
-  String get loginServerUrlHeading => 'Sure server URL:';
+  String get loginServerUrlHeading => 'Adresse du serveur Sure';
 
   @override
-  String get loginApiKeyLoginButton => 'API-Key Login';
+  String get loginApiKeyLoginButton => 'Connexion par clé API';
 
   @override
-  String get loginBackendSettingsTooltip => 'Backend Settings';
+  String get loginBackendSettingsTooltip => 'Réglages du serveur';
 
   @override
   String get transactionEditSessionExpired =>
-      'Session expired. Please login again.';
+      'Session expirée. Reconnecte-toi.';
 
   @override
-  String get transactionEditUpdated => 'Transaction updated';
+  String get transactionEditUpdated => 'Opération modifiée';
 
   @override
-  String get transactionEditUpdateFailed => 'Failed to update transaction';
+  String get transactionEditUpdateFailed =>
+      'Impossible de modifier l’opération';
 
   @override
   String transactionEditNameMaxLength(int max) {
-    return 'Name must be $max characters or fewer';
+    return 'Le libellé est limité à $max caractères';
   }
 
   @override
   String get transactionEditNameInvalidChars =>
-      'Name contains unsupported characters';
+      'Le libellé contient des caractères non pris en charge';
 
   @override
   String transactionEditNotesMaxLength(int max) {
-    return 'Notes must be $max characters or fewer';
+    return 'Les notes sont limitées à $max caractères';
   }
 
   @override
   String get transactionEditNotesInvalidChars =>
-      'Notes contain unsupported characters';
+      'Les notes contiennent des caractères non pris en charge';
 
   @override
-  String get transactionEditNoCategory => 'No category';
+  String get transactionEditNoCategory => 'Sans catégorie';
 
   @override
-  String get transactionEditCurrentCategory => 'Current category';
+  String get transactionEditCurrentCategory => 'Catégorie actuelle';
 
   @override
-  String get transactionEditNoMerchant => 'No merchant';
+  String get transactionEditNoMerchant => 'Sans commerçant';
 
   @override
-  String get transactionEditCurrentMerchant => 'Current merchant';
+  String get transactionEditCurrentMerchant => 'Commerçant actuel';
 
   @override
-  String get transactionEditNoTags => 'No tags available';
+  String get transactionEditNoTags => 'Aucune étiquette disponible';
 
   @override
-  String get transactionEditUnknownTag => 'Unknown tag';
+  String get transactionEditUnknownTag => 'Étiquette inconnue';
 
   @override
   String get transactionEditSyncedOnly =>
-      'Only synced transactions can be edited from mobile.';
+      'Seules les opérations synchronisées sont modifiables sur mobile.';
 
   @override
-  String get transactionEditCategoryHelper => 'Choose a replacement category';
+  String get transactionEditCategoryHelper => 'Choisir une autre catégorie';
 
   @override
-  String get transactionEditMerchantHelper => 'Choose a replacement merchant';
+  String get transactionEditMerchantHelper => 'Choisir un autre commerçant';
 
   @override
   String get transactionFormSessionExpired =>
-      'Session expired. Please login again.';
+      'Session expirée. Reconnecte-toi.';
 
   @override
-  String get transactionFormAmountRequiredPrompt => 'Please enter an amount';
+  String get transactionFormAmountRequiredPrompt => 'Saisis un montant';
 
   @override
-  String get transactionFormAmountInvalidNumber =>
-      'Please enter a valid number';
+  String get transactionFormAmountInvalidNumber => 'Saisis un nombre valide';
 
   @override
-  String get transactionFormAmountTooSmall => 'Amount must be greater than 0';
+  String get transactionFormAmountTooSmall =>
+      'Le montant doit être supérieur à zéro';
 
   @override
-  String get transactionFormCreateSuccessOnline =>
-      'Transaction created successfully';
+  String get transactionFormCreateSuccessOnline => 'Opération créée';
 
   @override
   String get transactionFormCreateSuccessOffline =>
-      'Transaction saved (will sync when online)';
+      'Opération enregistrée. Elle sera synchronisée à la reconnexion.';
 
   @override
-  String get transactionFormCreateFailed => 'Failed to create transaction';
+  String get transactionFormCreateFailed => 'Impossible de créer l’opération';
 
   @override
   String transactionFormGenericError(String error) {
-    return 'Error: $error';
+    return 'Erreur · $error';
   }
 
   @override
-  String get transactionFormLess => 'Less';
+  String get transactionFormLess => 'Moins';
 
   @override
-  String get transactionFormMore => 'More';
+  String get transactionFormMore => 'Plus';
 
   @override
-  String get transactionFormDateHelper => 'Optional (default: today)';
+  String get transactionFormDateHelper => 'Facultatif (aujourd’hui par défaut)';
 
   @override
-  String get transactionFormNameHelper => 'Optional (default: SureApp)';
+  String get transactionFormNameHelper => 'Facultatif (SureApp par défaut)';
 
   @override
-  String get transactionFormCategoryLoading => 'Loading categories…';
+  String get transactionFormCategoryLoading => 'Chargement des catégories…';
 
   @override
-  String get transactionFormCategoryHelper => 'Optional';
+  String get transactionFormCategoryHelper => 'Facultatif';
 
   @override
-  String get transactionFormNoCategory => 'No category';
+  String get transactionFormNoCategory => 'Sans catégorie';
 
   @override
-  String get transactionFormCreateButton => 'Create Transaction';
+  String get transactionFormCreateButton => 'Créer l’opération';
 
   @override
-  String get transactionFormAmountHelper => 'Required';
+  String get transactionFormAmountHelper => 'Obligatoire';
 
   @override
-  String get logViewerClearConfirm =>
-      'Are you sure you want to clear all logs?';
+  String get logViewerClearConfirm => 'Effacer tout le journal ?';
 
   @override
-  String get logViewerClear => 'Clear';
+  String get logViewerClear => 'Effacer';
 
   @override
-  String get chatConversationEditTitle => 'Edit Title';
+  String get chatConversationEditTitle => 'Modifier le titre';
 
   @override
-  String get chatConversationTitleLabel => 'Chat Title';
+  String get chatConversationTitleLabel => 'Titre de la discussion';
 
   @override
-  String get chatConversationRefreshTooltip => 'Refresh';
+  String get chatConversationRefreshTooltip => 'Actualiser';
 
   @override
-  String get chatConversationLoadError => 'Failed to load chat';
+  String get chatConversationLoadError => 'Impossible de charger la discussion';
 
   @override
-  String get navEnableAiChatTitle => 'Turn on AI Chat?';
+  String get navEnableAiChatTitle => 'Activer l’assistant IA ?';
 
   @override
   String get navEnableAiChatContent =>
-      'AI Chat is currently disabled in your account settings. Would you like to turn it on now?';
+      'L’assistant IA est désactivé dans les réglages du compte. Veux-tu l’activer ?';
 
   @override
-  String get navEnableAiChatNotNow => 'Not now';
+  String get navEnableAiChatNotNow => 'Plus tard';
 
   @override
-  String get navEnableAiChatConfirm => 'Turn on AI';
+  String get navEnableAiChatConfirm => 'Activer l’IA';
 
   @override
-  String get navEnableAiChatFailed => 'Unable to enable AI right now.';
+  String get navEnableAiChatFailed =>
+      'Impossible d’activer l’IA pour le moment.';
 
   @override
-  String get transactionsListEditTooltip => 'Edit transaction';
+  String get transactionsListEditTooltip => 'Modifier l’opération';
 
   @override
-  String get connectivitySignInToSync => 'Please sign in to sync transactions';
+  String get connectivitySignInToSync =>
+      'Connecte-toi pour synchroniser les opérations';
 
   @override
-  String get connectivitySyncSuccess => 'Transactions synced successfully';
+  String get connectivitySyncSuccess => 'Opérations synchronisées';
 
   @override
   String get connectivitySyncFailed =>
-      'Failed to sync transactions. Please try again.';
+      'Échec de la synchronisation des opérations. Réessaie.';
 
   @override
-  String get connectivityAuthFailed =>
-      'Unable to authenticate. Please try again.';
+  String get connectivityAuthFailed => 'Authentification impossible. Réessaie.';
 
   @override
   String ssoOnboardingSignedInAs(String email) {
-    return 'Signed in as $email';
+    return 'Connexion avec $email';
   }
 
   @override
-  String get ssoOnboardingGoogleVerified => 'Google account verified';
+  String get ssoOnboardingGoogleVerified => 'Compte Google vérifié';
 
   @override
   String get ssoOnboardingLinkCredentialsNote =>
-      'Enter your existing account credentials to link with Google Sign-In.';
+      'Saisis tes identifiants pour associer ton compte à Google.';
 
   @override
   String get ssoOnboardingPendingInvitationNote =>
-      'You have a pending invitation. Accept it to join an existing household.';
+      'Une invitation t’attend. Accepte-la pour rejoindre un foyer existant.';
 
   @override
   String get ssoOnboardingCreateIdentityNote =>
-      'Create a new account using your Google identity.';
+      'Créer un compte avec ton identité Google.';
 
   @override
-  String get ssoOnboardingFirstNameRequired => 'First name is required';
+  String get ssoOnboardingFirstNameRequired => 'Le prénom est obligatoire';
 
   @override
-  String get ssoOnboardingLastNameRequired => 'Last name is required';
+  String get ssoOnboardingLastNameRequired => 'Le nom est obligatoire';
 
   @override
   String get backendConfigTimeout =>
-      'Connection timeout. Please check the URL and try again.';
+      'Délai de connexion dépassé. Vérifie l’adresse et réessaie.';
 
   @override
-  String get backendConfigSuccess => 'Connection successful!';
+  String get backendConfigSuccess => 'Connexion établie';
 
   @override
   String backendConfigServerError(int code) {
-    return 'Server responded with status $code. Please check if this is a Sure backend server.';
+    return 'Le serveur a répondu avec le code $code. Vérifie que cette adresse correspond à un serveur Sure.';
   }
 
   @override
   String backendConfigConnectionFailed(String error) {
-    return 'Connection failed: $error';
+    return 'Échec de la connexion · $error';
   }
 
   @override
   String backendConfigSaveFailed(String error) {
-    return 'Failed to save URL: $error';
+    return 'Impossible d’enregistrer l’adresse · $error';
   }
 
   @override
-  String get backendConfigUrlRequired => 'Please enter a backend URL';
+  String get backendConfigUrlRequired => 'Saisis l’adresse du serveur';
 
   @override
   String get backendConfigUrlScheme =>
-      'URL must start with http:// or https://';
+      'L’adresse doit commencer par http:// ou https://';
 
   @override
-  String get backendConfigUrlInvalid => 'Please enter a valid URL';
+  String get backendConfigUrlInvalid => 'Saisis une adresse valide';
 
   @override
   String get backendConfigHeadersHelp =>
-      'Headers are sent by the app with API requests. External browser SSO pages may not receive them.';
+      'L’application envoie ces en-têtes avec ses requêtes API. Les pages de connexion unique ouvertes dans un navigateur externe peuvent ne pas les recevoir.';
 
   @override
-  String get recentTransactionsUnknownAccount => 'Unknown Account';
+  String get recentTransactionsUnknownAccount => 'Compte inconnu';
 
   @override
   String get accountDetailUnavailable =>
-      'Account details are temporarily unavailable';
+      'Détails du compte temporairement indisponibles';
 
   @override
   String chatListMinutesAgo(int minutes) {
-    return '${minutes}m ago';
+    return 'Il y a $minutes min';
   }
 
   @override
   String chatListHoursAgo(int hours) {
-    return '${hours}h ago';
+    return 'Il y a $hours h';
   }
 
   @override
   String chatListDaysAgo(int days) {
-    return '${days}d ago';
+    return 'Il y a $days j';
   }
 
   @override
   String get chatConversationStartFailed =>
-      'Failed to start conversation. Please try again.';
+      'Impossible de démarrer la conversation. Réessaie.';
 
   @override
   String get moreBudgets => 'Budgets';
 
   @override
-  String get moreBudgetsSubtitle => 'Budgeted vs. actual spending by category';
+  String get moreBudgetsSubtitle =>
+      'Prévisions et dépenses réelles par catégorie';
 
   @override
   String get budgetsTitle => 'Budget';
 
   @override
-  String get budgetsPreviousMonth => 'Previous month';
+  String get budgetsPreviousMonth => 'Mois précédent';
 
   @override
-  String get budgetsNextMonth => 'Next month';
+  String get budgetsNextMonth => 'Mois suivant';
 
   @override
-  String get budgetsBudgeted => 'Budgeted';
+  String get budgetsBudgeted => 'Prévu';
 
   @override
-  String get budgetsActual => 'Actual';
+  String get budgetsActual => 'Réel';
 
   @override
-  String get budgetsRemaining => 'Remaining';
+  String get budgetsRemaining => 'Disponible';
 
   @override
-  String get budgetsIncome => 'Income';
+  String get budgetsIncome => 'Revenus';
 
   @override
   String budgetsExpectedIncome(String amount) {
-    return 'Expected $amount';
+    return 'Prévision de $amount';
   }
 
   @override
   String budgetsOfAmount(String amount) {
-    return 'of $amount';
+    return 'sur $amount';
   }
 
   @override
   String budgetsAmountLeft(String amount) {
-    return '$amount left';
+    return '$amount disponibles';
   }
 
   @override
   String budgetsOverBy(String amount) {
-    return '$amount over';
+    return 'Dépassement de $amount';
   }
 
   @override
   String budgetsRolledOver(String amount) {
-    return '+$amount rolled over';
+    return 'Report de +$amount';
   }
 
   @override
-  String get budgetsSharedBudget => 'Shared budget';
+  String get budgetsSharedBudget => 'Budget partagé';
 
   @override
-  String get budgetsNoLimit => 'No budget';
+  String get budgetsNoLimit => 'Aucun budget';
 
   @override
-  String get budgetsCategoriesTitle => 'Categories';
+  String get budgetsCategoriesTitle => 'Catégories';
 
   @override
   String budgetsFilterOverBudget(int count) {
-    return 'Over budget ($count)';
+    return 'Dépassements ($count)';
   }
 
   @override
-  String get budgetsOverBudget => 'Over budget';
+  String get budgetsOverBudget => 'Budget dépassé';
 
   @override
-  String get budgetsNearLimit => 'Near limit';
+  String get budgetsNearLimit => 'Limite proche';
 
   @override
   String budgetsBudgetNumber(int number) {
@@ -1325,285 +1342,355 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String budgetsNoBudgetTitle(String month) {
-    return 'No budget for $month';
+    return 'Aucun budget pour $month';
   }
 
   @override
   String get budgetsNoBudgetMessage =>
-      'Budgets are created in Sure on the web. Open Budgets there to set one up for this month.';
+      'Les budgets se créent dans la version web de Sure. Ouvre la rubrique Budgets pour préparer ce mois.';
 
   @override
   String get budgetsNotSetUpMessage =>
-      'No spending limits are set for this month yet. Set them up in Sure on the web.';
+      'Aucun plafond de dépenses pour ce mois. Tu peux en définir dans la version web de Sure.';
 
   @override
   String get budgetsNoCategories =>
-      'No budgeted categories or spending this month.';
+      'Aucune catégorie budgétée ni dépense ce mois-ci.';
 
   @override
-  String get budgetsOfflineTitle => 'You\'re offline';
+  String get budgetsOfflineTitle => 'Tu es hors ligne';
 
   @override
   String get budgetsOfflineMessage =>
-      'Connect to the internet to load this month\'s budget.';
+      'Connecte-toi pour charger le budget du mois.';
 
   @override
   String get budgetsOfflineCached =>
-      'Offline. Showing the figures loaded earlier.';
+      'Hors ligne. Les derniers chiffres chargés sont affichés.';
 
   @override
   String get budgetsRefreshFailed =>
-      'Couldn\'t refresh. Showing the figures loaded earlier.';
+      'Actualisation impossible. Les derniers chiffres chargés sont affichés.';
 
   @override
-  String get budgetsLoadFailed => 'Couldn\'t load budgets';
+  String get budgetsLoadFailed => 'Impossible de charger les budgets';
 
   @override
-  String get budgetsSessionExpired =>
-      'Your session has expired. Please sign in again.';
+  String get budgetsSessionExpired => 'Ta session a expiré. Reconnecte-toi.';
 
   @override
   String budgetCategoryTransactionsEmpty(String month) {
-    return 'No transactions in this category for $month.';
+    return 'Aucune opération dans cette catégorie pour $month.';
   }
 
   @override
-  String get budgetCategoryTransactionsLoadMore => 'Load more';
+  String get budgetCategoryTransactionsLoadMore => 'Charger la suite';
 
   @override
   String get budgetCategoryTransactionsLoadFailed =>
-      'Couldn\'t load transactions';
+      'Impossible de charger les opérations';
 
   @override
-  String get moreCashFlow => 'Cash Flow';
+  String get moreCashFlow => 'Flux de trésorerie';
 
   @override
-  String get moreCashFlowSubtitle => 'Income, spending and savings by category';
+  String get moreCashFlowSubtitle =>
+      'Revenus, dépenses et épargne par catégorie';
 
   @override
-  String get cashFlowTitle => 'Cash Flow';
+  String get cashFlowTitle => 'Flux de trésorerie';
 
   @override
-  String get cashFlowPeriodCurrentMonth => 'This month';
+  String get cashFlowPeriodCurrentMonth => 'Ce mois-ci';
 
   @override
-  String get cashFlowPeriodLastMonth => 'Last month';
+  String get cashFlowPeriodLastMonth => 'Mois dernier';
 
   @override
-  String get cashFlowPeriodLast30Days => 'Last 30 days';
+  String get cashFlowPeriodLast30Days => '30 derniers jours';
 
   @override
-  String get cashFlowPeriodLast90Days => 'Last 90 days';
+  String get cashFlowPeriodLast90Days => '90 derniers jours';
 
   @override
-  String get cashFlowPeriodCurrentYear => 'Year to date';
+  String get cashFlowPeriodCurrentYear => 'Depuis janvier';
 
   @override
-  String get cashFlowPeriodLast365Days => 'Last 365 days';
+  String get cashFlowPeriodLast365Days => '365 derniers jours';
 
   @override
-  String get cashFlowIncome => 'Income';
+  String get cashFlowIncome => 'Revenus';
 
   @override
-  String get cashFlowExpenses => 'Expenses';
+  String get cashFlowExpenses => 'Dépenses';
 
   @override
-  String get cashFlowNetSavings => 'Net savings';
+  String get cashFlowNetSavings => 'Épargne nette';
 
   @override
   String cashFlowSavingsRate(String rate) {
-    return '$rate savings rate';
+    return 'Taux d’épargne de $rate';
   }
 
   @override
-  String get cashFlowExpensesByCategory => 'Expenses by category';
+  String get cashFlowExpensesByCategory => 'Dépenses par catégorie';
 
   @override
-  String get cashFlowIncomeByCategory => 'Income by category';
+  String get cashFlowIncomeByCategory => 'Revenus par catégorie';
 
   @override
   String cashFlowShareOfExpenses(String percent) {
-    return '$percent of expenses';
+    return '$percent des dépenses';
   }
 
   @override
   String cashFlowShareOfIncome(String percent) {
-    return '$percent of income';
+    return '$percent des revenus';
   }
 
   @override
-  String get cashFlowEmpty => 'No income or expenses in this period';
+  String get cashFlowEmpty => 'Aucun revenu ni dépense sur la période';
 
   @override
-  String get cashFlowEmptySubtitle => 'Try another period or pull to refresh.';
+  String get cashFlowEmptySubtitle =>
+      'Choisis une autre période ou tire pour actualiser.';
 
   @override
-  String get cashFlowNoExpenses => 'No expenses in this period';
+  String get cashFlowNoExpenses => 'Aucune dépense sur la période';
 
   @override
-  String get cashFlowNoIncome => 'No income in this period';
+  String get cashFlowNoIncome => 'Aucun revenu sur la période';
 
   @override
-  String get cashFlowLoadFailed => 'Couldn\'t load cash flow';
+  String get cashFlowLoadFailed =>
+      'Impossible de charger les flux de trésorerie';
 
   @override
   String get cashFlowOffline =>
-      'You\'re offline. Cash flow is calculated by your Sure server, so it needs a connection.';
+      'Tu es hors ligne. Une connexion au serveur Sure est nécessaire pour calculer les flux.';
 
   @override
-  String get cashFlowOutdated => 'Outdated';
+  String get cashFlowOutdated => 'Données anciennes';
 
   @override
-  String get cashFlowTransactionsEmpty => 'No transactions in this period';
+  String get cashFlowTransactionsEmpty => 'Aucune opération sur la période';
 
   @override
-  String get cashFlowTransactionsLoadFailed => 'Couldn\'t load transactions';
+  String get cashFlowTransactionsLoadFailed =>
+      'Impossible de charger les opérations';
 
   @override
-  String get splitBadge => 'Split';
+  String get splitBadge => 'Ventiler';
 
   @override
-  String get splitSectionTitle => 'Split entries';
+  String get splitSectionTitle => 'Ventilation';
 
   @override
   String get splitSectionDescription =>
-      'This transaction has been split into the following entries.';
+      'Cette opération est répartie entre les lignes suivantes.';
 
   @override
-  String get splitChildTitle => 'Part of split';
+  String get splitChildTitle => 'Ligne de ventilation';
 
   @override
   String get splitChildDescription =>
-      'This entry is part of a split transaction. Edit the split to change it.';
+      'Cette ligne appartient à une opération ventilée. Modifie la ventilation pour la changer.';
 
   @override
   String get splitChildEditLocked =>
-      'Split entries can\'t be edited directly. Use Edit split below.';
+      'Utilise « Modifier la ventilation » pour modifier ces lignes.';
 
   @override
   String get splitStatusUnknownLocked =>
-      'Checking whether this transaction is split. The fields stay locked until that finishes.';
+      'Vérification de la ventilation en cours. Les champs seront disponibles après vérification.';
 
   @override
-  String get splitUncategorized => '(uncategorized)';
+  String get splitUncategorized => '(sans catégorie)';
 
   @override
-  String get splitTransactionButton => 'Split transaction';
+  String get splitTransactionButton => 'Ventiler l’opération';
 
   @override
   String get splitTransactionDescription =>
-      'Split this transaction into multiple entries with different categories and amounts.';
+      'Répartir cette opération entre plusieurs catégories et montants.';
 
   @override
-  String get splitEditButton => 'Edit split';
+  String get splitEditButton => 'Modifier la ventilation';
 
   @override
-  String get splitUnsplitButton => 'Unsplit';
+  String get splitUnsplitButton => 'Annuler la ventilation';
 
   @override
-  String get splitUnsplitTitle => 'Unsplit transaction';
+  String get splitUnsplitTitle => 'Annuler la ventilation de l’opération';
 
   @override
   String get splitUnsplitConfirm =>
-      'This will remove all split entries and restore the original transaction.';
+      'Toutes les lignes seront retirées et l’opération d’origine sera rétablie.';
 
   @override
-  String get splitUnsplitSuccess => 'Transaction unsplit successfully';
+  String get splitUnsplitSuccess => 'Ventilation annulée';
 
   @override
-  String get splitUnsplitFailed => 'Failed to unsplit transaction';
+  String get splitUnsplitFailed => 'Impossible d’annuler la ventilation';
 
   @override
   String get splitOfflineNotice =>
-      'Connect to the internet to load or edit split details.';
+      'Connecte-toi pour charger ou modifier la ventilation.';
 
   @override
-  String get splitLoadFailed => 'Couldn\'t load split details.';
+  String get splitLoadFailed => 'Impossible de charger la ventilation.';
 
   @override
-  String get splitEditorNewTitle => 'Split transaction';
+  String get splitEditorNewTitle => 'Ventiler l’opération';
 
   @override
-  String get splitEditorEditTitle => 'Edit split';
+  String get splitEditorEditTitle => 'Modifier la ventilation';
 
   @override
-  String get splitEditorOriginalAmount => 'Original amount';
+  String get splitEditorOriginalAmount => 'Montant initial';
 
   @override
   String splitEditorRowLabel(int number) {
-    return 'Split #$number';
+    return 'Ligne $number';
   }
 
   @override
-  String get splitEditorNameLabel => 'Name';
+  String get splitEditorNameLabel => 'Libellé';
 
   @override
-  String get splitEditorNamePlaceholder => 'Split name';
+  String get splitEditorNamePlaceholder => 'Libellé de la ligne';
 
   @override
-  String get splitEditorNameRequired => 'Name is required';
+  String get splitEditorNameRequired => 'Le libellé est obligatoire';
 
   @override
-  String get splitEditorAmountLabel => 'Amount';
+  String get splitEditorAmountLabel => 'Montant';
 
   @override
   String get splitEditorAmountHelper =>
-      'Enter amounts in the same direction as the original transaction. Use a minus sign for a part that goes the other way.';
+      'Utilise le même signe que le montant initial. Un signe moins indique un mouvement de sens inverse.';
 
   @override
-  String get splitEditorAmountRequired => 'Amount is required';
+  String get splitEditorAmountRequired => 'Le montant est obligatoire';
 
   @override
-  String get splitEditorAmountInvalid => 'Enter a valid amount';
+  String get splitEditorAmountInvalid => 'Saisis un montant valide';
 
   @override
-  String get splitEditorAmountZero => 'Amount can\'t be zero';
+  String get splitEditorAmountZero => 'Le montant doit être différent de zéro';
 
   @override
   String splitEditorAmountTooPrecise(int decimals) {
-    return 'Use at most $decimals decimal places';
+    return 'Utilise au maximum $decimals décimales';
   }
 
   @override
-  String get splitEditorCategoryLabel => 'Category';
+  String get splitEditorCategoryLabel => 'Catégorie';
 
   @override
-  String get splitEditorAddRow => 'Add split';
+  String get splitEditorAddRow => 'Ajouter une ligne';
 
   @override
-  String get splitEditorRemoveRow => 'Remove split';
+  String get splitEditorRemoveRow => 'Retirer la ligne';
 
   @override
-  String get splitEditorRemaining => 'Remaining';
+  String get splitEditorRemaining => 'Reste à répartir';
 
   @override
   String get splitEditorAmountsMustMatch =>
-      'Split amounts must equal the original transaction amount.';
+      'Le total des lignes doit correspondre au montant initial.';
 
   @override
-  String get splitEditorSubmitNew => 'Split transaction';
+  String get splitEditorSubmitNew => 'Ventiler l’opération';
 
   @override
-  String get splitEditorSubmitEdit => 'Update split';
+  String get splitEditorSubmitEdit => 'Enregistrer la ventilation';
 
   @override
-  String get splitEditorSaved => 'Transaction split successfully';
+  String get splitEditorSaved => 'Opération ventilée';
 
   @override
-  String get splitEditorUpdated => 'Split updated successfully';
+  String get splitEditorUpdated => 'Ventilation enregistrée';
 
   @override
-  String get splitEditorSaveFailed => 'Failed to save split';
+  String get splitEditorSaveFailed => 'Impossible d’enregistrer la ventilation';
 
   @override
   String get splitEditorOffline =>
-      'You\'re offline. Splits can only be saved while connected.';
+      'Tu es hors ligne. Reconnecte-toi pour enregistrer la ventilation.';
 
   @override
   String get transactionsListSplitDeleteBlocked =>
-      'Unsplit this transaction before deleting it.';
+      'Annule la ventilation avant de supprimer cette opération.';
 
   @override
   String get transactionsListSplitStatusUnknown =>
-      'Couldn\'t check whether this transaction is split. Please try again.';
+      'Impossible de vérifier la ventilation. Réessaie.';
+
+  @override
+  String get netWorthTitle => 'Patrimoine net';
+
+  @override
+  String get navActivity => 'Activité';
+
+  @override
+  String get chartMarketValue => 'Valeur de marché';
+
+  @override
+  String get chartNetCapital => 'Capital net';
+
+  @override
+  String get chartReturn => 'Rendement';
+
+  @override
+  String get chartTotal => 'Total';
+
+  @override
+  String get returnUnavailable => 'Performance indisponible';
+
+  @override
+  String get bankAccountType => 'Compte bancaire';
+
+  @override
+  String get creditCardType => 'Carte de crédit';
+
+  @override
+  String get investmentType => 'Placement';
+
+  @override
+  String get loanType => 'Emprunt';
+
+  @override
+  String get propertyType => 'Immobilier';
+
+  @override
+  String get vehicleType => 'Véhicule';
+
+  @override
+  String get otherAssetType => 'Autre actif';
+
+  @override
+  String get otherLiabilityType => 'Autre passif';
+
+  @override
+  String get positionUnitCost => 'PRU';
+
+  @override
+  String get positionUnits => 'Quantité';
+
+  @override
+  String get positionSnapshotDate => 'Date de position';
+
+  @override
+  String get positionAcquisition => 'Acquisition';
+
+  @override
+  String get introTitle => 'Premiers pas';
+
+  @override
+  String get introPending =>
+      'Le parcours de découverte sera bientôt disponible.';
+
+  @override
+  String get introAssistant => 'Ouvrir l’assistant';
 }

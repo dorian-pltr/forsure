@@ -30,7 +30,8 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
     if (!mounted || _isAuthenticating) return;
     setState(() => _isAuthenticating = true);
 
-    final success = await BiometricService.instance.authenticate();
+    final success = await BiometricService.instance
+        .authenticate(reason: AppLocalizations.of(context).biometricSubtitle);
 
     if (!mounted) return;
     setState(() => _isAuthenticating = false);
@@ -39,7 +40,9 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
       widget.onUnlocked();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).biometricLockFailedRetry)),
+        SnackBar(
+            content:
+                Text(AppLocalizations.of(context).biometricLockFailedRetry)),
       );
     }
   }
@@ -77,7 +80,9 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
               FilledButton.icon(
                 onPressed: _isAuthenticating ? null : _authenticate,
                 icon: const Icon(Icons.fingerprint),
-                label: Text(_isAuthenticating ? l.biometricAuthenticating : l.biometricUnlock),
+                label: Text(_isAuthenticating
+                    ? l.biometricAuthenticating
+                    : l.biometricUnlock),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(200, 50),
                   shape: RoundedRectangleBorder(

@@ -1406,5 +1406,27 @@
   "@transactionsListSplitDeleteBlocked": { "description": "Snackbar when deleting a split parent or child directly." },
 
 "transactionsListSplitStatusUnknown": "Couldn't check whether this transaction is split. Please try again.",
-  "@transactionsListSplitStatusUnknown": { "description": "Snackbar when a delete is blocked because the split lookup failed while online." }
+  "@transactionsListSplitStatusUnknown": { "description": "Snackbar when a delete is blocked because the split lookup failed while online." },
+  "netWorthTitle": "Net Worth",
+  "navActivity": "Activity",
+  "chartMarketValue": "Market value",
+  "chartNetCapital": "Net capital",
+  "chartReturn": "Return",
+  "chartTotal": "Total",
+  "returnUnavailable": "Return unavailable",
+  "bankAccountType": "Bank Account",
+  "creditCardType": "Credit Card",
+  "investmentType": "Investment",
+  "loanType": "Loan",
+  "propertyType": "Property",
+  "vehicleType": "Vehicle",
+  "otherAssetType": "Other Asset",
+  "otherLiabilityType": "Other Liability",
+  "positionUnitCost": "Average cost",
+  "positionUnits": "Units",
+  "positionSnapshotDate": "Position date",
+  "positionAcquisition": "Acquisition",
+  "introTitle": "Getting started",
+  "introPending": "The guided introduction will be available soon.",
+  "introAssistant": "Open assistant"
 }

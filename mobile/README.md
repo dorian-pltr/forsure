@@ -232,3 +232,14 @@ existing app or explicitly use a higher code. Direct native packaging of the raw
 ## License
 
 This project is distributed under the AGPLv3 license.
+
+### Preview and exercise mobile navigation locally
+
+From the `mobile` directory, the widget test renders the production investment screens with synthetic holdings. It exercises French text, light and dark themes, expanded text, touch selection, mouse hover and privacy mode. To save PNGs while iterating, use an existing directory:
+
+```sh
+mkdir -p /tmp/sure-mobile-preview
+flutter test --dart-define=SURE_PREVIEW_DIR=/tmp/sure-mobile-preview test/screens/investments_mobile_test.dart test/screens/main_navigation_screen_test.dart test/screens/secondary_routes_test.dart
+```
+
+The snapshots use 320 and 390 logical points. This test runs on Linux or macOS with the same Flutter version as the iOS build.

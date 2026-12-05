@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sure_mobile/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +20,7 @@ void main() {
     return ChangeNotifierProvider<PrivacyProvider>.value(
       value: privacy,
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Scaffold(
           body: NetWorthCard(
             assetTotalsByCurrency: const {'USD': 29669.71},

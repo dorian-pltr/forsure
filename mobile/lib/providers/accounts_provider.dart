@@ -22,6 +22,8 @@ class AccountsProvider with ChangeNotifier {
   ConnectivityService? _connectivityService;
 
   // Summary / net worth data
+  double? _netWorthAmount;
+  double? get netWorthAmount => _netWorthAmount;
   String? _netWorthFormatted;
   String? _assetsFormatted;
   String? _liabilitiesFormatted;
@@ -201,6 +203,7 @@ class AccountsProvider with ChangeNotifier {
         final netWorth = result['net_worth'] as Map<String, dynamic>?;
         final assets = result['assets'] as Map<String, dynamic>?;
         final liabilities = result['liabilities'] as Map<String, dynamic>?;
+        _netWorthAmount = double.tryParse(netWorth?['amount']?.toString() ?? '');
         _netWorthFormatted = netWorth?['formatted'] as String?;
         _assetsFormatted = assets?['formatted'] as String?;
         _liabilitiesFormatted = liabilities?['formatted'] as String?;
@@ -228,6 +231,7 @@ class AccountsProvider with ChangeNotifier {
     _pagination = null;
     _errorMessage = null;
     _isInitializing = true;
+    _netWorthAmount = null;
     _netWorthFormatted = null;
     _assetsFormatted = null;
     _liabilitiesFormatted = null;

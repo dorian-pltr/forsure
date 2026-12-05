@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../providers/privacy_provider.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_tokens.dart';
@@ -65,7 +66,7 @@ class NetWorthCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Net Worth',
+                      AppLocalizations.of(context).netWorthTitle,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                             color: palette.textSecondary,
                           ),
@@ -73,17 +74,19 @@ class NetWorthCard extends StatelessWidget {
                     if (isStale) ...[
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(
                           color: palette.surfaceInset,
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          'Outdated',
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: palette.textSubdued,
-                                fontWeight: SureTokens.weightMedium,
-                              ),
+                          AppLocalizations.of(context).cashFlowOutdated,
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: palette.textSubdued,
+                                    fontWeight: SureTokens.weightMedium,
+                                  ),
                         ),
                       ),
                     ],
@@ -118,6 +121,7 @@ class NetWorthCard extends StatelessWidget {
                 // Assets
                 Expanded(
                   child: _FilterButton(
+                    label: AppLocalizations.of(context).calendarSegmentAssets,
                     totals: assetTotalsByCurrency,
                     color: palette.success,
                     isSelected: currentFilter == AccountFilter.assets,
@@ -130,7 +134,7 @@ class NetWorthCard extends StatelessWidget {
                     },
                     onLongPress: () => _showCurrencyBreakdown(
                       context,
-                      'Assets',
+                      AppLocalizations.of(context).calendarSegmentAssets,
                       assetTotalsByCurrency,
                       palette.success,
                       maskedFormat,
@@ -148,6 +152,8 @@ class NetWorthCard extends StatelessWidget {
                 // Liabilities
                 Expanded(
                   child: _FilterButton(
+                    label:
+                        AppLocalizations.of(context).calendarSegmentLiabilities,
                     totals: liabilityTotalsByCurrency,
                     color: palette.destructive,
                     isSelected: currentFilter == AccountFilter.liabilities,
@@ -160,7 +166,7 @@ class NetWorthCard extends StatelessWidget {
                     },
                     onLongPress: () => _showCurrencyBreakdown(
                       context,
-                      'Liabilities',
+                      AppLocalizations.of(context).calendarSegmentLiabilities,
                       liabilityTotalsByCurrency,
                       palette.destructive,
                       maskedFormat,
@@ -218,7 +224,7 @@ class NetWorthCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SureIcon(
-                    title == 'Assets'
+                    title == AppLocalizations.of(context).calendarSegmentAssets
                         ? SureIcons.trendingUp
                         : SureIcons.trendingDown,
                     color: color,
@@ -252,17 +258,19 @@ class NetWorthCard extends StatelessWidget {
                       children: [
                         Text(
                           entry.key,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: SureTokens.weightMedium,
-                                color: palette.textSecondary,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: SureTokens.weightMedium,
+                                    color: palette.textSecondary,
+                                  ),
                         ),
                         Text(
                           formatAmount(entry.key, entry.value),
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: SureTokens.weightMedium,
-                                color: palette.textPrimary,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: SureTokens.weightMedium,
+                                    color: palette.textPrimary,
+                                  ),
                         ),
                       ],
                     );
@@ -278,6 +286,7 @@ class NetWorthCard extends StatelessWidget {
 }
 
 class _FilterButton extends StatelessWidget {
+  final String label;
   final Map<String, double> totals;
   final Color color;
   final bool isSelected;
@@ -286,6 +295,7 @@ class _FilterButton extends StatelessWidget {
   final String Function(String currency, double amount) formatAmount;
 
   const _FilterButton({
+    required this.label,
     required this.totals,
     required this.color,
     required this.isSelected,
@@ -316,57 +326,69 @@ class _FilterButton extends StatelessWidget {
           onTap: onTap,
           onLongPress: sortedEntries.isNotEmpty ? onLongPress : null,
           behavior: HitTestBehavior.opaque,
-          child: SizedBox(
-            height: 48,
-            child: sortedEntries.isEmpty
-                ? Center(
-                    child: Text(
-                      '--',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: SureTokens.weightMedium,
-                            color: palette.textPrimary,
-                          ),
-                    ),
-                  )
-                : sortedEntries.length == 1
-                    ? Center(
-                        child: Text(
-                          formatAmount(sortedEntries.first.key, sortedEntries.first.value),
-                          style: SureMoney.tabular(
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: SureTokens.weightMedium,
-                                  color: palette.textPrimary,
-                                ),
-                          ),
-                        ),
-                      )
-                    : NotificationListener<ScrollNotification>(
-                        onNotification: (_) => true,
-                        child: ListWheelScrollView.useDelegate(
-                          itemExtent: 32,
-                          diameterRatio: 1.5,
-                          perspective: 0.003,
-                          physics: const FixedExtentScrollPhysics(),
-                          childDelegate: ListWheelChildBuilderDelegate(
-                            childCount: sortedEntries.length,
-                            builder: (context, index) {
-                              final entry = sortedEntries[index];
-                              return Center(
-                                child: Text(
-                                  formatAmount(entry.key, entry.value),
-                                  style: SureMoney.tabular(
-                                    Theme.of(context).textTheme.titleMedium?.copyWith(
-                                          fontWeight: SureTokens.weightMedium,
-                                          color: palette.textPrimary,
-                                        ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(height: 6),
+            Text(label,
+                style: Theme.of(context)
+                    .textTheme
+                    .labelSmall
+                    ?.copyWith(color: palette.textSecondary)),
+            SizedBox(
+              height: 40,
+              child: sortedEntries.isEmpty
+                  ? Center(
+                      child: Text(
+                        '--',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: SureTokens.weightMedium,
+                              color: palette.textPrimary,
+                            ),
                       ),
-          ),
+                    )
+                  : sortedEntries.length == 1
+                      ? Center(
+                          child: Text(
+                            formatAmount(sortedEntries.first.key,
+                                sortedEntries.first.value),
+                            style: SureMoney.tabular(
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: SureTokens.weightMedium,
+                                    color: palette.textPrimary,
+                                  ),
+                            ),
+                          ),
+                        )
+                      : NotificationListener<ScrollNotification>(
+                          onNotification: (_) => true,
+                          child: ListWheelScrollView.useDelegate(
+                            itemExtent: 32,
+                            diameterRatio: 1.5,
+                            perspective: 0.003,
+                            physics: const FixedExtentScrollPhysics(),
+                            childDelegate: ListWheelChildBuilderDelegate(
+                              childCount: sortedEntries.length,
+                              builder: (context, index) {
+                                final entry = sortedEntries[index];
+                                return Center(
+                                  child: Text(
+                                    formatAmount(entry.key, entry.value),
+                                    style: SureMoney.tabular(
+                                      Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            fontWeight: SureTokens.weightMedium,
+                                            color: palette.textPrimary,
+                                          ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+            )
+          ]),
         ),
       ),
     );

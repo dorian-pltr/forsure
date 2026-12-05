@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../utils/finance_display.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/account.dart';
@@ -229,21 +231,7 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  String _formatAmount(String currency, double amount) {
-    final symbol = _getCurrencySymbol(currency);
-    final isSmallAmount = amount.abs() < 1 && amount != 0;
-    final formattedAmount = amount.toStringAsFixed(isSmallAmount ? 4 : 0);
-
-    // Split into integer and decimal parts
-    final parts = formattedAmount.split('.');
-    final integerPart = parts[0].replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]},',
-    );
-
-    final finalAmount = parts.length > 1 ? '$integerPart.${parts[1]}' : integerPart;
-    return '$symbol$finalAmount $currency';
-  }
+  String _formatAmount(String currency, double amount) => displayMoney(context, amount, currency);
 
   Set<String> _getAllCurrencies(AccountsProvider accountsProvider) {
     final currencies = <String>{};
@@ -276,29 +264,6 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
 
     return accounts;
-  }
-
-  String _getCurrencySymbol(String currency) {
-    switch (currency.toUpperCase()) {
-      case 'USD':
-        return '\$';
-      case 'TWD':
-        return '\$';
-      case 'BTC':
-        return '₿';
-      case 'ETH':
-        return 'Ξ';
-      case 'EUR':
-        return '€';
-      case 'GBP':
-        return '£';
-      case 'JPY':
-        return '¥';
-      case 'CNY':
-        return '¥';
-      default:
-        return ' ';
-    }
   }
 
   Future<void> _handleAccountTap(Account account) async {
@@ -512,7 +477,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                       });
                     },
                     formatAmount: _formatAmount,
-                    netWorthFormatted: accountsProvider.netWorthFormatted,
+                    netWorthFormatted: accountsProvider.netWorthAmount != null && accountsProvider.familyCurrency != null ? displayMoney(context, accountsProvider.netWorthAmount!, accountsProvider.familyCurrency!) : accountsProvider.netWorthFormatted,
                     isStale: accountsProvider.isBalanceSheetStale,
                   ),
                 ),
@@ -647,7 +612,7 @@ class DashboardScreenState extends State<DashboardScreen> {
       final isCollapsed = _collapsedGroups.contains(accountType);
 
       // Use first account to get display name and icon
-      final displayName = groupAccounts.first.displayAccountType;
+      final displayName = accountTypeName(context, groupAccounts.first);
 
       slivers.add(
         SliverToBoxAdapter(

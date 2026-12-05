@@ -258,11 +258,13 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
                         children: [
                           Icon(Icons.info_outline, color: colorScheme.primary),
                           const SizedBox(width: 12),
-                          Text(
-                            l.backendConfigExampleUrlsLabel,
-                            style: TextStyle(
-                              color: colorScheme.primary,
-                              fontWeight: FontWeight.bold,
+                          Expanded(
+                            child: Text(
+                              l.backendConfigExampleUrlsLabel,
+                              style: TextStyle(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
@@ -374,7 +376,8 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
                   subtitle: Text(
                     _customHeaders.isEmpty
                         ? l.backendConfigProxyHeadersSubtitle
-                        : l.backendConfigProxyHeadersCount(_customHeaders.length),
+                        : l.backendConfigProxyHeadersCount(
+                            _customHeaders.length),
                   ),
                   children: [
                     const SizedBox(height: 8),
@@ -413,7 +416,9 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.cable),
-                  label: Text(_isTesting ? l.backendConfigTesting : l.backendConfigTestButton),
+                  label: Text(_isTesting
+                      ? l.backendConfigTesting
+                      : l.backendConfigTestButton),
                 ),
 
                 const SizedBox(height: 12),

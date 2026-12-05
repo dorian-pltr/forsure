@@ -5,6 +5,10 @@ import '../l10n/app_localizations.dart';
 import '../models/account.dart';
 import '../providers/privacy_provider.dart';
 import '../services/portfolio_report.dart';
+import '../theme/sure_colors.dart';
+import '../theme/sure_spacing.dart';
+import 'sure_list_group.dart';
+import 'sure_icon.dart';
 
 class PortfolioOverview extends StatelessWidget {
   const PortfolioOverview({super.key, required this.accounts, this.onInvest});
@@ -25,8 +29,13 @@ class PortfolioOverview extends StatelessWidget {
             : l.liquidAccounts,
         _ => null
       };
-      if (key != null)
-        ((buckets[key] ??= {})[a.currency] ??= []).add(a.balanceCents);
+      if (key != null) {
+        final amount = moneyValue(a.balance);
+        ((buckets[key] ??= {})[a.currency] ??= []).add(a.balanceCents ??
+            (amount == null
+                ? null
+                : (amount * minorScale(a.currency)).round()));
+      }
     }
     final stale = accounts.where((a) =>
         !a.excludeFromReports &&
@@ -34,30 +43,48 @@ class PortfolioOverview extends StatelessWidget {
         a.balanceDate != null &&
         DateTime.now().difference(a.balanceDate!).inDays > 1);
     if (buckets.isEmpty) return const SizedBox.shrink();
+    final palette = SureColors.of(context).palette;
     return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(children: [
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SureListGroup(children: [
+            for (final b in buckets.entries)
+              SureListRow(
+                  leading: Container(
+                      padding: const EdgeInsets.all(SureSpacing.md),
+                      decoration: BoxDecoration(
+                          color: palette.surfaceInset,
+                          borderRadius: BorderRadius.circular(8)),
+                      child: SureIcon(
+                          b.key == l.investmentsTitle
+                              ? SureIcons.trendingUp
+                              : b.key == l.savingsReserve
+                                  ? SureIcons.landmark
+                                  : SureIcons.wallet,
+                          size: 20,
+                          color: palette.textSecondary)),
+                  title: b.key,
+                  subtitle: b.value.entries.map((e) {
+                    if (hidden) return '•••';
+                    if (e.value.contains(null)) return '${e.key} —';
+                    final sum = e.value.cast<int>().fold(0, (a, n) => a + n);
+                    return NumberFormat.simpleCurrency(
+                            name: e.key, locale: l.localeName)
+                        .format(sum / minorScale(e.key));
+                  }).join(' · '),
+                  showChevron: b.key == l.investmentsTitle && onInvest != null,
+                  onTap: b.key == l.investmentsTitle ? onInvest : null)
+          ]),
           for (final a in stale)
-            Text(
-                '${a.name} · ${l.investmentsSnapshot(DateFormat.yMd(Localizations.localeOf(context).toString()).format(a.balanceDate!))}'),
-          for (final b in buckets.entries)
-            ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text(b.key),
-                subtitle: Text(b.value.entries.map((e) {
-                  if (hidden) return '•••';
-                  if (e.value.contains(null)) return '${e.key} —';
-                  final sum = e.value.cast<int>().fold(0, (a, n) => a + n);
-                  return NumberFormat.simpleCurrency(
-                          name: e.key,
-                          locale: Localizations.localeOf(context).toString())
-                      .format(sum / minorScale(e.key));
-                }).join(' · ')),
-                trailing: b.key == l.investmentsTitle
-                    ? const Icon(Icons.chevron_right)
-                    : null,
-                onTap: b.key == l.investmentsTitle ? onInvest : null),
+            Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                    '${a.name} · ${l.investmentsSnapshot(DateFormat.yMd(l.localeName).format(a.balanceDate!))}',
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(color: palette.textSecondary))),
         ]));
   }
 }

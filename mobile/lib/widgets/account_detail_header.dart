@@ -10,6 +10,8 @@ import '../providers/privacy_provider.dart';
 import '../services/account_detail_service.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/money_masker.dart';
+import '../utils/finance_display.dart';
+import 'sure_card.dart';
 
 class AccountDetailHeader extends StatefulWidget {
   final Account account;
@@ -162,7 +164,8 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
     final latestBalance = _balances.isNotEmpty ? _balances.first : null;
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
 
-    return Card(
+    return SureCard(
+      padding: EdgeInsets.zero,
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -176,14 +179,15 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _account.displayAccountType,
+                        accountTypeName(context, _account),
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        MoneyMasker.mask(_account.balance, hidden: hideAmounts),
+                        MoneyMasker.mask(displayBalance(context, _account),
+                            hidden: hideAmounts),
                         style: Theme.of(context)
                             .textTheme
                             .headlineSmall
@@ -288,7 +292,8 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                             child: Text(
                               holding.ticker?.isNotEmpty == true
                                   ? holding.ticker!
-                                  : holding.securityName?.trim().isNotEmpty == true
+                                  : holding.securityName?.trim().isNotEmpty ==
+                                          true
                                       ? holding.securityName!
                                       : l.accountDetailHoldingFallback,
                               overflow: TextOverflow.ellipsis,
