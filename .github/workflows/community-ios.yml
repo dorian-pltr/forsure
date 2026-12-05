@@ -94,8 +94,13 @@ jobs:
           xcodebuild -workspace ios/Runner.xcworkspace -scheme SureNavigation -configuration Debug \
             -destination "id=$SURE_SIMULATOR" -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/navigation.xcresult" ONLY_ACTIVE_ARCH=YES FLUTTER_TARGET=test/support/ios_navigation_fixture.dart test
+      - name: Export simulator screenshots
+        if: always()
+        run: |
+          test -d "$RUNNER_TEMP/navigation.xcresult" || exit 0
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/navigation.xcresult" --output-path "$RUNNER_TEMP/navigation-images"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
         with:
           name: iPhone-navigation-preview
           path: ${{ runner.temp }}/navigation-images/*.png

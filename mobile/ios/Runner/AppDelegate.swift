@@ -96,18 +96,29 @@ private final class SureTabFactory: NSObject, FlutterPlatformViewFactory {
 }
 
 private final class SureTabView: NSObject, FlutterPlatformView, UITabBarDelegate {
-  private let tabs: UITabBar
+  private let container: UIView
+  private let tabs = UITabBar()
   private let channel: FlutterMethodChannel
   private var labels = [String]()
   private var symbols = [String]()
 
   init(_ frame: CGRect, _ id: Int64, _ messenger: FlutterBinaryMessenger, _ args: Any?) {
-    tabs = UITabBar(frame: frame)
+    container = UIView(frame: frame)
     channel = FlutterMethodChannel(name: "am.sure.mobile/tabs/\(id)", binaryMessenger: messenger)
     super.init()
     tabs.delegate = self
     tabs.itemPositioning = .fill
-    // UITabBar supplies its own glass and safe-area layout on iOS 26.
+    // Flutter sizes the platform view. Keep the system bar in its own UIKit
+    // layout pass so its item hit regions follow the final on-screen bounds.
+    container.backgroundColor = .clear
+    container.addSubview(tabs)
+    tabs.translatesAutoresizingMaskIntoConstraints = false
+    NSLayoutConstraint.activate([
+      tabs.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+      tabs.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+      tabs.topAnchor.constraint(equalTo: container.topAnchor),
+      tabs.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+    ])
     update(args)
     channel.setMethodCallHandler { [weak self] call, result in
       guard call.method == "update" else { result(FlutterMethodNotImplemented); return }
@@ -116,7 +127,7 @@ private final class SureTabView: NSObject, FlutterPlatformView, UITabBarDelegate
     }
   }
   deinit { channel.setMethodCallHandler(nil) }
-  func view() -> UIView { tabs }
+  func view() -> UIView { container }
   private func update(_ configuration: Any?) {
     guard let args = configuration as? [String: Any], let names = args["labels"] as? [String],
           let icons = args["symbols"] as? [String], names.count == icons.count else { return }
