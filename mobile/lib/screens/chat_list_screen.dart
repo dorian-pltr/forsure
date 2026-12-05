@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -206,73 +207,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
       body: Consumer<ChatProvider>(
         builder: (context, chatProvider, _) {
           if (chatProvider.isLoading && chatProvider.chats.isEmpty) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const SureLoading();
           }
 
           if (chatProvider.errorMessage != null && chatProvider.chats.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: colorScheme.error,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l.chatListError,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      chatProvider.errorMessage!,
-                      style: TextStyle(color: colorScheme.onSurfaceVariant),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton.icon(
-                      onPressed: _handleRefresh,
-                      icon: const Icon(Icons.refresh),
-                      label: Text(l.commonTryAgain),
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return SureStatus(title:l.chatListError,detail:chatProvider.errorMessage,onRetry:_handleRefresh);
           }
 
           if (chatProvider.chats.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.chat_bubble_outline,
-                      size: 64,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l.chatListEmpty,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l.chatListEmptySubtitle,
-                      style: TextStyle(color: colorScheme.onSurfaceVariant),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return SureStatus(icon:Icons.chat_bubble_outline,title:l.chatListEmpty,detail:l.chatListEmptySubtitle);
           }
 
           final chatListView = RefreshIndicator(

@@ -1,3 +1,4 @@
+import 'sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -343,10 +344,7 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
         );
       }
       if (loading) {
-        return const Padding(
-          padding: EdgeInsets.all(SureSpacing.xl),
-          child: Center(child: CircularProgressIndicator()),
-        );
+        return const SureLoading();
       }
       if (!splitsProvider.isSplitStatusKnown(_id!) && _loaded) {
         return Column(

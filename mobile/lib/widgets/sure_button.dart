@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
+import 'sure_spinner.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/sure_colors.dart';
@@ -89,26 +89,8 @@ class _SureButtonState extends State<SureButton> {
       overflow: TextOverflow.ellipsis,
     );
 
-    // Build the spinner per-platform so the foreground tint is honored on both:
-    // CircularProgressIndicator.adaptive renders a CupertinoActivityIndicator on
-    // Apple platforms, which ignores `valueColor`, so pass `color` to it directly.
-    final platform = Theme.of(context).platform;
-    final isCupertino =
-        platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
     final leading = widget.loading
-        ? SizedBox(
-            width: metrics.fontSize,
-            height: metrics.fontSize,
-            child: isCupertino
-                ? CupertinoActivityIndicator(
-                    color: style.foreground,
-                    radius: metrics.fontSize / 2,
-                  )
-                : CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(style.foreground),
-                  ),
-          )
+        ? SureSpinner(color: style.foreground, size: metrics.fontSize)
         : widget.leading;
 
     // The button owns the foreground color of its contents: wrap the row in an

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:sure_mobile/widgets/sure_status.dart';
 import 'dart:io';
 import '../support/mobile_preview.dart';
 import 'package:flutter/gestures.dart';
@@ -94,6 +96,14 @@ class _Fixtures extends InvestmentsService {
   }
 }
 
+class _RetryFixture extends _Fixtures {
+  final initial = Completer<List<InvestmentAccount>>();
+  int requests = 0;
+  @override
+  Future<List<InvestmentAccount>> positions(String token) =>
+      ++requests == 1 ? initial.future : super.positions(token);
+}
+
 class _PartialFixtures extends _Fixtures {
   @override
   Future<List<InvestmentAccount>> positions(String token) async => [
@@ -163,7 +173,7 @@ void main() {
     expect(find.byKey(const ValueKey('portfolio-plot')), findsNothing);
   });
   testWidgets(
-      'a partial report dates the last known baseline and return separately from the latest balance',
+      'a partial report dates the last known return separately from the market value',
       (tester) async {
     final points = PeriodReturn([
       ReturnDay(DateTime.utc(2026, 11, 28), 100000, 110000),
@@ -183,8 +193,8 @@ void main() {
                 locale: 'fr')));
     await tester.pumpWidget(chart(false, points));
     await tester.pumpAndSettle();
-    expect(find.text('Dernière référence vérifiée au 29 nov. 2026'),
-        findsOneWidget);
+    expect(
+        find.text('Dernière référence vérifiée au 29 nov. 2026'), findsNothing);
     expect(find.text('30 nov. 2026'), findsOneWidget);
     expect(points[1].capital, 150000);
     await tester.pumpWidget(chart(true, points));
@@ -199,6 +209,41 @@ void main() {
         find.text('Une seule journée de rendement vérifiée'), findsOneWidget);
     expect(find.text('28 nov. 2026'), findsOneWidget);
     expect(find.byKey(const ValueKey('portfolio-plot')), findsNothing);
+  });
+  testWidgets(
+      'an unavailable portfolio can be retried from the shared error state',
+      (tester) async {
+    final service = _RetryFixture();
+    addTearDown(service.close);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await loadPreviewFonts(tester);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth()),
+          ChangeNotifierProvider<PrivacyProvider>(
+              create: (_) => PrivacyProvider(initialHidden: false))
+        ],
+        child: MaterialApp(
+            locale: const Locale('fr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: SureTheme.light.copyWith(platform: TargetPlatform.iOS),
+            builder: (context, child) =>
+                RepaintBoundary(key: const Key('frame'), child: child!),
+            home: InvestmentsScreen(service: service))));
+    await tester.pump();
+    expect(find.byType(SureLoading), findsOneWidget);
+    service.initial.completeError(StateError('offline'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SureStatus), findsOneWidget);
+    await capture(tester, 'erreur-investissements-390');
+    await tester.tap(find.text('Réessayer'));
+    await tester.pumpAndSettle();
+    expect(service.requests, 2);
+    expect(find.text('ALP'), findsOneWidget);
   });
   testWidgets('a recent wallet limits only the combined history',
       (tester) async {
@@ -241,6 +286,12 @@ void main() {
     expect(find.textContaining('5 jours sur'), findsOneWidget);
     expect(find.byKey(const ValueKey('portfolio-plot')), findsOneWidget);
     expect(find.textContaining('Mouvements à vérifier'), findsNothing);
+    await tester.tap(find.text('Crypto').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3 jours sur'), findsOneWidget);
+    await tester.tap(find.text('Placement').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('5 jours sur'), findsOneWidget);
   });
   for (final width in [320.0, 390.0]) {
     testWidgets('French investment tabs and chart gestures at $width points',

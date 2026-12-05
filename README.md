@@ -13,7 +13,7 @@ fork add dated balances, quote provenance and payment evidence.
 Community releases use the upstream version plus a build suffix. For example,
 `2026.11.30.4` is upstream `2026.11.30`, iOS build `4`. The source lists the
 current build first and retains earlier releases for installation. Maintainers
-can merge a verified release into the catalog with
+write its user-facing changelog in `mobile/release-notes/VERSION.BUILD.txt`, then merge the verified release into the catalog with
 `python3 mobile/tool/flarestore_source.py IPA TAG --date YYYY-MM-DD > source.next.json`
 and replace `source.json` after checking the result.
 

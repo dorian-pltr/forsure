@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
@@ -286,74 +287,9 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
 
                 // Error Message
                 if (_errorMessage != null)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.error_outline, color: colorScheme.error),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            _errorMessage!,
-                            style: TextStyle(
-                              color: colorScheme.onErrorContainer,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            setState(() {
-                              _errorMessage = null;
-                            });
-                          },
-                          iconSize: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-
-                // Success Message
+                  SureNotice(message:_errorMessage!,onDismiss:()=>setState(()=>_errorMessage=null)),
                 if (_successMessage != null)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.green),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.check_circle_outline,
-                          color: Colors.green,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            _successMessage!,
-                            style: TextStyle(color: Colors.green[800]),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            setState(() {
-                              _successMessage = null;
-                            });
-                          },
-                          iconSize: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-
+                  SureNotice(message:_successMessage!,success:true,onDismiss:()=>setState(()=>_successMessage=null)),
                 // URL Field
                 TextFormField(
                   controller: _urlController,
@@ -389,12 +325,7 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
                         },
                       )
                     else
-                      const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: CircularProgressIndicator(),
-                        ),
-                      ),
+                      const SureLoading(),
                     const SizedBox(height: 8),
                     Text(
                       l.backendConfigHeadersHelp,
@@ -413,7 +344,7 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
                       ? const SizedBox(
                           height: 16,
                           width: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: SureSpinner(),
                         )
                       : const Icon(Icons.cable),
                   label: Text(_isTesting
@@ -430,7 +361,7 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
                       ? const SizedBox(
                           height: 20,
                           width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: SureSpinner(),
                         )
                       : Text(l.backendConfigContinueButton),
                 ),

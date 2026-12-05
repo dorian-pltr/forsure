@@ -37,11 +37,6 @@ class PortfolioOverview extends StatelessWidget {
                 : (amount * minorScale(a.currency)).round()));
       }
     }
-    final stale = accounts.where((a) =>
-        !a.excludeFromReports &&
-        [null, 'active', 'draft'].contains(a.status) &&
-        a.balanceDate != null &&
-        DateTime.now().difference(a.balanceDate!).inDays > 1);
     if (buckets.isEmpty) return const SizedBox.shrink();
     final palette = SureColors.of(context).palette;
     return Padding(
@@ -76,15 +71,6 @@ class PortfolioOverview extends StatelessWidget {
                   showChevron: b.key == l.investmentsTitle && onInvest != null,
                   onTap: b.key == l.investmentsTitle ? onInvest : null)
           ]),
-          for (final a in stale)
-            Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                    '${a.name} · ${l.investmentsSnapshot(DateFormat.yMd(l.localeName).format(a.balanceDate!))}',
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelSmall
-                        ?.copyWith(color: palette.textSecondary))),
         ]));
   }
 }

@@ -1698,16 +1698,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get performanceScope => 'Alla portföljer';
 
   @override
-  String get performanceReference => 'Startvärde + nettoinsättningar';
-
-  @override
-  String get performanceHelp => 'Så läser du diagrammet';
-
-  @override
-  String get performanceGuide =>
-      'Värdet omfattar innehav och kontanter. Referensen börjar vid startvärdet och justeras för insättningar och uttag. Skillnaden är vinsten eller förlusten under de observerade datumen. Tidsviktad avkastning (TWR) visar utvecklingen oberoende av kapitalflöden.';
-
-  @override
   String performanceCoverage(int count, int total) {
     return 'Historik · $count av $total dagar';
   }
@@ -1731,11 +1721,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get performanceInRange => 'Vinst under observerade datum';
 
   @override
-  String performanceCapitalAsOf(String date) {
-    return 'Senast verifierade referensvärde den $date';
-  }
-
-  @override
   String performanceOpening(String date) {
     return 'Vid öppning den $date';
   }
@@ -1744,4 +1729,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String performanceCheckAccount(String account, String date) {
     return '$account · Kontrollera rörelser den $date';
   }
+
+  @override
+  String get loadingState => 'Laddar';
+
+  @override
+  String get cryptoAccountType => 'Krypto';
+
+  @override
+  String get portfolioSelector => 'Portfölj';
 }

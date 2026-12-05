@@ -3088,24 +3088,6 @@ abstract class AppLocalizations {
   /// **'All portfolios'**
   String get performanceScope;
 
-  /// No description provided for @performanceReference.
-  ///
-  /// In en, this message translates to:
-  /// **'Opening value + net deposits'**
-  String get performanceReference;
-
-  /// No description provided for @performanceHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'How to read this chart'**
-  String get performanceHelp;
-
-  /// No description provided for @performanceGuide.
-  ///
-  /// In en, this message translates to:
-  /// **'The value includes cash and holdings. The reference starts at the opening value, rises with deposits and falls with withdrawals. The difference is the gain or loss over the observed dates. Time-weighted return (TWR) measures how the investments performed after removing the effect of those flows.'**
-  String get performanceGuide;
-
   /// No description provided for @performanceCoverage.
   ///
   /// In en, this message translates to:
@@ -3142,12 +3124,6 @@ abstract class AppLocalizations {
   /// **'Gain on observed dates'**
   String get performanceInRange;
 
-  /// No description provided for @performanceCapitalAsOf.
-  ///
-  /// In en, this message translates to:
-  /// **'Last verified baseline on {date}'**
-  String performanceCapitalAsOf(String date);
-
   /// No description provided for @performanceOpening.
   ///
   /// In en, this message translates to:
@@ -3159,6 +3135,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{account} · Check movements on {date}'**
   String performanceCheckAccount(String account, String date);
+
+  /// No description provided for @loadingState.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loadingState;
+
+  /// No description provided for @cryptoAccountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Crypto'**
+  String get cryptoAccountType;
+
+  /// No description provided for @portfolioSelector.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio'**
+  String get portfolioSelector;
 }
 
 class _AppLocalizationsDelegate

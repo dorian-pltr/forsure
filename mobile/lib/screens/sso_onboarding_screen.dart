@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -104,32 +105,7 @@ class _SsoOnboardingScreenState extends State<SsoOnboardingScreen> {
 
                   // Error message
                   if (authProvider.errorMessage != null)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: colorScheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.error_outline, color: colorScheme.error),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              authProvider.errorMessage!,
-                              style: TextStyle(
-                                  color: colorScheme.onErrorContainer),
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close),
-                            onPressed: () => authProvider.clearError(),
-                            iconSize: 20,
-                          ),
-                        ],
-                      ),
-                    ),
+                    SureNotice(message:authProvider.errorMessage!,onDismiss:authProvider.clearError),
 
                   // Tab selector
                   if (authProvider.ssoAllowAccountCreation) ...[
@@ -254,7 +230,7 @@ class _SsoOnboardingScreenState extends State<SsoOnboardingScreen> {
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: SureSpinner(),
                   )
                 : Text(AppLocalizations.of(context).ssoOnboardingLinkButton),
           ),
@@ -330,7 +306,7 @@ class _SsoOnboardingScreenState extends State<SsoOnboardingScreen> {
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: SureSpinner(),
                   )
                 : Text(hasPendingInvitation
                         ? AppLocalizations.of(context).ssoOnboardingAcceptInvitation

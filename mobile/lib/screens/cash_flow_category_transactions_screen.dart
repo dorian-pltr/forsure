@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -10,14 +11,12 @@ import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/categories_service.dart';
 import '../services/transactions_service.dart';
-import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import '../utils/amount_parser.dart';
 import '../utils/money_masker.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_button.dart';
-import '../widgets/sure_icon.dart';
 import '../widgets/sure_list_group.dart';
 import 'cash_flow_screen.dart' show AccessTokenLoader;
 
@@ -269,44 +268,20 @@ class _CashFlowCategoryTransactionsScreenState
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final palette = SureColors.of(context).palette;
-    final theme = Theme.of(context);
     final hidden = context.watch<PrivacyProvider>().hidden;
     final locale = Localizations.localeOf(context).toString();
     final dates = DateFormat.yMMMd(locale);
 
     Widget body;
     if (_transactions.isEmpty && _loading) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const SureLoading();
     } else if (_transactions.isEmpty) {
       body = ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(SureSpacing.xxxl),
         children: [
-          const SizedBox(height: SureSpacing.huge),
-          SureIcon(
-            _failed ? SureIcons.circleAlert : SureIcons.receipt,
-            size: SureIconSize.xxl,
-            color: palette.textSubdued,
-          ),
-          const SizedBox(height: SureSpacing.lg),
-          Text(
-            _failed
-                ? l.cashFlowTransactionsLoadFailed
-                : l.cashFlowTransactionsEmpty,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
-          ),
-          if (_failed) ...[
-            const SizedBox(height: SureSpacing.xl),
-            Center(
-              child: SureButton(
-                label: l.commonTryAgain,
-                onPressed: _refresh,
-                leading: const SureIcon(SureIcons.refresh, size: 18),
-              ),
-            ),
-          ],
+          SureStatus(title:_failed ? l.cashFlowTransactionsLoadFailed : l.cashFlowTransactionsEmpty,
+              icon:_failed ? Icons.error_outline : Icons.receipt_long_outlined,onRetry:_failed ? _refresh : null),
         ],
       );
     } else {
@@ -335,7 +310,7 @@ class _CashFlowCategoryTransactionsScreenState
           if (_loading)
             const Padding(
               padding: EdgeInsets.all(SureSpacing.xl),
-              child: Center(child: CircularProgressIndicator()),
+              child: SureLoading(),
             ),
           if (_failed)
             Padding(

@@ -1,3 +1,4 @@
+import '../widgets/sure_status.dart';
 import 'dart:async';
 import '../utils/finance_display.dart';
 
@@ -13,7 +14,6 @@ import '../widgets/account_card.dart';
 import '../widgets/connectivity_banner.dart';
 import '../widgets/net_worth_card.dart';
 import '../widgets/currency_filter.dart';
-import '../widgets/sure_button.dart';
 import '../widgets/sure_icon.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
@@ -159,10 +159,7 @@ class DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
+                child: SureSpinner(color:Colors.white),
               ),
               const SizedBox(width: 12),
               Expanded(child: Text(l.dashboardSyncing)),
@@ -286,10 +283,7 @@ class DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
+                child: SureSpinner(color:Colors.white),
               ),
               const SizedBox(width: 12),
               Expanded(child: Text(l.dashboardRefreshing)),
@@ -382,82 +376,16 @@ class DashboardScreenState extends State<DashboardScreen> {
               builder: (context, authProvider, accountsProvider, _) {
                 // Show loading state during initialization or when loading
                 if (accountsProvider.isInitializing || accountsProvider.isLoading) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
+                  return const SureLoading();
                 }
 
           // Show error state
           if (accountsProvider.errorMessage != null && 
               accountsProvider.errorMessage != 'unauthorized') {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SureIcon(
-                      SureIcons.circleAlert,
-                      size: 64,
-                      color: palette.destructive,
-                    ),
-                    const SizedBox(height: SureSpacing.xl),
-                    Text(
-                      l.dashboardErrorLoadingAccounts,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: SureSpacing.md),
-                    Text(
-                      accountsProvider.errorMessage!,
-                      style: TextStyle(color: palette.textSecondary),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: SureSpacing.xxxl),
-                    SureButton(
-                      label: l.commonTryAgain,
-                      onPressed: _handleRefresh,
-                      leading: const SureIcon(SureIcons.refresh, size: 18),
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return SureStatus(title:l.dashboardErrorLoadingAccounts, detail:accountsProvider.errorMessage,onRetry:_handleRefresh);
           }
-
-          // Show empty state
           if (accountsProvider.accounts.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SureIcon(
-                      SureIcons.wallet,
-                      size: 64,
-                      color: palette.textSubdued,
-                    ),
-                    const SizedBox(height: SureSpacing.xl),
-                    Text(
-                      l.dashboardNoAccounts,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: SureSpacing.md),
-                    Text(
-                      l.dashboardNoAccountsSubtitle,
-                      style: TextStyle(color: palette.textSecondary),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: SureSpacing.xxxl),
-                    SureButton(
-                      label: l.commonRefresh,
-                      onPressed: _handleRefresh,
-                      leading: const SureIcon(SureIcons.refresh, size: 18),
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return SureStatus(icon:Icons.account_balance_wallet_outlined,title:l.dashboardNoAccounts,detail:l.dashboardNoAccountsSubtitle,onRetry:_handleRefresh,actionLabel:l.commonRefresh);
           }
 
           // Show accounts list

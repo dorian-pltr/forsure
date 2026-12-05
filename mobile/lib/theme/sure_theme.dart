@@ -51,6 +51,11 @@ class SureTheme {
       useMaterial3: true,
       extensions: <ThemeExtension<dynamic>>[SureColors(tokens)],
       navigationBarTheme: const NavigationBarThemeData(labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12, fontWeight: FontWeight.w500))),
+      popupMenuTheme: PopupMenuThemeData(
+        color:tokens.container, surfaceTintColor:Colors.transparent,
+        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(SureTokens.radiusLg),side:BorderSide(color:tokens.borderSecondary))),
+      progressIndicatorTheme:ProgressIndicatorThemeData(color:tokens.textSecondary),
+      bottomSheetTheme:BottomSheetThemeData(backgroundColor:tokens.container,surfaceTintColor:Colors.transparent),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         titleSpacing: 16,

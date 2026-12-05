@@ -1704,16 +1704,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get performanceScope => 'Tous les portefeuilles';
 
   @override
-  String get performanceReference => 'Valeur initiale + apports nets';
-
-  @override
-  String get performanceHelp => 'Lire ce graphique';
-
-  @override
-  String get performanceGuide =>
-      'La valeur inclut les titres et les espèces. La ligne de référence part de la valeur initiale, monte avec les versements et baisse avec les retraits. L’écart donne le gain ou la perte sur les dates observées. Le rendement pondéré dans le temps (TWR) mesure la performance des placements en neutralisant ces mouvements.';
-
-  @override
   String performanceCoverage(int count, int total) {
     return 'Historique disponible · $count jours sur $total';
   }
@@ -1737,11 +1727,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get performanceInRange => 'Gain sur les dates observées';
 
   @override
-  String performanceCapitalAsOf(String date) {
-    return 'Dernière référence vérifiée au $date';
-  }
-
-  @override
   String performanceOpening(String date) {
     return 'À l’ouverture du $date';
   }
@@ -1750,4 +1735,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String performanceCheckAccount(String account, String date) {
     return '$account · Mouvements à vérifier le $date';
   }
+
+  @override
+  String get loadingState => 'Chargement';
+
+  @override
+  String get cryptoAccountType => 'Crypto';
+
+  @override
+  String get portfolioSelector => 'Portefeuille';
 }

@@ -1,3 +1,4 @@
+import 'sure_status.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -203,7 +204,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                   const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: SureSpinner(size:18),
                   )
                 else
                   IconButton(
