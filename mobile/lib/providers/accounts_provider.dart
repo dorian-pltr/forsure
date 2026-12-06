@@ -33,6 +33,7 @@ class AccountsProvider with ChangeNotifier {
   String? _liabilitiesFormatted;
   String? _familyCurrency;
   bool _isBalanceSheetStale = false;
+  DateTime? _lastUpdatedAt;
 
   List<Account> get accounts => _accounts;
   bool get isLoading => _isLoading;
@@ -44,6 +45,7 @@ class AccountsProvider with ChangeNotifier {
   String? get liabilitiesFormatted => _liabilitiesFormatted;
   String? get familyCurrency => _familyCurrency;
   bool get isBalanceSheetStale => _isBalanceSheetStale;
+  DateTime? get lastUpdatedAt => _lastUpdatedAt;
 
   List<Account> get assetAccounts {
     final assets = _accounts.where((a) => a.isAsset).toList();
@@ -143,6 +145,7 @@ class AccountsProvider with ChangeNotifier {
 
           // Update in-memory accounts
           _accounts = serverAccounts;
+          _lastUpdatedAt = DateTime.now();
           _errorMessage = null;
         } else {
           // If server fetch failed but we have cached data, that's OK
@@ -210,6 +213,7 @@ class AccountsProvider with ChangeNotifier {
       if (result['success'] == true) {
         _applyBalanceSheetPayload(result);
         _isBalanceSheetStale = false;
+        _lastUpdatedAt = DateTime.now();
         await _cache.write(
           _balanceSheetCacheKey,
           {
@@ -257,6 +261,7 @@ class AccountsProvider with ChangeNotifier {
       _applyBalanceSheetPayload(
           Map<String, dynamic>.from(snap!.payload as Map));
       _isBalanceSheetStale = !snap.isFreshAt(DateTime.now());
+      _lastUpdatedAt ??= snap.fetchedAt;
     }
   }
 
@@ -271,6 +276,7 @@ class AccountsProvider with ChangeNotifier {
     _liabilitiesFormatted = null;
     _familyCurrency = null;
     _isBalanceSheetStale = false;
+    _lastUpdatedAt = null;
     notifyListeners();
   }
 

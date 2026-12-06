@@ -155,9 +155,7 @@ class PortfolioReport {
       report._addSecurities(
           w.account.id, holdings, trades, transactions, walletDays,
           spot: w.account.accountType == 'crypto');
-      if (w.account.accountType == 'crypto') {
-        report._readInvested(w.account.id, currency, balances, trades);
-      }
+      report._readInvested(w.account.id, currency, balances, trades);
     }
     return report;
   }

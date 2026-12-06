@@ -8,6 +8,7 @@ import '../theme/sure_tokens.dart';
 import '../utils/money_masker.dart';
 import 'money_text.dart';
 import 'sure_icon.dart';
+import 'sure_skeleton.dart';
 
 enum AccountFilter { all, assets, liabilities }
 
@@ -19,6 +20,7 @@ class NetWorthCard extends StatelessWidget {
   final String Function(String currency, double amount) formatAmount;
   final String? netWorthFormatted;
   final bool isStale;
+  final bool isLoading;
 
   const NetWorthCard({
     super.key,
@@ -29,6 +31,7 @@ class NetWorthCard extends StatelessWidget {
     required this.formatAmount,
     this.netWorthFormatted,
     this.isStale = false,
+    this.isLoading = false,
   });
 
   @override
@@ -62,49 +65,34 @@ class NetWorthCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      AppLocalizations.of(context).netWorthTitle,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: palette.textSecondary,
-                          ),
-                    ),
-                    if (isStale) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: palette.surfaceInset,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          AppLocalizations.of(context).cashFlowOutdated,
-                          style:
-                              Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: palette.textSubdued,
-                                    fontWeight: SureTokens.weightMedium,
-                                  ),
-                        ),
+                Text(
+                  AppLocalizations.of(context).netWorthTitle,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: palette.textSecondary,
                       ),
-                    ],
-                  ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  maskedNetWorth,
-                  style: SureMoney.tabular(
-                    Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: SureTokens.weightMedium,
-                          color: isStale
-                              ? palette.textSubdued
-                              : palette.textPrimary,
-                        ),
+                if (isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2),
+                    child: SureSkeleton.box(
+                      width: 152,
+                      height: 28,
+                      borderRadius: 8,
+                    ),
+                  )
+                else
+                  Text(
+                    maskedNetWorth,
+                    style: SureMoney.tabular(
+                      Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: SureTokens.weightMedium,
+                            color: isStale
+                                ? palette.textSubdued
+                                : palette.textPrimary,
+                          ),
+                    ),
                   ),
-                ),
               ],
             ),
           ),

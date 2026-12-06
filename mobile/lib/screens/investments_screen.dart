@@ -22,6 +22,7 @@ import '../utils/money_masker.dart';
 import '../utils/finance_display.dart';
 
 import '../widgets/sure_card.dart';
+import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_return_text.dart';
 import '../widgets/sure_skeleton.dart';
 import '../widgets/sure_list_group.dart';
@@ -158,6 +159,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final result = await _service.positions(await _token());
     _cachedPositions = result;
     _lastPositionsAt = DateTime.now();
+    if (mounted) setState(() {});
     unawaited(_persistPositionsToDisk(result));
     return result;
   }
@@ -297,7 +299,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final hidden = context.watch<PrivacyProvider>().hidden;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.investmentsTitle),
+        title: SureAppBarTitle(
+          title: l.investmentsTitle,
+          updatedAt: _lastPositionsAt,
+          isRefreshing: _isRefreshing,
+        ),
         actions: widget.appBarActions ??
             [
               IconButton(
@@ -430,6 +436,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     }
 
     return switch (_period) {
+      6 => (today, today),
+      7 => (today.subtract(const Duration(days: 6)), today),
       0 => (back(1), today),
       1 => (back(3), today),
       2 => (DateTime.utc(today.year), today),
@@ -602,6 +610,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     Icons.date_range_outlined,
                     _period,
                     {
+                      6: '24h',
+                      7: l.localeName.startsWith('fr') ? '7J' : '7D',
                       0: l.oneMonth,
                       1: l.threeMonths,
                       2: l.investmentsYearToDate,
@@ -770,10 +780,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             p.key: combineSeriesUnion(report?.securities[p.key] ?? [])
         };
         double score(MapEntry<PositionKey, PositionGroup> p) => _sort == 1
-            ? (returns[p.key]?.twr ??
-                returns[p.key]?.estimatedTwr ??
-                report?.quoteFor(p.key, p.value)?.change ??
-                double.negativeInfinity)
+            ? (_period == 4 &&
+                    p.value.value != null &&
+                    p.value.cost != null &&
+                    p.value.cost! > 0
+                ? (p.value.value! - p.value.cost!) / p.value.cost!
+                : returns[p.key]?.twr ??
+                    returns[p.key]?.estimatedTwr ??
+                    report?.quoteFor(p.key, p.value)?.change ??
+                    double.negativeInfinity)
             : p.value.value ?? double.negativeInfinity;
         e.value.sort((a, b) => score(b).compareTo(score(a)));
         for (final p in e.value) {
@@ -810,6 +825,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         ? performance
         : (walletData == null ? null : PeriodReturn(walletData));
     final value = g.value;
+    final cost = g.cost;
+    final unrealizedVal =
+        _period == 4 && value != null && cost != null ? value - cost : null;
+    final unrealizedPct = unrealizedVal != null && cost != null && cost > 0
+        ? unrealizedVal / cost
+        : null;
     final symbol =
         g.lots.first.holding.ticker?.replaceFirst('CRYPTO:', '') ?? g.name;
     final hasStrict = r != null && (r.gain != null || r.twr != null);
@@ -858,7 +879,19 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     Text(_money(value, c, hidden),
                         textAlign: TextAlign.end,
                         style: SureMoney.tabular(theme.titleMedium)),
-                    if (isLoading)
+                    if (unrealizedVal != null)
+                      SureReturnText(
+                        amount: unrealizedVal,
+                        amountText:
+                            '${!hidden && unrealizedVal > 0 ? "+" : ""}${_money(unrealizedVal, c, hidden)}',
+                        percent: unrealizedPct,
+                        percentText: unrealizedPct == null
+                            ? null
+                            : '${!hidden && unrealizedPct > 0 ? "+" : ""}${_ratio(unrealizedPct, hidden)}',
+                        hidden: hidden,
+                        style: theme.labelMedium,
+                      )
+                    else if (isLoading)
                       const Padding(
                         padding: EdgeInsets.only(top: 3),
                         child: SureSkeleton.box(width: 104, height: 15),
@@ -1076,7 +1109,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          '${l.periodGain} :',
+                          _period == 4
+                              ? (isFr
+                                  ? 'Gain total (réalisé inclus) :'
+                                  : 'All-time gain (incl. realized):')
+                              : '${l.periodGain} :',
                           style: theme.bodySmall
                               ?.copyWith(color: palette.textSecondary),
                         ),
@@ -1111,7 +1148,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             _money(unitCost, c, hidden))),
                     const SizedBox(width: 8),
                     Expanded(
-                        child: kpiTile(l.costBasis, _money(cost, c, hidden))),
+                        child: kpiTile(
+                            isFr ? 'Total investi' : 'Total invested',
+                            _money(cost, c, hidden))),
                   ]),
                   const SizedBox(height: 16),
                   // Compact wallet distribution
@@ -1456,20 +1495,25 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         .toList();
     final scope =
         visible.where((w) => w.account.id == _performanceWallet).firstOrNull;
-    final crypto = scope != null
-        ? scope.account.accountType == 'crypto'
-        : visible.isNotEmpty &&
-            visible.every((w) => w.account.accountType == 'crypto');
-    final investedOnly = crypto && !_includeCash;
-    final histories = investedOnly ? report.cryptoInvested : report.wallets;
+    final investedOnly = !_includeCash;
+    List<ReturnDay> walletSeries(WalletKey key) {
+      if (investedOnly) {
+        final invested = report.cryptoInvested[key];
+        if (invested != null && invested.isNotEmpty) return invested;
+      }
+      return report.wallets[key] ?? <ReturnDay>[];
+    }
     final range = _range();
     final year = DateTime.now().year;
     final palette = SureColors.of(context).palette;
+    final isFr = l.localeName.startsWith('fr');
     final quickPeriods = <(int, String)>[
+      (6, '24h'),
+      (7, isFr ? '7J' : '7D'),
       (0, '1M'),
       (1, '3M'),
       (2, 'YTD'),
-      (3, l.localeName.startsWith('fr') ? '1A' : '1Y'),
+      (3, isFr ? '1A' : '1Y'),
       (4, l.allTime),
     ];
     final extraPeriods = {
@@ -1548,18 +1592,16 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           ),
         ],
       ),
-      if (crypto) ...[
-        const SizedBox(height: SureSpacing.xs),
-        SwitchListTile.adaptive(
-          title: Text(l.includeCash,
-              style: Theme.of(context).textTheme.bodyMedium),
-          dense: true,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: SureSpacing.xs),
-          value: _includeCash,
-          onChanged: _setIncludeCash,
-        ),
-      ],
+      const SizedBox(height: SureSpacing.xs),
+      SwitchListTile.adaptive(
+        title: Text(l.includeCash,
+            style: Theme.of(context).textTheme.bodyMedium),
+        dense: true,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: SureSpacing.xs),
+        value: _includeCash,
+        onChanged: _setIncludeCash,
+      ),
       for (final c in (scope == null
           ? visible.map((w) => w.account.currency).toSet()
           : {scope.account.currency}))
@@ -1567,11 +1609,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final r = scope == null
               ? combineSeriesUnion([
                   for (final w in visible.where((w) => w.account.currency == c))
-                    histories[(account: w.account.id, currency: c)] ??
-                        <ReturnDay>[]
+                    walletSeries((account: w.account.id, currency: c))
                 ])
               : PeriodReturn(
-                  histories[(account: scope.account.id, currency: c)] ?? []);
+                  walletSeries((account: scope.account.id, currency: c)));
           if (r.days.isEmpty) {
             return ListTile(
                 title: Text(c), subtitle: Text(l.coverageIncomplete));
@@ -1581,7 +1622,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final years = r.days.map((d) => d.date.year).toSet();
           final first = r.days.first.date, last = r.days.last.date;
           int? cashAtClose;
-          if (crypto && _includeCash && !_rateCurve) {
+          if (_includeCash && !_rateCurve) {
             final accounts = scope == null ? visible : [scope];
             final investedCloses = accounts
                 .where((w) => w.account.currency == c)
@@ -1592,8 +1633,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     ?.close)
                 .toList();
             if (investedCloses.isNotEmpty && !investedCloses.contains(null)) {
-              cashAtClose = r.days.last.close -
+              final diff = r.days.last.close -
                   investedCloses.cast<int>().reduce((a, b) => a + b);
+              if (diff != 0) cashAtClose = diff;
             }
           }
           final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
@@ -1609,9 +1651,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final affected = <String>[];
           if (uncheckedDay != null) {
             for (final w in scope == null ? visible : [scope]) {
-              final rows = histories[(account: w.account.id, currency: c)];
-              if (rows != null &&
-                  rows.any((d) => d.date == uncheckedDay && !d.verified)) {
+              final rows = walletSeries((account: w.account.id, currency: c));
+              if (rows.any((d) => d.date == uncheckedDay && !d.verified)) {
                 affected.add(w.account.name);
               }
             }
@@ -1682,34 +1723,47 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             top: BorderSide(color: palette.borderSecondary)),
                       ),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          for (final p in quickPeriods)
-                            InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: () => _selectPeriod(p.$1),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: _period == p.$1
-                                      ? palette.surfaceInset
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  p.$2,
-                                  style: theme.labelMedium?.copyWith(
-                                    fontWeight: _period == p.$1
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: _period == p.$1
-                                        ? palette.textPrimary
-                                        : palette.textSecondary,
-                                  ),
-                                ),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final p in quickPeriods)
+                                    Padding(
+                                      padding: const EdgeInsetsDirectional.only(
+                                          end: 2),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(8),
+                                        onTap: () => _selectPeriod(p.$1),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: _period == p.$1
+                                                ? palette.surfaceInset
+                                                : Colors.transparent,
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            p.$2,
+                                            style: theme.labelMedium?.copyWith(
+                                              fontWeight: _period == p.$1
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: _period == p.$1
+                                                  ? palette.textPrimary
+                                                  : palette.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
+                          ),
                           PopupMenuButton<int>(
                             tooltip: l.navMore,
                             onSelected: _selectPeriod,

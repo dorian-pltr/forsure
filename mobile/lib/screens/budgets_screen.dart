@@ -14,6 +14,7 @@ import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../widgets/budget_category_row.dart';
 import '../widgets/budget_summary_card.dart';
+import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_chip.dart';
 import '../widgets/sure_segmented_control.dart';
@@ -186,7 +187,12 @@ class BudgetsScreenState extends State<BudgetsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.budgetsTitle),
+        title: SureAppBarTitle(
+          title: l.budgetsTitle,
+          updatedAt: provider.lastUpdatedAt ?? _lastLoadedAt,
+          isRefreshing: provider.isLoading,
+          isStale: provider.showingCachedWhileOffline || provider.refreshFailed,
+        ),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
         actions: [
           IconButton(
