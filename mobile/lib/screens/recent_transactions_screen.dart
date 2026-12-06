@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../models/transaction.dart';
 import '../models/account.dart';
+import '../services/cache_repository.dart';
 import '../services/portfolio_reader.dart';
 import 'package:http/http.dart' as http;
 import '../providers/transactions_provider.dart';
@@ -28,13 +29,21 @@ class RecentTransactionsScreen extends StatefulWidget {
 }
 
 class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
-  static const _staleAfter = Duration(minutes: 2);
+  static const _staleAfter = CacheTtls.transactions;
   final _client = http.Client();
   Map<String, JsonRow> _transfers = {};
   DateTime? _lastLoadedAt;
   bool _isRefreshing = false;
+
+  void _onCacheInvalidated(Set<String> tags) {
+    if (tags.contains(CacheTags.transactions)) {
+      _lastLoadedAt = null;
+    }
+  }
+
   @override
   void dispose() {
+    CacheRepository.instance.removeInvalidationListener(_onCacheInvalidated);
     _client.close();
     super.dispose();
   }
@@ -73,6 +82,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
   @override
   void initState() {
     super.initState();
+    CacheRepository.instance.addInvalidationListener(_onCacheInvalidated);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _loadAllTransactions();
     });

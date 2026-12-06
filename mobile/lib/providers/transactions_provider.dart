@@ -5,6 +5,7 @@ import '../models/offline_transaction.dart';
 import '../services/transactions_service.dart';
 import '../services/offline_storage_service.dart';
 import '../services/sync_service.dart';
+import '../services/cache_repository.dart';
 import '../services/connectivity_service.dart';
 import '../services/log_service.dart';
 
@@ -372,6 +373,12 @@ class TransactionsProvider with ChangeNotifier {
         );
         _transactions = updatedTransactions;
         _error = null;
+        unawaited(CacheRepository.instance.invalidateTags(const [
+          CacheTags.transactions,
+          CacheTags.accounts,
+          CacheTags.budgets,
+          CacheTags.cashFlow,
+        ]));
         return true;
       }
 
@@ -459,6 +466,12 @@ class TransactionsProvider with ChangeNotifier {
           // Delete from local storage
           await _offlineStorage.deleteTransactionByServerId(transactionId);
           _transactions.removeWhere((t) => t.id == transactionId);
+          unawaited(CacheRepository.instance.invalidateTags(const [
+            CacheTags.transactions,
+            CacheTags.accounts,
+            CacheTags.budgets,
+            CacheTags.cashFlow,
+          ]));
           notifyListeners();
           return true;
         } else {

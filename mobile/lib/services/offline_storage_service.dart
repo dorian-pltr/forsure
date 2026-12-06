@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 import '../models/offline_transaction.dart';
 import '../models/transaction.dart';
 import '../models/account.dart';
+import 'cache_repository.dart';
 import 'database_helper.dart';
 import 'log_service.dart';
 
@@ -345,5 +346,6 @@ class OfflineStorageService {
   // Utility methods
   Future<void> clearAllData() async {
     await _dbHelper.clearAllData();
+    await CacheRepository.instance.clearAll();
   }
 }

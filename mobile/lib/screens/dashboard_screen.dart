@@ -8,6 +8,7 @@ import '../models/account.dart';
 import '../providers/auth_provider.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/transactions_provider.dart';
+import '../services/cache_repository.dart';
 import '../services/log_service.dart';
 import '../services/preferences_service.dart';
 import '../widgets/account_card.dart';
@@ -53,6 +54,7 @@ class DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _loadAccounts();
     _loadPreferences();
+    CacheRepository.instance.addInvalidationListener(_onCacheInvalidated);
 
     // Listen for sync completion to show success indicator
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -65,9 +67,17 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    CacheRepository.instance.removeInvalidationListener(_onCacheInvalidated);
     _syncSuccessTimer?.cancel();
     _transactionsProvider?.removeListener(_onTransactionsChanged);
     super.dispose();
+  }
+
+  void _onCacheInvalidated(Set<String> tags) {
+    if (tags.contains(CacheTags.accounts) ||
+        tags.contains(CacheTags.transactions)) {
+      _lastAutoRefreshAt = null;
+    }
   }
 
   void _onTransactionsChanged() {
@@ -130,7 +140,7 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  static const _staleAfter = Duration(minutes: 2);
+  static const _staleAfter = CacheTtls.accounts;
   DateTime? _lastAutoRefreshAt;
 
   void reloadPreferences() {

@@ -11,6 +11,7 @@ class DatabaseHelper {
   static Database? _database;
   static final Map<String, Map<String, dynamic>> _memoryTransactions = {};
   static final Map<String, Map<String, dynamic>> _memoryAccounts = {};
+  static final Map<String, Map<String, dynamic>> _memoryApiCache = {};
   static bool _webStorageLogged = false;
   final LogService _log = LogService.instance;
 
@@ -72,7 +73,7 @@ class DatabaseHelper {
 
       return await openDatabase(
         path,
-        version: 5,
+        version: 6,
         onCreate: _createDB,
         onUpgrade: _upgradeDB,
       );
@@ -167,6 +168,9 @@ class DatabaseHelper {
         CREATE INDEX idx_transactions_server_id
         ON transactions(server_id)
       ''');
+
+      // Generic JSON cache table for SWR / cold-start persistence
+      await _createApiCacheTable(db);
     } catch (e, stackTrace) {
       _log.error(
         'DatabaseHelper',
@@ -251,6 +255,27 @@ class DatabaseHelper {
         await db.execute('ALTER TABLE accounts ADD COLUMN $field');
       }
     }
+    if (oldVersion < 6) {
+      await _createApiCacheTable(db);
+    }
+  }
+
+  Future<void> _createApiCacheTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS api_cache (
+        cache_key TEXT PRIMARY KEY,
+        scope TEXT NOT NULL,
+        tags TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        fetched_at INTEGER NOT NULL,
+        ttl_ms INTEGER NOT NULL,
+        max_age_ms INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_api_cache_scope
+      ON api_cache(scope)
+    ''');
   }
 
   // Transaction CRUD operations
@@ -609,17 +634,123 @@ class DatabaseHelper {
     await db.delete('accounts');
   }
 
+  // Generic API cache operations (L2 persistent store)
+  Future<void> putApiCache(Map<String, dynamic> row) async {
+    if (_useInMemoryStore) {
+      _ensureWebStoreReady();
+      _memoryApiCache[row['cache_key'] as String] =
+          Map<String, dynamic>.from(row);
+      return;
+    }
+    final db = await database;
+    await db.insert(
+      'api_cache',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<Map<String, dynamic>?> getApiCache(String cacheKey) async {
+    if (_useInMemoryStore) {
+      _ensureWebStoreReady();
+      final row = _memoryApiCache[cacheKey];
+      return row != null ? Map<String, dynamic>.from(row) : null;
+    }
+    final db = await database;
+    final rows = await db.query(
+      'api_cache',
+      where: 'cache_key = ?',
+      whereArgs: [cacheKey],
+      limit: 1,
+    );
+    return rows.isNotEmpty ? rows.first : null;
+  }
+
+  Future<List<Map<String, dynamic>>> getApiCacheByScope(String scope) async {
+    if (_useInMemoryStore) {
+      _ensureWebStoreReady();
+      return _memoryApiCache.values
+          .where((row) => row['scope'] == scope)
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList();
+    }
+    final db = await database;
+    return await db.query(
+      'api_cache',
+      where: 'scope = ?',
+      whereArgs: [scope],
+    );
+  }
+
+  Future<void> markApiCacheStale(Iterable<String> cacheKeys) async {
+    final keys = cacheKeys.toList();
+    if (keys.isEmpty) return;
+    if (_useInMemoryStore) {
+      _ensureWebStoreReady();
+      for (final key in keys) {
+        final row = _memoryApiCache[key];
+        if (row != null) row['fetched_at'] = 0;
+      }
+      return;
+    }
+    final db = await database;
+    final batch = db.batch();
+    for (final key in keys) {
+      batch.update(
+        'api_cache',
+        {'fetched_at': 0},
+        where: 'cache_key = ?',
+        whereArgs: [key],
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<void> deleteApiCacheKey(String cacheKey) async {
+    if (_useInMemoryStore) {
+      _ensureWebStoreReady();
+      _memoryApiCache.remove(cacheKey);
+      return;
+    }
+    final db = await database;
+    await db.delete(
+      'api_cache',
+      where: 'cache_key = ?',
+      whereArgs: [cacheKey],
+    );
+  }
+
+  Future<void> clearApiCache({String? scope}) async {
+    if (_useInMemoryStore) {
+      _ensureWebStoreReady();
+      if (scope == null) {
+        _memoryApiCache.clear();
+      } else {
+        _memoryApiCache.removeWhere((_, row) => row['scope'] == scope);
+      }
+      return;
+    }
+    final db = await database;
+    if (scope == null) {
+      await db.delete('api_cache');
+    } else {
+      await db.delete('api_cache', where: 'scope = ?', whereArgs: [scope]);
+    }
+  }
+
   // Utility methods
   Future<void> clearAllData() async {
     if (_useInMemoryStore) {
       _ensureWebStoreReady();
       _memoryTransactions.clear();
       _memoryAccounts.clear();
+      _memoryApiCache.clear();
       return;
     }
     final db = await database;
     await db.delete('transactions');
     await db.delete('accounts');
+    await db.delete('api_cache');
   }
 
   Future<void> close() async {
@@ -627,6 +758,7 @@ class DatabaseHelper {
       _ensureWebStoreReady();
       _memoryTransactions.clear();
       _memoryAccounts.clear();
+      _memoryApiCache.clear();
       return;
     }
     if (_database != null) {

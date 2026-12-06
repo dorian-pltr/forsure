@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/budget.dart';
 import '../services/budgets_service.dart';
+import '../services/cache_repository.dart';
 import '../services/log_service.dart';
 
 /// Why a month could not be shown.
@@ -20,15 +22,18 @@ class BudgetsProvider with ChangeNotifier {
     BudgetsService? service,
     DateTime Function()? clock,
     bool Function()? isOffline,
+    CacheRepository? cache,
   })  : _service = service ?? BudgetsService(),
         _clock = clock ?? DateTime.now,
-        _isOffline = isOffline ?? (() => false) {
+        _isOffline = isOffline ?? (() => false),
+        _cacheRepo = cache ?? CacheRepository.instance {
     _month = _firstOfMonth(_clock());
   }
 
   final BudgetsService _service;
   final DateTime Function() _clock;
   final bool Function() _isOffline;
+  final CacheRepository _cacheRepo;
   final LogService _log = LogService.instance;
 
   /// Concurrent per-category requests while assembling a month.
@@ -194,8 +199,13 @@ class BudgetsProvider with ChangeNotifier {
     String? knownBudgetsMonthKey,
   }) async {
     if (!_currentPeriodResolved && !_isOffline()) {
-      // Show the spinner while the current period resolves; every branch
-      // below resets the flag or re-sets it for the month fetch.
+      // Hydrate current calendar month from disk first so cold start shows
+      // cached budget immediately instead of a blank spinner.
+      final initialKey = _monthKey(_month);
+      if (!_cache.containsKey(initialKey)) {
+        await _hydrateMonthFromDisk(initialKey);
+      }
+      // Show the spinner only if nothing is cached yet.
       _isLoading = true;
       _error = null;
       notifyListeners();
@@ -208,6 +218,12 @@ class BudgetsProvider with ChangeNotifier {
     // captured for another month must not be reused for this one.
     if (knownBudgetsMonthKey != key) knownBudgets = null;
 
+    CacheSnapshot? diskSnap;
+    if (!_cache.containsKey(key)) {
+      diskSnap = await _hydrateMonthFromDisk(key);
+      if (_isDisposed || generation != _generation) return;
+    }
+
     if (_isOffline()) {
       _showingCachedWhileOffline = _cache.containsKey(key);
       _error = _showingCachedWhileOffline ? null : BudgetsLoadError.offline;
@@ -217,12 +233,15 @@ class BudgetsProvider with ChangeNotifier {
     }
 
     if (!forceRefresh && _cache.containsKey(key)) {
-      // A superseded request for another month can't clear this any more.
-      _isLoading = false;
-      _showingCachedWhileOffline = false;
-      _error = null;
-      notifyListeners();
-      return;
+      final isFresh = diskSnap == null || diskSnap.isFreshAt(_clock());
+      if (isFresh) {
+        // A superseded request for another month can't clear this any more.
+        _isLoading = false;
+        _showingCachedWhileOffline = false;
+        _error = null;
+        notifyListeners();
+        return;
+      }
     }
 
     _isLoading = true;
@@ -245,6 +264,7 @@ class BudgetsProvider with ChangeNotifier {
         return;
       }
       _cache[key] = data;
+      unawaited(_persistMonthToDisk(key, data));
       _log.info(
         'BudgetsProvider',
         'Loaded ${data.budgets.length} budget(s), '
@@ -461,6 +481,38 @@ class BudgetsProvider with ChangeNotifier {
     super.dispose();
   }
 
+  static String _diskKey(String monthKey) => 'budgets:month:$monthKey';
+
+  Future<CacheSnapshot?> _hydrateMonthFromDisk(String monthKey) async {
+    final snap = await _cacheRepo.read(_diskKey(monthKey), allowExpired: true);
+    if (snap == null || snap.payload is! Map) return null;
+    try {
+      final data =
+          _MonthData.fromJson(Map<String, dynamic>.from(snap.payload as Map));
+      _cache[monthKey] = data;
+      if (!_isDisposed) notifyListeners();
+      return snap;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _persistMonthToDisk(String monthKey, _MonthData data) async {
+    await _cacheRepo.write(
+      _diskKey(monthKey),
+      data.toJson(),
+      ttl: CacheTtls.budgets,
+      maxAge: CacheTtls.longMaxAge,
+      tags: const [CacheTags.budgets, CacheTags.transactions],
+    );
+  }
+
+  /// Drops in-memory freshness timestamps while keeping displayed data intact.
+  void clearMemoryCache() {
+    _cache.clear();
+    notifyListeners();
+  }
+
   static DateTime _firstOfMonth(DateTime date) =>
       DateTime(date.year, date.month);
 
@@ -478,6 +530,31 @@ class _MonthData {
   final List<Budget> budgets;
   final Budget? selected;
   final List<BudgetCategory> categories;
+
+  Map<String, dynamic> toJson() => {
+        'budgets': budgets.map((b) => b.toJson()).toList(),
+        'selected': selected?.toJson(),
+        'categories': categories.map((c) => c.toJson()).toList(),
+      };
+
+  factory _MonthData.fromJson(Map<String, dynamic> json) {
+    final rawBudgets = (json['budgets'] as List<dynamic>? ?? const []);
+    final rawCategories = (json['categories'] as List<dynamic>? ?? const []);
+    final rawSelected = json['selected'];
+    return _MonthData(
+      budgets: rawBudgets
+          .whereType<Map>()
+          .map((m) => Budget.fromJson(Map<String, dynamic>.from(m)))
+          .toList(),
+      selected: rawSelected is Map
+          ? Budget.fromJson(Map<String, dynamic>.from(rawSelected))
+          : null,
+      categories: rawCategories
+          .whereType<Map>()
+          .map((m) => BudgetCategory.fromJson(Map<String, dynamic>.from(m)))
+          .toList(),
+    );
+  }
 }
 
 class _BudgetsFetchException implements Exception {
