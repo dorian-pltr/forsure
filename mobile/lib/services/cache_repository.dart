@@ -223,7 +223,7 @@ class CacheRepository {
       }
       return null;
     } catch (e) {
-      _log.warn('CacheRepository', 'Failed reading "$key": ${e.runtimeType}');
+      _log.warning('CacheRepository', 'Failed reading "$key": ${e.runtimeType}');
       return null;
     }
   }
@@ -259,7 +259,7 @@ class CacheRepository {
         'max_age_ms': maxAge.inMilliseconds,
       });
     } catch (e) {
-      _log.warn('CacheRepository', 'Failed persisting "$key": ${e.runtimeType}');
+      _log.warning('CacheRepository', 'Failed persisting "$key": ${e.runtimeType}');
     }
     return snapshot;
   }
@@ -351,7 +351,7 @@ class CacheRepository {
         await _persistence.markStale(toStale);
       }
     } catch (e) {
-      _log.warn(
+      _log.warning(
         'CacheRepository',
         'Tag invalidation failed: ${e.runtimeType}',
       );
@@ -371,7 +371,7 @@ class CacheRepository {
     try {
       await _persistence.clear();
     } catch (e) {
-      _log.warn('CacheRepository', 'Failed clearing cache: ${e.runtimeType}');
+      _log.warning('CacheRepository', 'Failed clearing cache: ${e.runtimeType}');
     }
   }
 }

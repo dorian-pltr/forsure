@@ -13,6 +13,8 @@ import '../widgets/cash_flow_donut_chart.dart';
 import '../widgets/portfolio_curve.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
+import '../models/account.dart';
+import '../models/account_holding.dart';
 import '../services/api_config.dart';
 import '../services/cache_repository.dart';
 import '../services/investments_service.dart';
