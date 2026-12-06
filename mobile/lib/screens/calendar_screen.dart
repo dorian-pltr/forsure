@@ -206,7 +206,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   List<Transaction> _getTransactionsForDate(DateTime date) {
     final dateKey = DateFormat('yyyy-MM-dd').format(date);
     return _transactions.where((transaction) {
-      if (transaction.isSplitParent) return false;
+      if (transaction.splitParent == true) return false;
       try {
         final transactionDate = DateTime.parse(transaction.date);
         final transactionDateKey =

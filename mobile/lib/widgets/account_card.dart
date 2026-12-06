@@ -1,6 +1,7 @@
 import '../utils/finance_display.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/account.dart';
 import '../providers/privacy_provider.dart';
 import '../theme/sure_colors.dart';
@@ -153,7 +154,7 @@ class AccountCard extends StatelessWidget {
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 20),
           decoration: BoxDecoration(
-            color: palette.accent,
+            color: SureColors.of(context).palette.accent,
             borderRadius: BorderRadius.circular(SureTokens.radiusLg),
           ),
           child: Column(
@@ -161,13 +162,15 @@ class AccountCard extends StatelessWidget {
             children: [
               SureIcon(
                 SureIcons.receipt,
-                color: palette.textInverse,
+                color: SureColors.of(context).palette.textInverse,
                 size: SureIconSize.xl,
               ),
               const SizedBox(height: 4),
               Text(
                 AppLocalizations.of(context).navTransactions,
-                style: TextStyle(color: palette.textInverse, fontSize: 12),
+                style: TextStyle(
+                    color: SureColors.of(context).palette.textInverse,
+                    fontSize: 12),
               ),
             ],
           ),
