@@ -1721,7 +1721,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get positionPriceChange => 'Price change';
 
   @override
-  String get priceChangeShort => 'Price';
+  String get priceChangeShort => 'Market';
 
   @override
   String get verifiedPositionGain => 'Verified gain';

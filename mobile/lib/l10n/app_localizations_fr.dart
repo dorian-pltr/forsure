@@ -1479,7 +1479,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de charger les opérations';
 
   @override
-  String get splitBadge => 'Ventiler';
+  String get splitBadge => 'Ventilée';
 
   @override
   String get splitSectionTitle => 'Ventilation';
@@ -1744,7 +1744,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get positionPriceChange => 'Variation du cours';
 
   @override
-  String get priceChangeShort => 'Cours';
+  String get priceChangeShort => 'Marché';
 
   @override
   String get verifiedPositionGain => 'Gain vérifié';

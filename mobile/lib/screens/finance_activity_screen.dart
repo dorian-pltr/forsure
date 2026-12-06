@@ -64,7 +64,8 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
             'state': 'unverified',
             'currency': s['currency']
           }
-    ]..sort((a, b) => a['due_on'].compareTo(b['due_on']) as int);
+    ]..sort((a, b) =>
+        '${a['due_on'] ?? ''}'.compareTo('${b['due_on'] ?? ''}'));
   }
 
   Future<void> _refresh() async {
@@ -93,7 +94,8 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
                   onRefresh: _refresh,
                   child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(16),
+                      padding: EdgeInsets.fromLTRB(
+                          16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
                       children: [
                         SureListGroup(children: [
                           if (rows.isEmpty)
@@ -141,7 +143,7 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
       'missed' || 'overdue' || 'unverified' => l.toReview,
       _ => a.isNotEmpty ? l.toReview : l.planned
     };
-    final c = r['currency'] as String;
+    final c = (r['currency'] as String?) ?? 'EUR';
     String money(dynamic value) {
       if (hidden) return '•••';
       final amount = moneyValue(value);
@@ -162,8 +164,11 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
           for (final p in a)
             ListTile(
                 title: Text('${p['name']}'),
-                subtitle: Text(
-                    '${p['state'] == 'confirmed' ? l.matched : l.toReview} · ${date(p['date'])} · ${p['account']}'),
+                subtitle: Text([
+                  p['state'] == 'confirmed' ? l.matched : l.toReview,
+                  date(p['date']),
+                  if (p['account'] != null) '${p['account']}',
+                ].join(' · ')),
                 trailing: Text(money(p['amount']))),
         ]);
   }

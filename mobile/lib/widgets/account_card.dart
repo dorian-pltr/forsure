@@ -153,21 +153,21 @@ class AccountCard extends StatelessWidget {
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 20),
           decoration: BoxDecoration(
-            color: Colors.blue,
+            color: palette.accent,
             borderRadius: BorderRadius.circular(SureTokens.radiusLg),
           ),
-          child: const Column(
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SureIcon(
                 SureIcons.receipt,
-                color: Colors.white,
+                color: palette.textInverse,
                 size: SureIconSize.xl,
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
-                'Transactions',
-                style: TextStyle(color: Colors.white, fontSize: 12),
+                AppLocalizations.of(context).navTransactions,
+                style: TextStyle(color: palette.textInverse, fontSize: 12),
               ),
             ],
           ),

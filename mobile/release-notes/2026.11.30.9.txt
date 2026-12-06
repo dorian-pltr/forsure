@@ -1,0 +1,4 @@
+• Investissements → Positions : repli marché clairement labellisé (« Marché +X % ») lorsque le gain personnel est incomplet, suppression des pourcentages TWR trompeurs sur micro-positions, et repli « Gain vérifié » avec dates en vue Par portefeuille.
+• Investissements → Répartition : nouveau sélecteur segmenté Tout / Crypto / Placement aligné sur Performance, affichage des montants en € avec les pourcentages, et rappel des liquidités exclues.
+• Investissements → Performance : marges et espacements harmonisés avec le reste de l’app, et réinitialisation fluide du curseur sur la courbe au relâchement.
+• Correctifs globaux : semaine lundi → dimanche et filtrage des doublons ventilés dans Calendrier, pull-to-refresh corrigé dans Activité, marges basses iOS complétées, null-safety Échéances et corrections de traductions françaises.

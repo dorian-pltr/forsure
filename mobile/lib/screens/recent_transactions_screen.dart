@@ -195,10 +195,24 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         child: _initialLoading || transactionsProvider.isLoading
             ? const SureLoading()
             : recentTransactions.isEmpty
-                ? (transactionsProvider.error != null
-                    ? SureStatus(title:l.activityUnavailable,onRetry:_refreshTransactions)
-                    : SureStatus(icon:Icons.receipt_long_outlined,title:l.recentTransactionsEmpty,detail:l.recentTransactionsPullToRefresh))
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                        16, 48, 16, 48 + MediaQuery.paddingOf(context).bottom),
+                    children: [
+                      transactionsProvider.error != null
+                          ? SureStatus(
+                              title: l.activityUnavailable,
+                              onRetry: _refreshTransactions)
+                          : SureStatus(
+                              icon: Icons.receipt_long_outlined,
+                              title: l.recentTransactionsEmpty,
+                              detail: l.recentTransactionsPullToRefresh),
+                    ],
+                  )
                 : ListView.separated(
+                    padding: EdgeInsets.only(
+                        bottom: MediaQuery.paddingOf(context).bottom + 16),
                     itemCount: recentTransactions.length,
                     separatorBuilder: (context, index) => Divider(
                       height: 1,

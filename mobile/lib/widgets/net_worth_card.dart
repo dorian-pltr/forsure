@@ -43,6 +43,7 @@ class NetWorthCard extends StatelessWidget {
 
     return Container(
       key: const ValueKey('netWorthCardChrome'),
+      clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         // Align the hero card with the Sure card chrome (mirrors SureCard /

@@ -46,6 +46,7 @@ class BudgetSummaryCard extends StatelessWidget {
                       budget.budgetedSpendingCents, budget.budgetedSpending),
                 ),
               ),
+              const SizedBox(width: SureSpacing.sm),
               Expanded(
                 child: _Stat(
                   label: l.budgetsActual,
@@ -53,6 +54,7 @@ class BudgetSummaryCard extends StatelessWidget {
                       money(budget.actualSpendingCents, budget.actualSpending),
                 ),
               ),
+              const SizedBox(width: SureSpacing.sm),
               Expanded(
                 child: _Stat(
                   label: l.budgetsRemaining,

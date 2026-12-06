@@ -206,6 +206,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   List<Transaction> _getTransactionsForDate(DateTime date) {
     final dateKey = DateFormat('yyyy-MM-dd').format(date);
     return _transactions.where((transaction) {
+      if (transaction.isSplitParent) return false;
       try {
         final transactionDate = DateTime.parse(transaction.date);
         final transactionDateKey =
@@ -541,22 +542,26 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final lastDayOfMonth =
         DateTime(_currentMonth.year, _currentMonth.month + 1, 0);
     final daysInMonth = lastDayOfMonth.day;
-    final startWeekday = firstDayOfMonth.weekday % 7; // 0 = Sunday
-
-    // Localized narrow weekday labels, Sunday→Saturday to match the
-    // Sunday-anchored grid math above. 2024-01-07 is a Sunday, so indices
-    // 0..6 map Sunday..Saturday.
     final localeName = Localizations.localeOf(context).toString();
+    final mondayFirst = !localeName.toLowerCase().startsWith('en_us');
+    final startWeekday = mondayFirst
+        ? firstDayOfMonth.weekday - 1 // 0 = Monday
+        : firstDayOfMonth.weekday % 7; // 0 = Sunday
+
+    // 2024-01-01 is Monday; 2024-01-07 is Sunday.
+    final anchorDay = mondayFirst ? 1 : 7;
     final weekdayLabels = List.generate(
       7,
       (i) => DateFormat.E(localeName)
-          .format(DateTime(2024, 1, 7 + i))
-          .substring(0, 1),
+          .format(DateTime(2024, 1, anchorDay + i))
+          .substring(0, 1)
+          .toUpperCase(),
     );
 
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.all(8),
+        padding: EdgeInsets.fromLTRB(
+            8, 8, 8, 8 + MediaQuery.paddingOf(context).bottom),
         child: Column(
           children: [
             // Weekday headers

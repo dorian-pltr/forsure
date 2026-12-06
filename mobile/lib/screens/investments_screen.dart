@@ -48,12 +48,13 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
   Future<PortfolioReport>? _history;
   final _recentReports = <(DateTime?, DateTime), PortfolioReport>{};
   int _revision = 0;
-  bool _byWallet = false, _crypto = false, _rateCurve = false;
+  bool _byWallet = false, _rateCurve = false;
+  String? _allocationType;
   bool _includeCash = true;
   String? _performanceWallet;
   String? _performanceType;
   int _sort = 0;
-  final _selectedSlices = <(String, bool, bool), String?>{};
+  final _selectedSlices = <(String, bool, String?), String?>{};
   DateTimeRange? _custom;
   final _targets = <String, double>{};
   _View _view = _View.positions;
@@ -237,7 +238,8 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                padding: const EdgeInsets.fromLTRB(
+                    SureSpacing.lg, SureSpacing.xs, SureSpacing.lg, SureSpacing.md),
                 child: _viewSelector(l),
               ),
               _controls(l),
@@ -408,14 +410,23 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   String _date(DateTime d) => DateFormat.yMMMd(_locale).format(d);
-  String _gain(PeriodReturn? r, String c, bool hidden) {
+  String _gain(PeriodReturn? r, String c, bool hidden,
+      {double? positionValue}) {
     final gain = r?.gain;
-    if (gain == null && r?.twr == null) return '—';
+    final twr = r?.twr;
+    if (gain == null && twr == null) return '—';
+    final hideContradictoryMicroTwr = positionValue != null &&
+        positionValue < 5.0 &&
+        gain != null &&
+        twr != null &&
+        gain != 0 &&
+        twr != 0 &&
+        (gain < 0) != (twr < 0);
     return [
       if (gain != null)
         '${!hidden && gain > 0 ? "+" : ""}${_money(gain / minorScale(c), c, hidden)}',
-      if (r?.twr != null)
-        '${!hidden && r!.twr! > 0 ? "+" : ""}${_ratio(r?.twr, hidden)}',
+      if (twr != null && !hideContradictoryMicroTwr)
+        '${!hidden && twr > 0 ? "+" : ""}${_ratio(twr, hidden)}',
     ].join(' · ');
   }
 
@@ -456,11 +467,11 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
       };
       return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: SureSpacing.lg),
           child: Row(children: [
             for (final p in quick.entries)
               Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 4),
+                  padding: const EdgeInsetsDirectional.only(end: SureSpacing.xs),
                   child: SureChip(
                       label: p.value,
                       selected: _period == p.key,
@@ -484,10 +495,10 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
           ]));
     }
     return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: SureSpacing.lg),
         child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Wrap(spacing: 6, children: [
+            child: Wrap(spacing: SureSpacing.sm, runSpacing: SureSpacing.xs, children: [
               if (_view != _View.performance)
                 filter(Icons.layers_outlined, _byWallet,
                     {false: l.bySecurity, true: l.byWallet}, _group),
@@ -529,10 +540,21 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
               account: w.account.id,
               currency: w.account.currency
             )];
+        final full = days == null ? null : PeriodReturn(days);
+        final verifiedFallback =
+            full != null && full.gain == null && full.twr == null
+                ? full.latestVerifiedRun
+                : null;
+        final hasFallback = verifiedFallback != null &&
+            (verifiedFallback.gain != null || verifiedFallback.twr != null) &&
+            verifiedFallback.days.isNotEmpty;
+        final gainSummary = hasFallback
+            ? '${l.verifiedPositionGain} (${DateFormat.MMMd(_locale).format(verifiedFallback.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(verifiedFallback.days.last.date)}) : ${_gain(verifiedFallback, c, hidden)}'
+            : '${l.periodGain} ${_gain(full, c, hidden)}';
         assets.add(ExpansionTile(
             title: Text(w.account.name),
             subtitle: Text(
-                '${_masked(displayBalance(context, w.account), hidden)} · ${l.periodGain} ${_gain(days == null ? null : PeriodReturn(days), c, hidden)}'),
+                '${_masked(displayBalance(context, w.account), hidden)} · $gainSummary'),
             children: [
               if (w.account.cashBalance != null)
                 ListTile(
@@ -655,8 +677,8 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                         change == null
                             ? l.returnUnavailable
                             : quote != null && r?.gain == null
-                                ? '${l.priceChangeShort} ${_ratio(quote.change, hidden)}'
-                                : _gain(r, c, hidden),
+                                ? '${l.priceChangeShort} ${!hidden && quote.change > 0 ? "+" : ""}${_ratio(quote.change, hidden)}'
+                                : _gain(r, c, hidden, positionValue: value),
                         textAlign: TextAlign.end,
                         style: SureMoney.style(context,
                             trend: trend, base: theme.labelMedium)),
@@ -819,8 +841,10 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Widget _allocation(
       List<InvestmentAccount> wallets, AppLocalizations l, bool hidden) {
+    final types = wallets.map((w) => w.account.accountType).toSet();
+    final type = types.contains(_allocationType) ? _allocationType : null;
     final chosen = wallets
-        .where((w) => !_crypto || w.account.accountType == 'crypto')
+        .where((w) => type == null || w.account.accountType == type)
         .toList();
     final all = [for (final w in chosen) ...?w.positions];
     final reporting = all.map((h) => h.reportingCurrency).toSet();
@@ -833,6 +857,14 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
     final grouped = <(String, String),
         ({String id, String name, String ticker, double value})>{};
     final invalid = <String>{};
+    final cashByCurrency = <String, double>{};
+    for (final w in chosen) {
+      final cb = moneyValue(w.account.cashBalance);
+      if (cb != null && cb > 0) {
+        cashByCurrency.update(w.account.currency, (v) => v + cb,
+            ifAbsent: () => cb);
+      }
+    }
     if (chosen.every((w) => w.positions != null)) {
       for (final w in chosen) {
         for (final h in w.positions!) {
@@ -863,28 +895,45 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
       }
     }
     final compare = !_byWallet &&
-        !_crypto &&
+        type == null &&
         rows.length == 1 &&
         invalid.isEmpty &&
         _targets.isNotEmpty &&
         rows.values.first.every((r) => r.value >= 0) &&
         rows.values.first.map((r) => r.ticker).toSet().length ==
             rows.values.first.length;
-    return ListView(padding: _scrollPadding(16), children: [
-      Wrap(spacing: 12, children: [
-        SureChip(
-            label: l.cryptoOnly,
-            selected: _crypto,
-            onSelected: (v) => setState(() => _crypto = v)),
+    final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context).textTheme;
+    return ListView(padding: _scrollPadding(SureSpacing.lg), children: [
+      if (types.length > 1) ...[
+        SureSegmentedControl<String>(
+            selected: type ?? 'all',
+            segments: [
+              SureSegment(value: 'all', label: l.commonAll),
+              SureSegment(value: 'crypto', label: l.cryptoAccountType),
+              SureSegment(value: 'investment', label: l.investmentType)
+            ],
+            onChanged: (v) =>
+                setState(() => _allocationType = v == 'all' ? null : v)),
+        const SizedBox(height: SureSpacing.md),
+      ],
+      Row(children: [
+        Expanded(
+          child: Text(
+            cashByCurrency.isEmpty
+                ? l.investmentsWeightBasis
+                : '${l.investmentsWeightBasis} (${cashByCurrency.entries.map((e) => _money(e.value, e.key, hidden)).join(' · ')})',
+            style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+          ),
+        ),
         if (_targetsKey != null)
           TextButton.icon(
               onPressed: _editTargets,
-              icon: const Icon(Icons.tune),
-              label: Text(l.investmentsTargets))
+              icon: const Icon(Icons.tune, size: 18),
+              label: Text(l.investmentsTargets)),
       ]),
-      Text(l.investmentsWeightBasis),
       if (rows.isEmpty) Text(l.investmentsUnavailable),
-      if (!_byWallet && !_crypto && _targets.isNotEmpty && !compare)
+      if (!_byWallet && type == null && _targets.isNotEmpty && !compare)
         Text(l.investmentsTargetsUnavailable),
       for (final e in rows.entries)
         Builder(builder: (context) {
@@ -900,7 +949,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
             Color(0xff548631),
             Color(0xff607490)
           ];
-          final key = (e.key, _byWallet, _crypto);
+          final key = (e.key, _byWallet, type);
           final index = hidden
               ? -1
               : items.indexWhere((r) => r.id == _selectedSlices[key]);
@@ -941,7 +990,17 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                   leading: Icon(Icons.circle,
                       color: colors[i % colors.length], size: 14),
                   title: Text(items[i].name),
-                  trailing: Text(_ratio(items[i].value / total, hidden)),
+                  trailing: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(_money(items[i].value, e.key, hidden),
+                          style: SureMoney.tabular(theme.titleSmall)),
+                      Text(_ratio(items[i].value / total, hidden),
+                          style: theme.bodySmall
+                              ?.copyWith(color: palette.textSecondary)),
+                    ],
+                  ),
                   subtitle: compare
                       ? Text(_targetText(
                           l, items[i].ticker, items[i].value / total, hidden))
@@ -997,9 +1056,9 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                   _performanceType = v == 'all' ? null : v;
                   _performanceWallet = null;
                 })),
-        const SizedBox(height: 8),
+        const SizedBox(height: SureSpacing.md),
       ],
-      if (visible.length > 1)
+      if (visible.length > 1) ...[
         SureSelectField<String?>(
           value: scope?.account.id ?? '',
           decoration: InputDecoration(
@@ -1012,14 +1071,17 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
           ],
           onChanged: (id) => setState(() => _performanceWallet = id),
         ),
-      const SizedBox(height: 8),
-      if (crypto)
+        const SizedBox(height: SureSpacing.md),
+      ],
+      if (crypto) ...[
         SwitchListTile.adaptive(
           title: Text(l.includeCash),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          contentPadding: const EdgeInsets.symmetric(horizontal: SureSpacing.xs),
           value: _includeCash,
           onChanged: _setIncludeCash,
         ),
+        const SizedBox(height: SureSpacing.xs),
+      ],
       SureSegmentedControl<bool>(
           selected: _rateCurve,
           onChanged: (v) => setState(() => _rateCurve = v),
@@ -1081,7 +1143,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
           }
           final theme = Theme.of(context).textTheme;
           return SureCard(
-              margin: const EdgeInsets.only(top: 10),
+              margin: const EdgeInsets.only(top: SureSpacing.lg),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

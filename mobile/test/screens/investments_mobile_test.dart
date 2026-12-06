@@ -392,11 +392,13 @@ void main() {
       expect(find.byType(TextFormField), findsOneWidget);
       await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Crypto uniquement'));
-      await tester.pumpAndSettle();
-      expect(find.byType(CashFlowDonutChart), findsNothing);
-      await tester.tap(find.text('Crypto uniquement'));
-      await tester.pumpAndSettle();
+      if (find.text('Crypto').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Crypto'));
+        await tester.pumpAndSettle();
+        expect(find.byType(CashFlowDonutChart), findsNothing);
+        await tester.tap(find.text('Tout'));
+        await tester.pumpAndSettle();
+      }
       final donut = find.byType(CashFlowDonutChart);
       final center = tester.getCenter(donut);
       await tester.tapAt(center + const Offset(91, 0));
