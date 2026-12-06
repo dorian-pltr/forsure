@@ -1,0 +1,5 @@
+• Investissements → Par portefeuille : cartes harmonisées sur le style de Par titre (solde et gain coloré à droite, période vérifiée en sous-titre, dépliage fluide).
+• Investissements → Performance & Répartition : espacements aérés (16 px) autour des sélecteurs et du champ Portefeuille.
+• Fini le double loader lors du pull-to-refresh sur Accueil, Activité, Investissements, Budget et Échéances : les données en cache restent affichées pendant le rafraîchissement.
+• Cache avec expiration automatique (2 min) : changement d’onglet instantané (y compris Activité) avec rafraîchissement silencieux en arrière-plan dès que les données expirent.
+• Traductions ARB mises à jour (« Marché » et « Ventilée »).

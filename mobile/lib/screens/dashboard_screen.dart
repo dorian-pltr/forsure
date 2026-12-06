@@ -130,8 +130,28 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  static const _staleAfter = Duration(minutes: 2);
+  DateTime? _lastAutoRefreshAt;
+
   void reloadPreferences() {
     _loadPreferences();
+  }
+
+  Future<void> refreshIfStale() async {
+    if (_lastAutoRefreshAt != null &&
+        DateTime.now().difference(_lastAutoRefreshAt!) <= _staleAfter) {
+      return;
+    }
+    _lastAutoRefreshAt = DateTime.now();
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final accountsProvider =
+        Provider.of<AccountsProvider>(context, listen: false);
+    final accessToken = await authProvider.getValidAccessToken();
+    if (!mounted || accessToken == null) return;
+    await accountsProvider.fetchAccounts(
+      accessToken: accessToken,
+      forceSync: true,
+    );
   }
 
   Future<void> _handleRefresh() async {
@@ -374,8 +394,10 @@ class DashboardScreenState extends State<DashboardScreen> {
           Expanded(
             child: Consumer2<AuthProvider, AccountsProvider>(
               builder: (context, authProvider, accountsProvider, _) {
-                // Show loading state during initialization or when loading
-                if (accountsProvider.isInitializing || accountsProvider.isLoading) {
+                // Show loading state only when no accounts are cached yet (avoid double loader on pull-to-refresh)
+                if ((accountsProvider.isInitializing ||
+                        accountsProvider.isLoading) &&
+                    accountsProvider.accounts.isEmpty) {
                   return const SureLoading();
                 }
 

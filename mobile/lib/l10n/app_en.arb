@@ -1462,7 +1462,7 @@
   "cryptoAccountType": "Crypto",
   "portfolioSelector": "Portfolio",
   "positionPriceChange": "Price change",
-  "priceChangeShort": "Price",
+  "priceChangeShort": "Market",
   "verifiedPositionGain": "Verified gain",
   "portfolioTotalValue": "Portfolio value",
   "includeCash": "Include cash",

@@ -24,12 +24,15 @@ class RecentTransactionsScreen extends StatefulWidget {
 
   @override
   State<RecentTransactionsScreen> createState() =>
-      _RecentTransactionsScreenState();
+      RecentTransactionsScreenState();
 }
 
-class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
+class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
+  static const _staleAfter = Duration(minutes: 2);
   final _client = http.Client();
   Map<String, JsonRow> _transfers = {};
+  DateTime? _lastLoadedAt;
+  bool _isRefreshing = false;
   @override
   void dispose() {
     _client.close();
@@ -89,6 +92,7 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         forceSync: false,
       );
       if (mounted) {
+        _lastLoadedAt = DateTime.now();
         setState(() => _initialLoading = false);
         await _loadPairs(accessToken, transactionsProvider.transactions);
       }
@@ -96,19 +100,35 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     if (mounted) setState(() => _initialLoading = false);
   }
 
+  Future<void> refreshIfStale() async {
+    if (_isRefreshing) return;
+    if (_lastLoadedAt == null ||
+        DateTime.now().difference(_lastLoadedAt!) > _staleAfter) {
+      await _refreshTransactions();
+    }
+  }
+
   Future<void> _refreshTransactions() async {
-    final authProvider = context.read<AuthProvider>();
-    final transactionsProvider = context.read<TransactionsProvider>();
+    if (_isRefreshing) return;
+    _isRefreshing = true;
+    try {
+      final authProvider = context.read<AuthProvider>();
+      final transactionsProvider = context.read<TransactionsProvider>();
 
-    final accessToken = await authProvider.getValidAccessToken();
+      final accessToken = await authProvider.getValidAccessToken();
 
-    if (accessToken != null) {
-      await transactionsProvider.fetchTransactions(
-        accessToken: accessToken,
-        forceSync: true,
-      );
-      if (mounted)
-        await _loadPairs(accessToken, transactionsProvider.transactions);
+      if (accessToken != null) {
+        await transactionsProvider.fetchTransactions(
+          accessToken: accessToken,
+          forceSync: true,
+        );
+        if (mounted) {
+          _lastLoadedAt = DateTime.now();
+          await _loadPairs(accessToken, transactionsProvider.transactions);
+        }
+      }
+    } finally {
+      _isRefreshing = false;
     }
   }
 
@@ -192,8 +212,9 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _refreshTransactions,
-        child: _initialLoading || transactionsProvider.isLoading
-            ? const SureLoading()
+        child: (_initialLoading || transactionsProvider.isLoading) &&
+                recentTransactions.isEmpty
+            ? (_isRefreshing ? const SizedBox.shrink() : const SureLoading())
             : recentTransactions.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),

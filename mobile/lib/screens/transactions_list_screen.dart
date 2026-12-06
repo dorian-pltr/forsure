@@ -522,7 +522,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
           Expanded(
             child: Consumer<TransactionsProvider>(
               builder: (context, transactionsProvider, child) {
-          if (transactionsProvider.isLoading) {
+          if (transactionsProvider.isLoading &&
+              transactionsProvider.transactions.isEmpty) {
             return const SureLoading();
           }
 
