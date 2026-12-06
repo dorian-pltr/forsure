@@ -341,15 +341,26 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           future: _history ??= _loadHistory(accounts),
                           builder: (context, snap) {
                             final range = _range();
-                            final report = snap.data ?? _recentReports[range];
+                            final cachedForRange = _recentReports[range];
+                            final isPeriodLoading =
+                                snap.connectionState != ConnectionState.done &&
+                                    cachedForRange == null;
+                            final report = cachedForRange ?? snap.data;
                             final status = snap.hasError && report == null
                                 ? _error(l, snap.error,
                                     () => setState(() => _history = null))
-                                : snap.connectionState != ConnectionState.done &&
+                                : isPeriodLoading &&
                                         report == null &&
                                         !_isRefreshing
                                     ? const SureLoading()
-                                    : const SizedBox.shrink();
+                                    : isPeriodLoading && !_isRefreshing
+                                        ? const Padding(
+                                            padding: EdgeInsets.only(
+                                                bottom: SureSpacing.md),
+                                            child: LinearProgressIndicator(
+                                                minHeight: 2),
+                                          )
+                                        : const SizedBox.shrink();
                             return RefreshIndicator(
                                 onRefresh: _refresh,
                                 child: ListView(
@@ -440,8 +451,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         wallets, await _token(), range.$1, range.$2,
         cancelled: () => !mounted || revision != _revision);
     if (mounted && revision == _revision) {
-      if (_recentReports.length >= 3)
+      if (_recentReports.length >= 6) {
         _recentReports.remove(_recentReports.keys.first);
+      }
       _recentReports[range] = report;
     }
     return report;
@@ -501,10 +513,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   String _date(DateTime d) => DateFormat.yMMMd(_locale).format(d);
+  String _estimatedLabel(AppLocalizations l) =>
+      l.localeName.startsWith('fr') ? 'Estimé' : 'Estimated';
+
   String _gain(PeriodReturn? r, String c, bool hidden,
-      {double? positionValue}) {
-    final gain = r?.gain;
-    final twr = r?.twr;
+      {double? positionValue, bool allowEstimated = false}) {
+    final gain = r?.gain ?? (allowEstimated ? r?.estimatedGain : null);
+    final twr = r?.twr ?? (allowEstimated ? r?.estimatedTwr : null);
     if (gain == null && twr == null) return '—';
     final hideContradictoryMicroTwr = positionValue != null &&
         positionValue < 5.0 &&
@@ -636,21 +651,32 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               currency: w.account.currency
             )];
         final full = days == null ? null : PeriodReturn(days);
+        final hasStrict = full != null && (full.gain != null || full.twr != null);
         final verifiedFallback =
-            full != null && full.gain == null && full.twr == null
-                ? full.latestVerifiedRun
-                : null;
-        final hasFallback = verifiedFallback != null &&
+            full != null && !hasStrict ? full.latestVerifiedRun : null;
+        final useEstimatedFull = full != null &&
+            !hasStrict &&
+            full.hasEstimatedReturn &&
+            full.days.isNotEmpty &&
+            (verifiedFallback == null ||
+                full.days.length > verifiedFallback.days.length);
+        final hasFallback = !hasStrict &&
+            !useEstimatedFull &&
+            verifiedFallback != null &&
             (verifiedFallback.gain != null || verifiedFallback.twr != null) &&
             verifiedFallback.days.isNotEmpty;
         final displayReturn = hasFallback ? verifiedFallback : full;
-        final change = displayReturn?.gain?.toDouble() ?? displayReturn?.twr;
+        final change = useEstimatedFull
+            ? (full.estimatedGain?.toDouble() ?? full.estimatedTwr)
+            : (displayReturn?.gain?.toDouble() ?? displayReturn?.twr);
         final trend = change == null || hidden || change == 0
             ? MoneyTrend.neutral
             : SureMoney.trendForAmount(change);
-        final periodLabel = hasFallback
-            ? '${DateFormat.MMMd(_locale).format(verifiedFallback.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(verifiedFallback.days.last.date)}'
-            : l.periodGain;
+        final periodLabel = useEstimatedFull
+            ? '${_estimatedLabel(l)} · ${DateFormat.MMMd(_locale).format(full.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(full.days.last.date)}'
+            : hasFallback
+                ? '${DateFormat.MMMd(_locale).format(verifiedFallback.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(verifiedFallback.days.last.date)}'
+                : l.periodGain;
         final expanded = _expandedWallets.contains(w.account.id);
         assets.add(SureCard(
             margin: const EdgeInsets.only(bottom: SureSpacing.md),
@@ -688,10 +714,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         style: SureMoney.tabular(theme.titleMedium)),
                     Text(
                         displayReturn == null ||
-                                (displayReturn.gain == null &&
+                                (!useEstimatedFull &&
+                                    displayReturn.gain == null &&
                                     displayReturn.twr == null)
                             ? '—'
-                            : _gain(displayReturn, c, hidden),
+                            : _gain(displayReturn, c, hidden,
+                                allowEstimated: useEstimatedFull),
                         textAlign: TextAlign.end,
                         style: SureMoney.style(context,
                             trend: trend, base: theme.labelMedium)),
@@ -762,6 +790,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         };
         double score(MapEntry<PositionKey, PositionGroup> p) => _sort == 1
             ? (returns[p.key]?.twr ??
+                returns[p.key]?.estimatedTwr ??
                 report?.quoteFor(p.key, p.value)?.change ??
                 double.negativeInfinity)
             : p.value.value ?? double.negativeInfinity;
@@ -799,7 +828,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final symbol =
         g.lots.first.holding.ticker?.replaceFirst('CRYPTO:', '') ?? g.name;
     final quote = r?.twr == null ? report?.quoteFor(entry.key, g) : null;
-    final change = r?.gain?.toDouble() ?? r?.twr ?? quote?.change;
+    final useEstimated =
+        r != null && r.gain == null && r.twr == null && quote == null && r.hasEstimatedReturn;
+    final change = r?.gain?.toDouble() ??
+        r?.twr ??
+        quote?.change ??
+        (useEstimated ? (r.estimatedGain?.toDouble() ?? r.estimatedTwr) : null);
     final trend = change == null || hidden || change == 0
         ? MoneyTrend.neutral
         : SureMoney.trendForAmount(change);
@@ -848,7 +882,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             ? l.returnUnavailable
                             : quote != null && r?.gain == null
                                 ? '${l.priceChangeShort} ${!hidden && quote.change > 0 ? "+" : ""}${_ratio(quote.change, hidden)}'
-                                : _gain(r, c, hidden, positionValue: value),
+                                : useEstimated
+                                    ? '~${_gain(r, c, hidden, positionValue: value, allowEstimated: true)}'
+                                    : _gain(r, c, hidden, positionValue: value),
                         textAlign: TextAlign.end,
                         style: SureMoney.style(context,
                             trend: trend, base: theme.labelMedium)),
@@ -1299,9 +1335,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             }
           }
           final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
-          final chart =
-              crypto && _rateCurve && r.twr == null ? r.latestVerifiedRun : r;
-          final verified = chart.points.where((p) => p.rate != null).lastOrNull;
+          final useEstimatedCurve =
+              _rateCurve && r.twr == null && r.estimatedTwr != null;
+          final chartPoints =
+              useEstimatedCurve ? r.estimatedPoints : r.points;
+          final verified = r.points.where((p) => p.rate != null).lastOrNull;
           final uncheckedDay =
               r.points.where((p) => p.capital == null).firstOrNull?.day.date;
           final affected = <String>[];
@@ -1331,7 +1369,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             investedOnly,
                             _rateCurve
                           )),
-                          points: chart.points,
+                          points: chartPoints,
                           valueLabel: investedOnly
                               ? l.positionValue
                               : l.portfolioTotalValue,
@@ -1341,12 +1379,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           locale: _locale)
                     else
                       Text('••••', style: theme.headlineMedium),
-                    if (chart != r && chart.twr != null)
+                    if (useEstimatedCurve)
                       _observedDates(
-                          chart.days.first.date
-                              .subtract(const Duration(days: 1)),
-                          chart.days.last.date,
-                          theme),
+                          r.days.first.date.subtract(const Duration(days: 1)),
+                          r.days.last.date,
+                          theme,
+                          source: _estimatedLabel(l)),
                     if (cashAtClose != null)
                       Text(l.cashAtClose(_date(last), cash(cashAtClose)),
                           style: theme.bodySmall),
@@ -1391,6 +1429,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       Text('${l.performanceInRange} · ${cash(r.gain)}'),
                       Text('${l.netContributions} · ${cash(r.deposits)}',
                           style: theme.bodySmall),
+                    ] else if (r.hasEstimatedReturn) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                          '${l.performanceInRange} (${_estimatedLabel(l)}) · ${_gain(r, c, hidden, allowEstimated: true)}'),
                     ],
                     if (r.annualizedPersonalReturn != null)
                       ListTile(
@@ -1410,7 +1452,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                   '${_date(y.days.first.date)} – ${_date(y.days.last.date)}'),
                               subtitle: Text(
                                   '${l.netContributions}: ${cash(y.deposits)}'),
-                              trailing: Text(_gain(y, c, hidden)));
+                              trailing: Text(_gain(y, c, hidden,
+                                  allowEstimated: true)));
                         }),
                     ],
                   ]));

@@ -39,6 +39,10 @@ class PeriodReturn {
     var rateKnown = true;
     var flowsKnown = true;
     var contributed = 0;
+    var estGain = 0;
+    var estFactor = 1.0;
+    var estHasCapital = false;
+    var estVerifiedCount = 0;
     DateTime? last;
     int? previous;
     for (final d in days) {
@@ -55,19 +59,44 @@ class PeriodReturn {
       }
       if (denominator > 0) hasCapital = true;
       contributed += d.net;
+      if (d.verified) {
+        estVerifiedCount++;
+        estGain += d.gain;
+        if (denominator > 0) {
+          final step = (d.close + d.withdrawals) / denominator;
+          if (step.isFinite && step > 0) {
+            estFactor *= step;
+            estHasCapital = true;
+          }
+        }
+      }
       points.add(ReturnPoint(
           d,
           flowsKnown ? days.first.open + contributed : null,
           flowsKnown && rateKnown && hasCapital && factor.isFinite
               ? factor - 1
               : null));
+      estimatedPoints.add(ReturnPoint(
+          d,
+          null,
+          estHasCapital && estFactor.isFinite ? estFactor - 1 : null));
       last = d.date;
       previous = d.close;
+    }
+    if (estVerifiedCount > 0) {
+      estimatedGain = estGain;
+      if (estHasCapital && estFactor.isFinite) {
+        estimatedTwr = estFactor - 1;
+      }
     }
   }
   final List<ReturnDay> days;
   final points = <ReturnPoint>[];
+  final estimatedPoints = <ReturnPoint>[];
   bool hasCapital = false;
+  int? estimatedGain;
+  double? estimatedTwr;
+  bool get hasEstimatedReturn => estimatedGain != null || estimatedTwr != null;
   int? get gain => points.lastOrNull?.capital == null
       ? null
       : days.last.close - points.last.capital!;
