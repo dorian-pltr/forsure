@@ -1,0 +1,2 @@
+• Refonte complète de la fiche détail d'un titre (style Finary / Trade Republic) : valeur en grand + badge principal de Plus-value totale (PRU), résumé discret de la période, grille 2×2 (Quantité, Cours, PRU, Total investi), répartition compacte par portefeuille et accordéon « Détails avancés & opérations » fermé par défaut.
+• Onglet Performance épuré : 1 seule barre compacte de filtres en haut (Portefeuille + Tout/Crypto/Placement), badge de gain/perte en tête de carte, et sélecteur de période intégré directement sous la courbe (1M · 3M · YTD · 1A · Tout).
