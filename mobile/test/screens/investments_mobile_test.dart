@@ -380,13 +380,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('PRU'), findsOneWidget);
       await capture(tester, 'detail-${width.toInt()}');
-      await tester.drag(
-          find.byType(DraggableScrollableSheet), const Offset(0, -320));
+      final sheetList = find.descendant(
+          of: find.byType(DraggableScrollableSheet),
+          matching: find.byType(ListView));
+      await tester.drag(sheetList, const Offset(0, -320));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Détails avancés & opérations'));
+      await tester.drag(sheetList, const Offset(0, -320));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Détails avancés & opérations'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Date de position'));
+      await tester.drag(sheetList, const Offset(0, -320));
+      await tester.pumpAndSettle();
       expect(find.text('Date de position'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
