@@ -1,0 +1,2 @@
+• Nouveau composant SureSkeleton (shimmer iOS) avec propriété isLoading sur les composants de données : les libellés et valeurs stables restent fixes tandis que seuls les chiffres en cours de recalcul affichent une animation shimmer (Investissements, Budget, Flux de trésorerie) — suppression des barres de chargement linéaires.
+• Fiche détail d'un titre (ex. Bitcoin) désormais 100 % cohérente avec la liste : affiche le gain estimé sur toute la période sélectionnée avec ses dates, juste au-dessus du gain vérifié.

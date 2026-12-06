@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/sure_colors.dart';
 import 'money_text.dart';
+import 'sure_skeleton.dart';
 
 /// Reusable gain/loss display widget used across Investments (position rows,
 /// wallet cards, detail sheets, performance summary, and annual returns).
@@ -21,6 +22,8 @@ class SureReturnText extends StatelessWidget {
     this.style,
     this.textAlign = TextAlign.end,
     this.pill = false,
+    this.isLoading = false,
+    this.skeletonWidth = 96,
     this.emptyText = '—',
   });
 
@@ -33,6 +36,8 @@ class SureReturnText extends StatelessWidget {
   final TextStyle? style;
   final TextAlign textAlign;
   final bool pill;
+  final bool isLoading;
+  final double skeletonWidth;
   final String emptyText;
 
   MoneyTrend _trend(double? value) {
@@ -44,6 +49,21 @@ class SureReturnText extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = SureColors.of(context).palette;
     final baseStyle = style ?? Theme.of(context).textTheme.labelMedium;
+    if (isLoading) {
+      final height = (baseStyle?.fontSize ?? 13) + 2;
+      final alignment = textAlign == TextAlign.start
+          ? AlignmentDirectional.centerStart
+          : AlignmentDirectional.centerEnd;
+      return Align(
+        alignment: alignment,
+        widthFactor: 1,
+        child: SureSkeleton.box(
+          width: skeletonWidth,
+          height: pill ? height + 6 : height,
+          borderRadius: pill ? 8 : 6,
+        ),
+      );
+    }
     final hasAmount = amountText != null && amountText!.isNotEmpty;
     final hasPercent = percentText != null && percentText!.isNotEmpty;
 
