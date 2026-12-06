@@ -27,12 +27,16 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   final _dashboardKey = GlobalKey<DashboardScreenState>();
+  final _investmentsKey = GlobalKey<InvestmentsScreenState>();
+  final _transactionsKey = GlobalKey<RecentTransactionsScreenState>();
+  final _budgetsKey = GlobalKey<BudgetsScreenState>();
   final _visitedTabs = <_Tab>{};
   _Tab? _selectedTab;
   bool _settingsOpen = false;
   bool _floatingTabs = false;
 
   void _selectTab(_Tab tab) {
+    final alreadyVisited = _visitedTabs.contains(tab);
     setState(() {
       _visitedTabs.add(tab);
       _selectedTab = tab;
@@ -41,6 +45,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
     if (tab == _Tab.home) {
       _dashboardKey.currentState?.reloadPreferences();
+      if (alreadyVisited) _dashboardKey.currentState?.refreshIfStale();
+    } else if (tab == _Tab.transactions && alreadyVisited) {
+      _transactionsKey.currentState?.refreshIfStale();
+    } else if (tab == _Tab.invest && alreadyVisited) {
+      _investmentsKey.currentState?.refreshIfStale();
+    } else if (tab == _Tab.budgets && alreadyVisited) {
+      _budgetsKey.currentState?.refreshIfStale();
     }
   }
 
@@ -66,9 +77,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   bool _isTabMounted(_Tab tab, _Tab selectedTab, _Tab firstTab) {
-    // The account detail screens share the transaction provider. Reopen this
-    // screen to reload the across-account view after an account was selected.
-    if (tab == _Tab.transactions) return tab == selectedTab;
     return tab == firstTab || _visitedTabs.contains(tab);
   }
 
@@ -76,9 +84,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     return switch (tab) {
       _Tab.home => DashboardScreen(
           key: _dashboardKey, onInvest: () => _selectTab(_Tab.invest)),
-      _Tab.invest => InvestmentsScreen(appBarActions: actions),
-      _Tab.transactions => RecentTransactionsScreen(appBarActions: actions),
-      _Tab.budgets => BudgetsScreen(appBarActions: actions),
+      _Tab.invest =>
+        InvestmentsScreen(key: _investmentsKey, appBarActions: actions),
+      _Tab.transactions => RecentTransactionsScreen(
+          key: _transactionsKey, appBarActions: actions),
+      _Tab.budgets => BudgetsScreen(key: _budgetsKey, appBarActions: actions),
       _Tab.more => MoreScreen(assistantEnabled: assistantEnabled),
       _Tab.intro => IntroScreen(
           onStartChat:

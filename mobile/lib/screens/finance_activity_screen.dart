@@ -68,10 +68,14 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
         '${a['due_on'] ?? ''}'.compareTo('${b['due_on'] ?? ''}'));
   }
 
+  List<JsonRow>? _cachedRows;
+
   Future<void> _refresh() async {
-    setState(() => data = _load());
+    final next = _load();
+    setState(() => data = next);
     try {
-      await data;
+      final result = await next;
+      _cachedRows = result;
     } catch (_) {/* Shown by builder. */}
   }
 
@@ -85,11 +89,13 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
         body: FutureBuilder<List<JsonRow>>(
             future: data,
             builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done)
+              if (snap.hasData) _cachedRows = snap.data;
+              final rows = snap.data ?? _cachedRows;
+              if (snap.connectionState != ConnectionState.done && rows == null)
                 return const SureLoading();
-              if (snap.hasError)
+              if (snap.hasError && rows == null)
                 return SureStatus(title:snap.error is StateError ? l.transactionEditSessionExpired : l.activityUnavailable,onRetry:_refresh);
-              final rows = snap.data ?? [];
+              final list = rows ?? [];
               return RefreshIndicator(
                   onRefresh: _refresh,
                   child: ListView(
@@ -98,10 +104,10 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
                           16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
                       children: [
                         SureListGroup(children: [
-                          if (rows.isEmpty)
+                          if (list.isEmpty)
                             SureListRow(
                                 title: isSync ? l.noConnections : l.noBills),
-                          for (final row in rows)
+                          for (final row in list)
                             if (isSync)
                               _connection(row, l)
                             else

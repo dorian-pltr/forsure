@@ -40,15 +40,18 @@ class BudgetsScreen extends StatefulWidget {
   final Future<String?> Function()? accessTokenLoader;
 
   @override
-  State<BudgetsScreen> createState() => _BudgetsScreenState();
+  State<BudgetsScreen> createState() => BudgetsScreenState();
 }
 
 enum _CategoryFilter { all, overBudget }
 
-class _BudgetsScreenState extends State<BudgetsScreen> {
+class BudgetsScreenState extends State<BudgetsScreen> {
+  static const _staleAfter = Duration(minutes: 2);
   late final BudgetsProvider _provider;
   late final bool _ownsProvider;
   _CategoryFilter _filter = _CategoryFilter.all;
+  bool _isRefreshing = false;
+  DateTime? _lastLoadedAt;
 
   @override
   void initState() {
@@ -80,14 +83,33 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     return context.read<AuthProvider>().getValidAccessToken();
   }
 
-  Future<void> _load({bool forceRefresh = false}) async {
-    final token = await _accessToken();
-    if (!mounted) return;
-    if (token == null) {
-      _provider.markUnauthorized();
-      return;
+  Future<void> refreshIfStale() async {
+    if (_isRefreshing) return;
+    if (_lastLoadedAt == null ||
+        DateTime.now().difference(_lastLoadedAt!) > _staleAfter) {
+      await _load(forceRefresh: true, pullToRefresh: false);
     }
-    await _provider.loadMonth(accessToken: token, forceRefresh: forceRefresh);
+  }
+
+  Future<void> _load({
+    bool forceRefresh = false,
+    bool pullToRefresh = false,
+  }) async {
+    if (pullToRefresh && mounted) setState(() => _isRefreshing = true);
+    try {
+      final token = await _accessToken();
+      if (!mounted) return;
+      if (token == null) {
+        _provider.markUnauthorized();
+        return;
+      }
+      await _provider.loadMonth(accessToken: token, forceRefresh: forceRefresh);
+      if (mounted && _provider.hasLoadedMonth) {
+        _lastLoadedAt = DateTime.now();
+      }
+    } finally {
+      if (pullToRefresh && mounted) setState(() => _isRefreshing = false);
+    }
   }
 
   void _changeMonth(VoidCallback change) {
@@ -169,7 +191,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => _load(forceRefresh: true),
+        onRefresh: () => _load(forceRefresh: true, pullToRefresh: true),
         child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -237,7 +259,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final palette = SureColors.of(context).palette;
 
     if (provider.isLoading && !provider.hasLoadedMonth) {
-      return const [SureLoading()];
+      return _isRefreshing ? const [SizedBox.shrink()] : const [SureLoading()];
     }
 
     // A failed refresh keeps the month already loaded on screen (with a

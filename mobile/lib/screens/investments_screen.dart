@@ -35,18 +35,23 @@ class InvestmentsScreen extends StatefulWidget {
   final List<Widget>? appBarActions;
 
   @override
-  State<InvestmentsScreen> createState() => _InvestmentsScreenState();
+  State<InvestmentsScreen> createState() => InvestmentsScreenState();
 }
 
-class _InvestmentsScreenState extends State<InvestmentsScreen> {
+class InvestmentsScreenState extends State<InvestmentsScreen> {
+  static const _staleAfter = Duration(minutes: 2);
   late final _service = widget.service ?? InvestmentsService();
   late final _auth = context.read<AuthProvider>();
   late final _targetsKey = _auth.user == null
       ? null
       : 'investment_targets.${ApiConfig.baseUrl}.${_auth.user!.id}';
   late Future<List<InvestmentAccount>> _positions;
+  List<InvestmentAccount>? _cachedPositions;
+  DateTime? _lastPositionsAt;
+  bool _isRefreshing = false;
   Future<PortfolioReport>? _history;
   final _recentReports = <(DateTime?, DateTime), PortfolioReport>{};
+  final _expandedWallets = <String>{};
   int _revision = 0;
   bool _byWallet = false, _rateCurve = false;
   String? _allocationType;
@@ -82,10 +87,23 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   Future<List<InvestmentAccount>> _loadPositions() async {
-    return _service.positions(await _token());
+    final result = await _service.positions(await _token());
+    _cachedPositions = result;
+    _lastPositionsAt = DateTime.now();
+    return result;
+  }
+
+  Future<void> refreshIfStale() async {
+    if (_isRefreshing) return;
+    if (_lastPositionsAt == null ||
+        DateTime.now().difference(_lastPositionsAt!) > _staleAfter) {
+      await _refresh();
+    }
   }
 
   Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    _isRefreshing = true;
     final next = _loadPositions();
     setState(() {
       _revision++;
@@ -97,6 +115,8 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
       await next;
     } catch (_) {
       // The FutureBuilder displays the error and the retry action.
+    } finally {
+      _isRefreshing = false;
     }
   }
 
@@ -225,12 +245,15 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
       body: FutureBuilder<List<InvestmentAccount>>(
         future: _positions,
         builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
+          final accounts = snapshot.data ?? _cachedPositions;
+          if (snapshot.connectionState != ConnectionState.done &&
+              accounts == null) {
             return const SureLoading();
           }
-          if (snapshot.hasError) return _error(l, snapshot.error, _refresh);
-          final accounts = snapshot.data ?? [];
-          if (accounts.isEmpty) {
+          if (snapshot.hasError && accounts == null) {
+            return _error(l, snapshot.error, _refresh);
+          }
+          if (accounts == null || accounts.isEmpty) {
             return SureStatus(
                 title: l.investmentsNoAccounts,
                 icon: Icons.account_balance_wallet_outlined);
@@ -239,7 +262,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                    SureSpacing.lg, SureSpacing.xs, SureSpacing.lg, SureSpacing.md),
+                    SureSpacing.xl, SureSpacing.xs, SureSpacing.xl, SureSpacing.lg),
                 child: _viewSelector(l),
               ),
               _controls(l),
@@ -249,14 +272,14 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                       : FutureBuilder<PortfolioReport>(
                           future: _history ??= _loadHistory(accounts),
                           builder: (context, snap) {
-                            final report =
-                                snap.connectionState == ConnectionState.done
-                                    ? snap.data
-                                    : null;
-                            final status = snap.hasError
+                            final range = _range();
+                            final report = snap.data ?? _recentReports[range];
+                            final status = snap.hasError && report == null
                                 ? _error(l, snap.error,
                                     () => setState(() => _history = null))
-                                : snap.connectionState != ConnectionState.done
+                                : snap.connectionState != ConnectionState.done &&
+                                        report == null &&
+                                        !_isRefreshing
                                     ? const SureLoading()
                                     : const SizedBox.shrink();
                             return RefreshIndicator(
@@ -264,7 +287,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                                 child: ListView(
                                     physics:
                                         const AlwaysScrollableScrollPhysics(),
-                                    padding: _scrollPadding(SureSpacing.lg),
+                                    padding: _scrollPadding(SureSpacing.xl),
                                     children: [
                                       status,
                                       if (_view == _View.positions)
@@ -467,11 +490,12 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
       };
       return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: SureSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(
+              SureSpacing.xl, 0, SureSpacing.xl, SureSpacing.xs),
           child: Row(children: [
             for (final p in quick.entries)
               Padding(
-                  padding: const EdgeInsetsDirectional.only(end: SureSpacing.xs),
+                  padding: const EdgeInsetsDirectional.only(end: SureSpacing.sm),
                   child: SureChip(
                       label: p.value,
                       selected: _period == p.key,
@@ -495,10 +519,11 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
           ]));
     }
     return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SureSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(
+            SureSpacing.xl, 0, SureSpacing.xl, SureSpacing.xs),
         child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Wrap(spacing: SureSpacing.sm, runSpacing: SureSpacing.xs, children: [
+            child: Wrap(spacing: SureSpacing.md, runSpacing: SureSpacing.sm, children: [
               if (_view != _View.performance)
                 filter(Icons.layers_outlined, _byWallet,
                     {false: l.bySecurity, true: l.byWallet}, _group),
@@ -534,6 +559,8 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
     }
     final assets = <Widget>[];
     if (_byWallet) {
+      final theme = Theme.of(context).textTheme;
+      final palette = SureColors.of(context).palette;
       for (final w in wallets) {
         final c = w.account.currency,
             days = report?.wallets[(
@@ -548,27 +575,102 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
         final hasFallback = verifiedFallback != null &&
             (verifiedFallback.gain != null || verifiedFallback.twr != null) &&
             verifiedFallback.days.isNotEmpty;
-        final gainSummary = hasFallback
-            ? '${l.verifiedPositionGain} (${DateFormat.MMMd(_locale).format(verifiedFallback.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(verifiedFallback.days.last.date)}) : ${_gain(verifiedFallback, c, hidden)}'
-            : '${l.periodGain} ${_gain(full, c, hidden)}';
-        assets.add(ExpansionTile(
-            title: Text(w.account.name),
-            subtitle: Text(
-                '${_masked(displayBalance(context, w.account), hidden)} · $gainSummary'),
-            children: [
-              if (w.account.cashBalance != null)
-                ListTile(
-                    title: Text(l.brokerCash),
-                    trailing:
-                        Text(_apiPrice(w.account.cashBalance, c, hidden))),
-              if (w.positions == null)
-                Text(l.investmentsUnavailable)
-              else if (w.positions!.isEmpty)
-                Text(l.investmentsNoPositions)
-              else
-                for (final e in groupPositions([w]).entries)
-                  _positionTile(e, l, hidden, report, wallet: w),
-            ]));
+        final displayReturn = hasFallback ? verifiedFallback : full;
+        final change = displayReturn?.gain?.toDouble() ?? displayReturn?.twr;
+        final trend = change == null || hidden || change == 0
+            ? MoneyTrend.neutral
+            : SureMoney.trendForAmount(change);
+        final periodLabel = hasFallback
+            ? '${DateFormat.MMMd(_locale).format(verifiedFallback.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(verifiedFallback.days.last.date)}'
+            : l.periodGain;
+        final expanded = _expandedWallets.contains(w.account.id);
+        assets.add(SureCard(
+            margin: const EdgeInsets.only(bottom: SureSpacing.md),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            onTap: () => setState(() {
+                  if (expanded) {
+                    _expandedWallets.remove(w.account.id);
+                  } else {
+                    _expandedWallets.add(w.account.id);
+                  }
+                }),
+            child: Row(children: [
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(w.account.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(periodLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.bodySmall
+                            ?.copyWith(color: palette.textSecondary)),
+                  ])),
+              const SizedBox(width: SureSpacing.md),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                    Text(_masked(displayBalance(context, w.account), hidden),
+                        textAlign: TextAlign.end,
+                        style: SureMoney.tabular(theme.titleMedium)),
+                    Text(
+                        displayReturn == null ||
+                                (displayReturn.gain == null &&
+                                    displayReturn.twr == null)
+                            ? '—'
+                            : _gain(displayReturn, c, hidden),
+                        textAlign: TextAlign.end,
+                        style: SureMoney.style(context,
+                            trend: trend, base: theme.labelMedium)),
+                  ])),
+              const SizedBox(width: 5),
+              Icon(
+                  expanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
+                  size: 20,
+                  color: palette.textSubdued),
+            ])));
+        if (expanded) {
+          assets.add(Padding(
+              padding: const EdgeInsets.only(
+                  left: SureSpacing.lg, bottom: SureSpacing.md),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (w.account.cashBalance != null)
+                      SureCard(
+                          margin: const EdgeInsets.only(bottom: SureSpacing.md),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          child: Row(children: [
+                            Expanded(
+                                child: Text(l.brokerCash,
+                                    style: theme.bodyMedium?.copyWith(
+                                        color: palette.textSecondary))),
+                            Text(_apiPrice(w.account.cashBalance, c, hidden),
+                                style: SureMoney.tabular(theme.titleSmall)),
+                          ])),
+                    if (w.positions == null)
+                      Padding(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: SureSpacing.md),
+                          child: Text(l.investmentsUnavailable))
+                    else if (w.positions!.isEmpty)
+                      Padding(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: SureSpacing.md),
+                          child: Text(l.investmentsNoPositions))
+                    else
+                      for (final e in groupPositions([w]).entries)
+                        _positionTile(e, l, hidden, report, wallet: w),
+                  ])));
+        }
       }
     } else {
       for (final e in byCurrency.entries) {
@@ -904,7 +1006,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
             rows.values.first.length;
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
-    return ListView(padding: _scrollPadding(SureSpacing.lg), children: [
+    return ListView(padding: _scrollPadding(SureSpacing.xl), children: [
       if (types.length > 1) ...[
         SureSegmentedControl<String>(
             selected: type ?? 'all',
@@ -915,7 +1017,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
             ],
             onChanged: (v) =>
                 setState(() => _allocationType = v == 'all' ? null : v)),
-        const SizedBox(height: SureSpacing.md),
+        const SizedBox(height: SureSpacing.xl),
       ],
       Row(children: [
         Expanded(
@@ -1056,22 +1158,25 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
                   _performanceType = v == 'all' ? null : v;
                   _performanceWallet = null;
                 })),
-        const SizedBox(height: SureSpacing.md),
+        const SizedBox(height: SureSpacing.xl),
       ],
       if (visible.length > 1) ...[
-        SureSelectField<String?>(
-          value: scope?.account.id ?? '',
-          decoration: InputDecoration(
-              labelText: l.portfolioSelector,
-              prefixIcon: const Icon(Icons.account_balance_wallet_outlined)),
-          items: [
-            SureOption(value: '', label: l.performanceScope),
-            for (final w in visible)
-              SureOption(value: w.account.id, label: w.account.name)
-          ],
-          onChanged: (id) => setState(() => _performanceWallet = id),
+        Padding(
+          padding: const EdgeInsets.only(top: SureSpacing.xs),
+          child: SureSelectField<String?>(
+            value: scope?.account.id ?? '',
+            decoration: InputDecoration(
+                labelText: l.portfolioSelector,
+                prefixIcon: const Icon(Icons.account_balance_wallet_outlined)),
+            items: [
+              SureOption(value: '', label: l.performanceScope),
+              for (final w in visible)
+                SureOption(value: w.account.id, label: w.account.name)
+            ],
+            onChanged: (id) => setState(() => _performanceWallet = id),
+          ),
         ),
-        const SizedBox(height: SureSpacing.md),
+        const SizedBox(height: SureSpacing.xl),
       ],
       if (crypto) ...[
         SwitchListTile.adaptive(
@@ -1080,7 +1185,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
           value: _includeCash,
           onChanged: _setIncludeCash,
         ),
-        const SizedBox(height: SureSpacing.xs),
+        const SizedBox(height: SureSpacing.md),
       ],
       SureSegmentedControl<bool>(
           selected: _rateCurve,
@@ -1143,7 +1248,7 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
           }
           final theme = Theme.of(context).textTheme;
           return SureCard(
-              margin: const EdgeInsets.only(top: SureSpacing.lg),
+              margin: const EdgeInsets.only(top: SureSpacing.xl),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
