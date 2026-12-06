@@ -1,0 +1,4 @@
+• Investissements : calcul de performance estimée sur toute la période sélectionnée (3 mois, YTD, 1 an, Tout, années) même lorsqu'un jour non vérifié interrompt la série stricte — fini les chiffres figés sur les derniers jours réconciliés, l'historique complet depuis mai 2025 s'affiche clairement (avec mention « Estimé »).
+• Courbe de rendement (Performance) et rendements annuels désormais tracés sur toute la période sélectionnée.
+• Fine barre de chargement (LinearProgressIndicator) ajoutée lors des changements de période ou rechargements silencieux sur Investissements, Budget et Flux de trésorerie (sans masquer les données déjà affichées).
+• Cache mémoire des rapports Investissements étendu à 6 périodes pour basculer instantanément entre 1M, 3M, YTD, 1A et Tout.

@@ -189,4 +189,22 @@ void main() {
     expect(r.twr, closeTo(.09, 1e-10));
     expect(count['holdings'], 2);
   });
+
+  test('estimated return bridges an unverified day across the full period', () {
+    final p = PeriodReturn([
+      ReturnDay(DateTime.utc(2026, 1, 1), 10000, 11000, verified: true),
+      ReturnDay(DateTime.utc(2026, 1, 2), 11000, 16000, verified: false),
+      ReturnDay(DateTime.utc(2026, 1, 3), 16000, 17600, verified: true),
+    ]);
+    // Strict series stays null because of the unverified bridge day
+    expect(p.gain, isNull);
+    expect(p.twr, isNull);
+    expect(p.latestVerifiedRun.days.length, 1);
+    // Full-period estimated return chains both verified days (+10% then +10% = +21%)
+    expect(p.hasEstimatedReturn, isTrue);
+    expect(p.estimatedGain, 2600);
+    expect(p.estimatedTwr, closeTo(0.21, 1e-10));
+    expect(p.estimatedPoints.length, 3);
+    expect(p.estimatedPoints.last.rate, closeTo(0.21, 1e-10));
+  });
 }

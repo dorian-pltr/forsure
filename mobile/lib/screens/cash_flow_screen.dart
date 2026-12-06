@@ -263,6 +263,11 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
             if (report == null)
               _buildPlaceholder(context)
             else ...[
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: SureSpacing.md),
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
               _SummaryCard(
                 report: report,
                 stale: _stale.contains(_period),

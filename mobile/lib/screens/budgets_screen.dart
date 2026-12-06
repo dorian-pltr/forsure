@@ -399,9 +399,11 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       );
     }
 
-    if (provider.isLoading) {
-      widgets.add(const Center(child: SureSpinner(size: 16)));
-      widgets.add(const SizedBox(height: SureSpacing.md));
+    if (provider.isLoading && !_isRefreshing) {
+      widgets.add(const Padding(
+        padding: EdgeInsets.only(bottom: SureSpacing.md),
+        child: LinearProgressIndicator(minHeight: 2),
+      ));
     }
 
     widgets.add(BudgetSummaryCard(budget: budget, hideAmounts: hideAmounts));
