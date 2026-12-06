@@ -162,16 +162,19 @@ class _DonutPainter extends CustomPainter {
       final sweep = segment.value / total * math.pi * 2;
       final drawn = math.max(0.0, sweep - gap);
       if (drawn > 0) {
+        final isSelected = selected == null ||
+            (selected! >= 0 &&
+                selected! < segments.length &&
+                identical(segments[selected!], segment));
         canvas.drawArc(
             rect,
             start + gap / 2,
             drawn,
             false,
             paint
-              ..color =
-                  selected == null || identical(segments[selected!], segment)
-                      ? segment.color
-                      : segment.color.withValues(alpha: .28));
+              ..color = isSelected
+                  ? segment.color
+                  : segment.color.withValues(alpha: .28));
       }
       start += sweep;
     }

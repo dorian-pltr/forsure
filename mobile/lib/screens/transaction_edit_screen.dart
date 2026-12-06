@@ -209,15 +209,12 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     List<models.Category> categories,
   ) {
     final l = AppLocalizations.of(context);
-    final items = <SureOption<String?>>[];
-    if (_selectedCategoryId == null) {
-      items.add(
-        SureOption<String?>(
-          value: null,
-          label: l.transactionEditNoCategory,
-        ),
-      );
-    }
+    final items = <SureOption<String?>>[
+      SureOption<String?>(
+        value: null,
+        label: l.transactionEditNoCategory,
+      ),
+    ];
 
     final hasCurrent = _selectedCategoryId == null ||
         categories.any((category) => category.id == _selectedCategoryId);
@@ -244,15 +241,12 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
 
   List<SureOption<String?>> _merchantItems(List<Merchant> merchants) {
     final l = AppLocalizations.of(context);
-    final items = <SureOption<String?>>[];
-    if (_selectedMerchantId == null) {
-      items.add(
-        SureOption<String?>(
-          value: null,
-          label: l.transactionEditNoMerchant,
-        ),
-      );
-    }
+    final items = <SureOption<String?>>[
+      SureOption<String?>(
+        value: null,
+        label: l.transactionEditNoMerchant,
+      ),
+    ];
 
     final hasCurrent = _selectedMerchantId == null ||
         merchants.any((merchant) => merchant.id == _selectedMerchantId);

@@ -127,6 +127,10 @@ class _PortfolioCurveState extends State<PortfolioCurve> {
                       onTapDown: (e) => inspect(e.localPosition.dx),
                       onHorizontalDragUpdate: (e) =>
                           inspect(e.localPosition.dx),
+                      onHorizontalDragEnd: (_) =>
+                          setState(() => selectedDay = null),
+                      onHorizontalDragCancel: () =>
+                          setState(() => selectedDay = null),
                       child: SizedBox(
                           width: double.infinity,
                           height: 160,
@@ -226,5 +230,10 @@ class _Lines extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Lines old) => true;
+  bool shouldRepaint(_Lines old) =>
+      old.active != active ||
+      old.low != low ||
+      old.high != high ||
+      old.first != first ||
+      old.main.length != main.length;
 }

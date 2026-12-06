@@ -612,7 +612,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                         ],
                       )
                     : ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(
+                  16, 16, 16, 88 + MediaQuery.paddingOf(context).bottom),
               itemCount: entries.length,
               itemBuilder: (context, index) {
                 final entry = entries[index];
@@ -663,7 +664,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                             : null,
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
+                          padding: EdgeInsets.fromLTRB(
+                  16, 16, 16, 88 + MediaQuery.paddingOf(context).bottom),
                           child: Row(
                             children: [
                             if (_isSelectionMode)
@@ -833,8 +835,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                                           width: 1,
                                         ),
                                       ),
-                                      child: const Text(
-                                        'Undo',
+                                      child: Text(
+                                        AppLocalizations.of(context).commonUndo,
                                         style: TextStyle(
                                           color: Colors.blue,
                                           fontSize: 11,
