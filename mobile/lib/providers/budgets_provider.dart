@@ -26,14 +26,14 @@ class BudgetsProvider with ChangeNotifier {
   })  : _service = service ?? BudgetsService(),
         _clock = clock ?? DateTime.now,
         _isOffline = isOffline ?? (() => false),
-        _cacheRepo = cache ?? CacheRepository.instance {
+        _cacheRepo = cache ?? (service == null ? CacheRepository.instance : null) {
     _month = _firstOfMonth(_clock());
   }
 
   final BudgetsService _service;
   final DateTime Function() _clock;
   final bool Function() _isOffline;
-  final CacheRepository _cacheRepo;
+  final CacheRepository? _cacheRepo;
   final LogService _log = LogService.instance;
 
   /// Concurrent per-category requests while assembling a month.
@@ -484,7 +484,9 @@ class BudgetsProvider with ChangeNotifier {
   static String _diskKey(String monthKey) => 'budgets:month:$monthKey';
 
   Future<CacheSnapshot?> _hydrateMonthFromDisk(String monthKey) async {
-    final snap = await _cacheRepo.read(_diskKey(monthKey), allowExpired: true);
+    final repo = _cacheRepo;
+    if (repo == null) return null;
+    final snap = await repo.read(_diskKey(monthKey), allowExpired: true);
     if (snap == null || snap.payload is! Map) return null;
     try {
       final data =
@@ -498,7 +500,9 @@ class BudgetsProvider with ChangeNotifier {
   }
 
   Future<void> _persistMonthToDisk(String monthKey, _MonthData data) async {
-    await _cacheRepo.write(
+    final repo = _cacheRepo;
+    if (repo == null) return;
+    await repo.write(
       _diskKey(monthKey),
       data.toJson(),
       ttl: CacheTtls.budgets,
