@@ -8,14 +8,25 @@
       "name": "Sure Community",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 8 · Companion app for self-hosted Sure",
+      "subtitle": "Build 9 · Companion app for self-hosted Sure",
       "localizedDescription": "Independent Sure fork with a compact navigation bar and a native view of investment positions, allocation and market returns. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.8/public/android-chrome-512x512.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.9/public/android-chrome-512x512.png",
       "version": "2026.11.30",
-      "versionDate": "2026-12-05",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.8/Sure-Community-2026.11.30-8-unsigned.ipa",
-      "size": 11300453,
+      "versionDate": "2026-12-06",
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.9/Sure-Community-2026.11.30-9-unsigned.ipa",
+      "size": 11305848,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "9",
+          "marketingVersion": "2026.11.30.9",
+          "date": "2026-12-06",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.9/Sure-Community-2026.11.30-9-unsigned.ipa",
+          "size": 11305848,
+          "minOSVersion": "15.0",
+          "sha256": "e0cd226453b4a04dcbc5db7c5c30db3533e5a69efb223de9a4bb016002ba4a15",
+          "localizedDescription": "Build 9 · 2026.11.30.9 — • Investissements → Positions : repli marché clairement labellisé (« Marché +X % ») lorsque le gain personnel est incomplet, suppression des pourcentages TWR trompeurs sur micro-positions, et repli « Gain vérifié » avec dates en vue Par portefeuille.\n• Investissements → Répartition : nouveau sélecteur segmenté Tout / Crypto / Placement aligné sur Performance, affichage des montants en € avec les pourcentages, et rappel des liquidités exclues.\n• Investissements → Performance : marges et espacements harmonisés avec le reste de l’app, et réinitialisation fluide du curseur sur la courbe au relâchement.\n• Correctifs globaux : semaine lundi → dimanche et filtrage des doublons ventilés dans Calendrier, pull-to-refresh corrigé dans Activité, marges basses iOS complétées, null-safety Échéances et corrections de traductions françaises."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "8",
@@ -89,9 +100,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "8",
-      "marketingVersion": "2026.11.30.8",
-      "versionDescription": "Build 8 · 2026.11.30.8 — • Sur iOS 26, la barre d’onglets Liquid Glass flotte au-dessus des listes. Le contenu défile derrière elle et la dernière ligne reste accessible.\n• Dans Investissements, le graphique Crypto inclut les liquidités par défaut et indique leur montant. Désactivez « Inclure les liquidités » pour isoler les positions. En cas de mouvements incomplets, la fiche distingue le gain personnel vérifié de la variation du cours et précise les dates et la source.\n• Les détails de l’historique se déplient à la demande sous la courbe.\n• Budget affiche les mois, les périodes personnalisées et les montants dans la langue de l’app."
+      "buildVersion": "9",
+      "marketingVersion": "2026.11.30.9",
+      "versionDescription": "Build 9 · 2026.11.30.9 — • Investissements → Positions : repli marché clairement labellisé (« Marché +X % ») lorsque le gain personnel est incomplet, suppression des pourcentages TWR trompeurs sur micro-positions, et repli « Gain vérifié » avec dates en vue Par portefeuille.\n• Investissements → Répartition : nouveau sélecteur segmenté Tout / Crypto / Placement aligné sur Performance, affichage des montants en € avec les pourcentages, et rappel des liquidités exclues.\n• Investissements → Performance : marges et espacements harmonisés avec le reste de l’app, et réinitialisation fluide du curseur sur la courbe au relâchement.\n• Correctifs globaux : semaine lundi → dimanche et filtrage des doublons ventilés dans Calendrier, pull-to-refresh corrigé dans Activité, marges basses iOS complétées, null-safety Échéances et corrections de traductions françaises."
     }
   ],
   "news": []
