@@ -23,13 +23,9 @@ class CategoriesProvider with ChangeNotifier {
   String? get error => _error;
   bool get hasFetched => _hasFetched;
 
-  Future<void> fetchCategories({
-    required String accessToken,
-    bool forceRefresh = false,
-  }) async {
+  Future<void> fetchCategories({required String accessToken}) async {
     if (_isLoading) return;
-    if (!forceRefresh &&
-        _hasFetched &&
+    if (_hasFetched &&
         _lastFetchedAt != null &&
         DateTime.now().difference(_lastFetchedAt!) <= CacheTtls.references) {
       return;
@@ -45,7 +41,7 @@ class CategoriesProvider with ChangeNotifier {
         _hasFetched = _categories.isNotEmpty;
         _lastFetchedAt = snap.fetchedAt;
         notifyListeners();
-        if (!forceRefresh && snap.isFreshAt(DateTime.now())) {
+        if (snap.isFreshAt(DateTime.now())) {
           return;
         }
       }
