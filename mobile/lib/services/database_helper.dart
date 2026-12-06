@@ -13,11 +13,15 @@ class DatabaseHelper {
   static final Map<String, Map<String, dynamic>> _memoryAccounts = {};
   static final Map<String, Map<String, dynamic>> _memoryApiCache = {};
   static bool _webStorageLogged = false;
+  static bool _fallbackToMemory = false;
   final LogService _log = LogService.instance;
 
   DatabaseHelper._init();
 
-  bool get _useInMemoryStore => kIsWeb;
+  bool get _useInMemoryStore => kIsWeb || _fallbackToMemory;
+
+  bool _isMissingDatabaseFactory(Object e) =>
+      e is StateError && e.message.contains('databaseFactory not initialized');
 
   void _ensureWebStoreReady() {
     if (!_useInMemoryStore || _webStorageLogged) return;
@@ -47,6 +51,10 @@ class DatabaseHelper {
       _database = await _initDB('sure_offline.db');
       return _database!;
     } catch (e, stackTrace) {
+      if (_isMissingDatabaseFactory(e)) {
+        _fallbackToMemory = true;
+        rethrow;
+      }
       _log.error('DatabaseHelper',
           'Error initializing local database sure_offline.db: ${e.runtimeType}');
       unawaited(TelemetryService.instance.captureHandledException(
@@ -78,6 +86,10 @@ class DatabaseHelper {
         onUpgrade: _upgradeDB,
       );
     } catch (e, stackTrace) {
+      if (_isMissingDatabaseFactory(e)) {
+        _fallbackToMemory = true;
+        rethrow;
+      }
       _log.error(
         'DatabaseHelper',
         'Error opening database file "$filePath": ${e.runtimeType}',
