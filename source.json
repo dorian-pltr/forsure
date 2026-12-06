@@ -8,14 +8,25 @@
       "name": "Sure Community",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 10 · Companion app for self-hosted Sure",
+      "subtitle": "Build 11 · Companion app for self-hosted Sure",
       "localizedDescription": "Independent Sure fork with a compact navigation bar and a native view of investment positions, allocation and market returns. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.10/public/android-chrome-512x512.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.11/public/android-chrome-512x512.png",
       "version": "2026.11.30",
       "versionDate": "2026-12-06",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.10/Sure-Community-2026.11.30-10-unsigned.ipa",
-      "size": 11307720,
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.11/Sure-Community-2026.11.30-11-unsigned.ipa",
+      "size": 11336102,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "11",
+          "marketingVersion": "2026.11.30.11",
+          "date": "2026-12-06",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.11/Sure-Community-2026.11.30-11-unsigned.ipa",
+          "size": 11336102,
+          "minOSVersion": "15.0",
+          "sha256": "e6fd6fa34e53cd80ff4f4a99cb980455f54d717a1730d831fbeeade2f789edb4",
+          "localizedDescription": "Build 11 · 2026.11.30.11 — • Cache unifié persistant (SQLite v6 + SWR) : démarrage à froid instantané sur Accueil (Patrimoine net inclus), Investissements, Budget, Flux de trésorerie, Échéances et référentiels (Catégories, Marchands, Tags), même hors-ligne.\n• Expiration intelligente par domaine (2 min Accueil/Opérations, 5 min Investissements/Budget/Échéances, 10 min Flux de trésorerie, 6 h référentiels) avec déduplication des requêtes.\n• Rafraîchissement automatique au retour depuis l’arrière-plan iOS (> 60 s) sur l’onglet actif.\n• Invalidation croisée après ajout/édition/suppression d’une opération : Budget, Accueil et Flux de trésorerie se mettent à jour automatiquement.\n• Isolation par serveur/utilisateur et purge complète à la déconnexion ou via « Effacer le cache »."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "10",
@@ -111,9 +122,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "10",
-      "marketingVersion": "2026.11.30.10",
-      "versionDescription": "Build 10 · 2026.11.30.10 — • Investissements → Par portefeuille : cartes harmonisées sur le style de Par titre (solde et gain coloré à droite, période vérifiée en sous-titre, dépliage fluide).\n• Investissements → Performance & Répartition : espacements aérés (16 px) autour des sélecteurs et du champ Portefeuille.\n• Fini le double loader lors du pull-to-refresh sur Accueil, Activité, Investissements, Budget et Échéances : les données en cache restent affichées pendant le rafraîchissement.\n• Cache avec expiration automatique (2 min) : changement d’onglet instantané (y compris Activité) avec rafraîchissement silencieux en arrière-plan dès que les données expirent.\n• Traductions ARB mises à jour (« Marché » et « Ventilée »)."
+      "buildVersion": "11",
+      "marketingVersion": "2026.11.30.11",
+      "versionDescription": "Build 11 · 2026.11.30.11 — • Cache unifié persistant (SQLite v6 + SWR) : démarrage à froid instantané sur Accueil (Patrimoine net inclus), Investissements, Budget, Flux de trésorerie, Échéances et référentiels (Catégories, Marchands, Tags), même hors-ligne.\n• Expiration intelligente par domaine (2 min Accueil/Opérations, 5 min Investissements/Budget/Échéances, 10 min Flux de trésorerie, 6 h référentiels) avec déduplication des requêtes.\n• Rafraîchissement automatique au retour depuis l’arrière-plan iOS (> 60 s) sur l’onglet actif.\n• Invalidation croisée après ajout/édition/suppression d’une opération : Budget, Accueil et Flux de trésorerie se mettent à jour automatiquement.\n• Isolation par serveur/utilisateur et purge complète à la déconnexion ou via « Effacer le cache »."
     }
   ],
   "news": []
