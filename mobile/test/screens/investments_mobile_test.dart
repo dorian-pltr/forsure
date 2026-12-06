@@ -275,8 +275,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Performance').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Historique · 3/'), findsOneWidget);
-    final coverage = find.textContaining('Historique · 3/');
+    expect(find.textContaining('Historique · 5/'), findsOneWidget);
+    final coverage = find.textContaining('Historique · 5/');
     expect(find.textContaining('Mouvements à vérifier'), findsNothing);
     await tester.ensureVisible(coverage);
     await tester.tap(coverage);

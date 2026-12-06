@@ -23,6 +23,7 @@ import '../utils/money_masker.dart';
 import '../utils/finance_display.dart';
 
 import '../widgets/sure_card.dart';
+import '../widgets/sure_return_text.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_chip.dart';
@@ -516,11 +517,20 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   String _estimatedLabel(AppLocalizations l) =>
       l.localeName.startsWith('fr') ? 'Estimé' : 'Estimated';
 
-  String _gain(PeriodReturn? r, String c, bool hidden,
-      {double? positionValue, bool allowEstimated = false}) {
+  Widget _returnWidget(
+    PeriodReturn? r,
+    String c,
+    bool hidden, {
+    double? positionValue,
+    bool allowEstimated = false,
+    String? prefix,
+    TextStyle? style,
+    TextAlign textAlign = TextAlign.end,
+    bool pill = false,
+    String emptyText = '—',
+  }) {
     final gain = r?.gain ?? (allowEstimated ? r?.estimatedGain : null);
     final twr = r?.twr ?? (allowEstimated ? r?.estimatedTwr : null);
-    if (gain == null && twr == null) return '—';
     final hideContradictoryMicroTwr = positionValue != null &&
         positionValue < 5.0 &&
         gain != null &&
@@ -528,12 +538,26 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         gain != 0 &&
         twr != 0 &&
         (gain < 0) != (twr < 0);
-    return [
-      if (gain != null)
-        '${!hidden && gain > 0 ? "+" : ""}${_money(gain / minorScale(c), c, hidden)}',
-      if (twr != null && !hideContradictoryMicroTwr)
-        '${!hidden && twr > 0 ? "+" : ""}${_ratio(twr, hidden)}',
-    ].join(' · ');
+    final amountVal = gain == null ? null : gain / minorScale(c);
+    final amountStr = amountVal == null
+        ? null
+        : '${!hidden && gain! > 0 ? "+" : ""}${_money(amountVal, c, hidden)}';
+    final percentVal = (twr != null && !hideContradictoryMicroTwr) ? twr : null;
+    final percentStr = percentVal == null
+        ? null
+        : '${!hidden && percentVal > 0 ? "+" : ""}${_ratio(percentVal, hidden)}';
+    return SureReturnText(
+      amount: amountVal,
+      amountText: amountStr,
+      percent: percentVal,
+      percentText: percentStr,
+      prefix: prefix,
+      hidden: hidden,
+      style: style,
+      textAlign: textAlign,
+      pill: pill,
+      emptyText: emptyText,
+    );
   }
 
   Widget _controls(AppLocalizations l) {
@@ -666,12 +690,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             (verifiedFallback.gain != null || verifiedFallback.twr != null) &&
             verifiedFallback.days.isNotEmpty;
         final displayReturn = hasFallback ? verifiedFallback : full;
-        final change = useEstimatedFull
-            ? (full.estimatedGain?.toDouble() ?? full.estimatedTwr)
-            : (displayReturn?.gain?.toDouble() ?? displayReturn?.twr);
-        final trend = change == null || hidden || change == 0
-            ? MoneyTrend.neutral
-            : SureMoney.trendForAmount(change);
         final periodLabel = useEstimatedFull
             ? '${_estimatedLabel(l)} · ${DateFormat.MMMd(_locale).format(full.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(full.days.last.date)}'
             : hasFallback
@@ -712,17 +730,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     Text(_masked(displayBalance(context, w.account), hidden),
                         textAlign: TextAlign.end,
                         style: SureMoney.tabular(theme.titleMedium)),
-                    Text(
-                        displayReturn == null ||
-                                (!useEstimatedFull &&
-                                    displayReturn.gain == null &&
-                                    displayReturn.twr == null)
-                            ? '—'
-                            : _gain(displayReturn, c, hidden,
-                                allowEstimated: useEstimatedFull),
-                        textAlign: TextAlign.end,
-                        style: SureMoney.style(context,
-                            trend: trend, base: theme.labelMedium)),
+                    _returnWidget(
+                      displayReturn,
+                      c,
+                      hidden,
+                      allowEstimated: useEstimatedFull,
+                      style: theme.labelMedium,
+                    ),
                   ])),
               const SizedBox(width: 5),
               Icon(
@@ -786,7 +800,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             ])));
         final returns = {
           for (final p in e.value)
-            p.key: combineSeries(report?.securities[p.key] ?? [])
+            p.key: combineSeriesUnion(report?.securities[p.key] ?? [])
         };
         double score(MapEntry<PositionKey, PositionGroup> p) => _sort == 1
             ? (returns[p.key]?.twr ??
@@ -827,16 +841,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final value = g.value;
     final symbol =
         g.lots.first.holding.ticker?.replaceFirst('CRYPTO:', '') ?? g.name;
-    final quote = r?.twr == null ? report?.quoteFor(entry.key, g) : null;
+    final hasStrict = r != null && (r.gain != null || r.twr != null);
     final useEstimated =
-        r != null && r.gain == null && r.twr == null && quote == null && r.hasEstimatedReturn;
-    final change = r?.gain?.toDouble() ??
-        r?.twr ??
-        quote?.change ??
-        (useEstimated ? (r.estimatedGain?.toDouble() ?? r.estimatedTwr) : null);
-    final trend = change == null || hidden || change == 0
-        ? MoneyTrend.neutral
-        : SureMoney.trendForAmount(change);
+        r != null && !hasStrict && r.hasEstimatedReturn;
+    final quote = (!hasStrict && !useEstimated)
+        ? report?.quoteFor(entry.key, g)
+        : null;
     final theme = Theme.of(context).textTheme;
     final palette = SureColors.of(context).palette;
     return Semantics(
@@ -877,17 +887,34 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     Text(_money(value, c, hidden),
                         textAlign: TextAlign.end,
                         style: SureMoney.tabular(theme.titleMedium)),
-                    Text(
-                        change == null
-                            ? l.returnUnavailable
-                            : quote != null && r?.gain == null
-                                ? '${l.priceChangeShort} ${!hidden && quote.change > 0 ? "+" : ""}${_ratio(quote.change, hidden)}'
-                                : useEstimated
-                                    ? '~${_gain(r, c, hidden, positionValue: value, allowEstimated: true)}'
-                                    : _gain(r, c, hidden, positionValue: value),
+                    if (hasStrict || useEstimated)
+                      _returnWidget(
+                        r,
+                        c,
+                        hidden,
+                        positionValue: value,
+                        allowEstimated: useEstimated,
+                        prefix: useEstimated ? '~' : null,
+                        style: theme.labelMedium,
+                        emptyText: l.returnUnavailable,
+                      )
+                    else if (quote != null)
+                      SureReturnText(
+                        percent: quote.change,
+                        percentText:
+                            '${!hidden && quote.change > 0 ? "+" : ""}${_ratio(quote.change, hidden)}',
+                        prefix: '${l.priceChangeShort} ',
+                        hidden: hidden,
+                        style: theme.labelMedium,
+                      )
+                    else
+                      Text(
+                        l.returnUnavailable,
                         textAlign: TextAlign.end,
                         style: SureMoney.style(context,
-                            trend: trend, base: theme.labelMedium)),
+                            trend: MoneyTrend.neutral,
+                            base: theme.labelMedium),
+                      ),
                     if (_sort == 2 && weight != null)
                       Text(_ratio(weight, hidden), style: theme.labelSmall)
                   ])),
@@ -950,6 +977,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   textAlign: TextAlign.end,
                   style: SureMoney.tabular(theme.titleSmall)))
         ]));
+    Widget metricWidget(String label, Widget valueChild) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text(label, style: theme.bodyMedium)),
+          const SizedBox(width: 10),
+          Expanded(child: valueChild)
+        ]));
+    final unrealizedVal =
+        cost != null && value != null ? value - cost : null;
     return DraggableScrollableSheet(
         expand: false,
         initialChildSize: .82,
@@ -972,14 +1008,23 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   SureListGroup(children: [
                     metric(l.chartMarketValue, _money(value, c, hidden)),
                     if (r?.gain != null || r?.twr != null || quote == null)
-                      metric(l.periodGain, _gain(r, c, hidden)),
+                      metricWidget(
+                        l.periodGain,
+                        _returnWidget(r, c, hidden,
+                            allowEstimated: r?.gain == null && r?.twr == null,
+                            style: theme.titleSmall),
+                      ),
                     if (r?.gain != null && r!.days.isNotEmpty)
                       _observedDates(
                           r.days.first.date.subtract(const Duration(days: 1)),
                           r.days.last.date,
                           theme),
                     if (partial != null && partial.gain != null) ...[
-                      metric(l.verifiedPositionGain, _gain(partial, c, hidden)),
+                      metricWidget(
+                        l.verifiedPositionGain,
+                        _returnWidget(partial, c, hidden,
+                            style: theme.titleSmall),
+                      ),
                       _observedDates(
                           partial.days.first.date
                               .subtract(const Duration(days: 1)),
@@ -987,8 +1032,16 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           theme),
                     ],
                     if (quote != null) ...[
-                      metric(
-                          l.positionPriceChange, _ratio(quote.change, hidden)),
+                      metricWidget(
+                        l.positionPriceChange,
+                        SureReturnText(
+                          percent: quote.change,
+                          percentText:
+                              '${!hidden && quote.change > 0 ? "+" : ""}${_ratio(quote.change, hidden)}',
+                          hidden: hidden,
+                          style: theme.titleSmall,
+                        ),
+                      ),
                       _observedDates(quote.start, quote.end, theme,
                           source: source),
                     ]
@@ -1004,12 +1057,17 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             c,
                             hidden)),
                     metric(l.costBasis, _money(cost, c, hidden)),
-                    metric(
-                        l.unrealized,
-                        _money(
-                            cost != null && value != null ? value - cost : null,
-                            c,
-                            hidden))
+                    metricWidget(
+                      l.unrealized,
+                      SureReturnText(
+                        amount: unrealizedVal,
+                        amountText: unrealizedVal == null
+                            ? null
+                            : '${!hidden && unrealizedVal > 0 ? "+" : ""}${_money(unrealizedVal, c, hidden)}',
+                        hidden: hidden,
+                        style: theme.titleSmall,
+                      ),
+                    )
                   ]),
                   for (final p in g.lots) ...[
                     const SizedBox(height: 16),
@@ -1303,7 +1361,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           : {scope.account.currency}))
         Builder(builder: (context) {
           final r = scope == null
-              ? combineSeries([
+              ? combineSeriesUnion([
                   for (final w in visible.where((w) => w.account.currency == c))
                     histories[(account: w.account.id, currency: c)] ??
                         <ReturnDay>[]
@@ -1427,20 +1485,49 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         ],
                       ),
                     if (r.gain != null) ...[
-                      const SizedBox(height: 8),
-                      Text('${l.performanceInRange} · ${cash(r.gain)}'),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(l.performanceInRange, style: theme.bodyMedium),
+                          _returnWidget(r, c, hidden,
+                              style: theme.titleSmall,
+                              textAlign: TextAlign.start,
+                              pill: true),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
                       Text('${l.netContributions} · ${cash(r.deposits)}',
                           style: theme.bodySmall),
                     ] else if (r.hasEstimatedReturn) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                          '${l.performanceInRange} (${_estimatedLabel(l)}) · ${_gain(r, c, hidden, allowEstimated: true)}'),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('${l.performanceInRange} (${_estimatedLabel(l)})',
+                              style: theme.bodyMedium),
+                          _returnWidget(r, c, hidden,
+                              allowEstimated: true,
+                              style: theme.titleSmall,
+                              textAlign: TextAlign.start,
+                              pill: true),
+                        ],
+                      ),
                     ],
                     if (r.annualizedPersonalReturn != null)
                       ListTile(
                           title: Text(l.personalReturn),
-                          trailing:
-                              Text(_ratio(r.annualizedPersonalReturn, hidden))),
+                          trailing: SureReturnText(
+                            percent: r.annualizedPersonalReturn,
+                            percentText:
+                                '${!hidden && r.annualizedPersonalReturn! > 0 ? "+" : ""}${_ratio(r.annualizedPersonalReturn, hidden)}',
+                            hidden: hidden,
+                            style: theme.titleSmall,
+                          )),
                     if (_period == 4 || _period >= 1900 || _period == 2) ...[
                       Text(l.annualReturns,
                           style: Theme.of(context).textTheme.titleMedium),
@@ -1454,8 +1541,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                   '${_date(y.days.first.date)} – ${_date(y.days.last.date)}'),
                               subtitle: Text(
                                   '${l.netContributions}: ${cash(y.deposits)}'),
-                              trailing: Text(_gain(y, c, hidden,
-                                  allowEstimated: true)));
+                              trailing: _returnWidget(y, c, hidden,
+                                  allowEstimated: true,
+                                  style: theme.titleSmall));
                         }),
                     ],
                   ]));

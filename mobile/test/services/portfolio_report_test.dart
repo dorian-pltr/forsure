@@ -207,4 +207,24 @@ void main() {
     expect(p.estimatedPoints.length, 3);
     expect(p.estimatedPoints.last.rate, closeTo(0.21, 1e-10));
   });
+
+  test('combineSeriesUnion preserves full history across newer wallets and weekend gaps', () {
+    final older = [
+      ReturnDay(DateTime.utc(2026, 1, 1), 10000, 10500),
+      ReturnDay(DateTime.utc(2026, 1, 2), 10500, 11000),
+      // Weekend gap on Jan 3 for older wallet (e.g. IBKR)
+    ];
+    final newer = [
+      // Newer wallet (e.g. OKX) joins on Jan 2 with opening balance 5000
+      ReturnDay(DateTime.utc(2026, 1, 2), 5000, 5200),
+      ReturnDay(DateTime.utc(2026, 1, 3), 5200, 5300),
+    ];
+    final combined = combineSeriesUnion([older, newer]);
+    expect(combined.days.length, 3);
+    expect(combined.days.first.date, DateTime.utc(2026, 1, 1));
+    expect(combined.days.last.date, DateTime.utc(2026, 1, 3));
+    // Total gain: +500 (Jan 1) + 500+200 (Jan 2, opening 5000 treated as inflow) + 100 (Jan 3, older carried flat) = 1300
+    expect(combined.gain, 1300);
+    expect(combined.days.last.close, 16300);
+  });
 }

@@ -194,3 +194,91 @@ PeriodReturn combineSeries(List<List<ReturnDay>> series) {
     ..sort((a, b) => a.date.compareTo(b.date));
   return PeriodReturn(result);
 }
+
+/// Combines accounts across the union of their observed dates so adding a newer
+/// wallet (e.g. OKX) or weekend market closures (e.g. IBKR) never truncates
+/// earlier history. When a wallet joins mid-period, its opening balance is
+/// treated as capital inflow rather than investment gain; weekend/holiday gaps
+/// carry forward the last observed close with zero daily gain.
+PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) {
+  final nonEmpty = series.where((s) => s.isNotEmpty).toList();
+  if (nonEmpty.isEmpty) return PeriodReturn([]);
+  if (nonEmpty.length == 1) return PeriodReturn(nonEmpty.first);
+
+  final allDates = <DateTime>{};
+  final byWallet = <Map<DateTime, ReturnDay>>[];
+  for (final days in nonEmpty) {
+    final map = <DateTime, ReturnDay>{};
+    for (final d in days) {
+      map[d.date] = d;
+      allDates.add(d.date);
+    }
+    byWallet.add(map);
+  }
+  final dates = allDates.toList()..sort();
+  final earliest = dates.first;
+
+  final lastClose = List<int?>.filled(nonEmpty.length, null);
+  final started = List<bool>.filled(nonEmpty.length, false);
+  final combined = <ReturnDay>[];
+
+  for (final date in dates) {
+    var open = 0;
+    var close = 0;
+    var inflow = 0;
+    var outflow = 0;
+    var internal = 0;
+    var verified = true;
+
+    for (var i = 0; i < nonEmpty.length; i++) {
+      final d = byWallet[i][date];
+      if (d != null) {
+        if (!started[i]) {
+          started[i] = true;
+          if (date.isAfter(earliest) && d.open > 0) {
+            // Wallet joined mid-period with an existing balance: treat its
+            // initial balance as capital entering at open, not market gain.
+            open += 0;
+            close += d.close;
+            inflow += d.open + d.inflow;
+            outflow += d.outflow;
+            internal += d.internal;
+            verified = verified && d.verified;
+          } else {
+            open += d.open;
+            close += d.close;
+            inflow += d.inflow;
+            outflow += d.outflow;
+            internal += d.internal;
+            verified = verified && d.verified;
+          }
+        } else {
+          open += d.open;
+          close += d.close;
+          inflow += d.inflow;
+          outflow += d.outflow;
+          internal += d.internal;
+          verified = verified && d.verified;
+        }
+        lastClose[i] = d.close;
+      } else if (started[i] && lastClose[i] != null) {
+        // Carry forward last close across weekend/holiday gaps (zero gain).
+        final carry = lastClose[i]!;
+        open += carry;
+        close += carry;
+      }
+    }
+
+    combined.add(ReturnDay(
+      date,
+      open,
+      close,
+      inflow: inflow,
+      outflow: outflow,
+      internal: internal,
+      verified: verified,
+    ));
+  }
+
+  return PeriodReturn(combined);
+}
