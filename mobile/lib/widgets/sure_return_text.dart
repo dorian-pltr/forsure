@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/sure_colors.dart';
-import '../theme/sure_tokens.dart';
+import 'money_text.dart';
 
 /// Reusable gain/loss display widget used across Investments (position rows,
 /// wallet cards, detail sheets, performance summary, and annual returns).
@@ -97,9 +97,7 @@ class SureReturnText extends StatelessWidget {
       return text;
     }
 
-    final tint = primaryTrend == MoneyTrend.positive
-        ? palette.positive
-        : palette.negative;
+    final tint = SureMoney.color(context, primaryTrend);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
