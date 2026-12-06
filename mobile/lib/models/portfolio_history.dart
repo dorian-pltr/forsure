@@ -83,6 +83,7 @@ class PeriodReturn {
       last = d.date;
       previous = d.close;
     }
+    verifiedDaysCount = estVerifiedCount;
     if (estVerifiedCount > 0) {
       estimatedGain = estGain;
       if (estHasCapital && estFactor.isFinite) {
@@ -94,6 +95,7 @@ class PeriodReturn {
   final points = <ReturnPoint>[];
   final estimatedPoints = <ReturnPoint>[];
   bool hasCapital = false;
+  int verifiedDaysCount = 0;
   int? estimatedGain;
   double? estimatedTwr;
   bool get hasEstimatedReturn => estimatedGain != null || estimatedTwr != null;
