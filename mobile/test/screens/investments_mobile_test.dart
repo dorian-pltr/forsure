@@ -383,6 +383,8 @@ void main() {
       await tester.drag(
           find.byType(DraggableScrollableSheet), const Offset(0, -320));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Détails avancés & opérations'));
+      await tester.pumpAndSettle();
       expect(find.text('Date de position'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

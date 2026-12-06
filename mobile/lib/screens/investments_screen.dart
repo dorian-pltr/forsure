@@ -1222,9 +1222,17 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               ),
                             if (p.holding.priceDate != null)
                               metric(
-                                '${p.wallet.account.name} · ${l.quoteDate}',
+                                g.lots.length > 1
+                                    ? '${p.wallet.account.name} · ${l.quoteDate}'
+                                    : l.quoteDate,
                                 _date(p.holding.priceDate!),
                               ),
+                            metric(
+                              g.lots.length > 1
+                                  ? '${p.wallet.account.name} · ${l.positionSnapshotDate}'
+                                  : l.positionSnapshotDate,
+                              _date(p.holding.date),
+                            ),
                           ],
                         ]),
                         if (ops.isNotEmpty) ...[
