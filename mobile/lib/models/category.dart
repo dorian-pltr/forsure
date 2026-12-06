@@ -31,6 +31,15 @@ class Category {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'color': color,
+        'icon': icon,
+        'parent': parent?.toJson(),
+        'subcategories_count': subcategoriesCount,
+      };
+
   /// Display name including full ancestor path for subcategories
   String get displayName {
     final parts = <String>[];

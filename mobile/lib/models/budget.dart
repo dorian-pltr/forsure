@@ -103,6 +103,30 @@ class Budget {
       availableToAllocateCents: _int(json['available_to_allocate_cents']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'start_date': startDate.toIso8601String(),
+        'end_date': endDate.toIso8601String(),
+        'name': name,
+        'currency': currency,
+        'initialized': initialized,
+        'current': current,
+        'budgeted_spending': budgetedSpending,
+        'budgeted_spending_cents': budgetedSpendingCents,
+        'expected_income': expectedIncome,
+        'expected_income_cents': expectedIncomeCents,
+        'allocated_spending': allocatedSpending,
+        'allocated_spending_cents': allocatedSpendingCents,
+        'actual_spending': actualSpending,
+        'actual_spending_cents': actualSpendingCents,
+        'actual_income': actualIncome,
+        'actual_income_cents': actualIncomeCents,
+        'available_to_spend': availableToSpend,
+        'available_to_spend_cents': availableToSpendCents,
+        'available_to_allocate': availableToAllocate,
+        'available_to_allocate_cents': availableToAllocateCents,
+      };
 }
 
 /// The category a [BudgetCategory] belongs to, as embedded in the API payload.
@@ -131,6 +155,14 @@ class BudgetCategoryInfo {
       parentId: (parentId == null || parentId.isEmpty) ? null : parentId,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'color': color,
+        'lucide_icon': lucideIcon,
+        'parent_id': parentId,
+      };
 }
 
 /// One category line of a budget, from `GET /api/v1/budget_categories[/:id]`.
@@ -287,6 +319,26 @@ class BudgetCategory {
       availableToSpendCents: _int(json['available_to_spend_cents']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'budget_id': budgetId,
+        'currency': currency,
+        'subcategory': subcategory,
+        'inherits_parent_budget': inheritsParentBudget,
+        'rollover_enabled': rolloverEnabled,
+        'category': category.toJson(),
+        'budgeted_spending': budgetedSpending,
+        'budgeted_spending_cents': budgetedSpendingCents,
+        'display_budgeted_spending': displayBudgetedSpending,
+        'display_budgeted_spending_cents': displayBudgetedSpendingCents,
+        'actual_spending': actualSpending,
+        'actual_spending_cents': actualSpendingCents,
+        'rolled_over_amount': rolledOverAmount,
+        'rolled_over_amount_cents': rolledOverAmountCents,
+        'available_to_spend': availableToSpend,
+        'available_to_spend_cents': availableToSpendCents,
+      };
 }
 
 /// A parent budget category with its subcategories, in display order.

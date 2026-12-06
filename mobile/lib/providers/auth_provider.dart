@@ -7,6 +7,7 @@ import '../models/user.dart';
 import '../models/auth_tokens.dart';
 import '../models/sso_provider.dart';
 import '../services/auth_service.dart';
+import '../services/cache_repository.dart';
 import '../services/device_service.dart';
 import '../services/api_config.dart';
 import '../services/log_service.dart';
@@ -554,6 +555,7 @@ class AuthProvider with ChangeNotifier {
 
   Future<void> logout() async {
     await _authService.logout();
+    await CacheRepository.instance.clearAll();
     _tokens = null;
     _user = null;
     _apiKey = null;

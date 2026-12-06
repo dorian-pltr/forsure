@@ -17,4 +17,10 @@ class Merchant {
       type: json['type']?.toString(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'type': type,
+      };
 }

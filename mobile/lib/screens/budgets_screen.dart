@@ -8,6 +8,7 @@ import '../models/budget.dart';
 import '../providers/auth_provider.dart';
 import '../providers/budgets_provider.dart';
 import '../providers/privacy_provider.dart';
+import '../services/cache_repository.dart';
 import '../services/connectivity_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
@@ -46,7 +47,7 @@ class BudgetsScreen extends StatefulWidget {
 enum _CategoryFilter { all, overBudget }
 
 class BudgetsScreenState extends State<BudgetsScreen> {
-  static const _staleAfter = Duration(minutes: 2);
+  static const _staleAfter = CacheTtls.budgets;
   late final BudgetsProvider _provider;
   late final bool _ownsProvider;
   _CategoryFilter _filter = _CategoryFilter.all;
@@ -68,13 +69,22 @@ class BudgetsScreenState extends State<BudgetsScreen> {
             }
           },
         );
+    CacheRepository.instance.addInvalidationListener(_onCacheInvalidated);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
+    CacheRepository.instance.removeInvalidationListener(_onCacheInvalidated);
     if (_ownsProvider) _provider.dispose();
     super.dispose();
+  }
+
+  void _onCacheInvalidated(Set<String> tags) {
+    if (tags.contains(CacheTags.budgets) ||
+        tags.contains(CacheTags.transactions)) {
+      _lastLoadedAt = null;
+    }
   }
 
   Future<String?> _accessToken() {

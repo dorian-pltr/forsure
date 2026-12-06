@@ -1,5 +1,6 @@
 import '../widgets/sure_status.dart';
 import '../widgets/sure_select_field.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,7 @@ import '../widgets/portfolio_curve.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/api_config.dart';
+import '../services/cache_repository.dart';
 import '../services/investments_service.dart';
 import '../theme/sure_spacing.dart';
 import '../utils/money_masker.dart';
@@ -39,8 +41,10 @@ class InvestmentsScreen extends StatefulWidget {
 }
 
 class InvestmentsScreenState extends State<InvestmentsScreen> {
-  static const _staleAfter = Duration(minutes: 2);
+  static const _staleAfter = CacheTtls.investmentsPositions;
+  static const _positionsCacheKey = 'investments:positions';
   late final _service = widget.service ?? InvestmentsService();
+  final _cache = CacheRepository.instance;
   late final _auth = context.read<AuthProvider>();
   late final _targetsKey = _auth.user == null
       ? null
@@ -69,13 +73,74 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   void initState() {
     super.initState();
     _positions = _loadPositions();
+    _hydratePositionsFromDisk();
     _loadTargets();
+    _cache.addInvalidationListener(_onCacheInvalidated);
   }
 
   @override
   void dispose() {
+    _cache.removeInvalidationListener(_onCacheInvalidated);
     if (widget.service == null) _service.close();
     super.dispose();
+  }
+
+  void _onCacheInvalidated(Set<String> tags) {
+    if (tags.contains(CacheTags.investments) ||
+        tags.contains(CacheTags.accounts)) {
+      _lastPositionsAt = null;
+    }
+  }
+
+  Future<void> _hydratePositionsFromDisk() async {
+    if (widget.service != null) return;
+    final snap = await _cache.read(_positionsCacheKey, allowExpired: true);
+    if (!mounted || snap?.payload is! List) return;
+    try {
+      final decoded = (snap!.payload as List)
+          .whereType<Map>()
+          .map((item) {
+            final map = Map<String, dynamic>.from(item);
+            final account = Account.fromJson(
+              Map<String, dynamic>.from(map['account'] as Map),
+            );
+            final rawPositions = map['positions'];
+            final positions = rawPositions is List
+                ? rawPositions
+                    .whereType<Map>()
+                    .map((h) => AccountHolding.fromJson(
+                        Map<String, dynamic>.from(h)))
+                    .toList()
+                : null;
+            return InvestmentAccount(account, positions);
+          })
+          .toList();
+      if (decoded.isNotEmpty && _cachedPositions == null) {
+        setState(() {
+          _cachedPositions = decoded;
+          _lastPositionsAt = snap.fetchedAt;
+        });
+      }
+    } catch (_) {
+      // Ignore corrupt cache entries; live load will overwrite them.
+    }
+  }
+
+  Future<void> _persistPositionsToDisk(List<InvestmentAccount> list) async {
+    if (widget.service != null) return;
+    final encoded = list
+        .map((ia) => {
+              'account': ia.account.toJson(),
+              'positions': ia.positions?.map((h) => h.toJson()).toList(),
+            })
+        .toList();
+    await _cache.write(
+      _positionsCacheKey,
+      encoded,
+      ttl: CacheTtls.investmentsPositions,
+      maxAge: CacheTtls.defaultMaxAge,
+      tags: const [CacheTags.investments, CacheTags.accounts],
+    );
   }
 
   Future<String> _token() async {
@@ -90,6 +155,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final result = await _service.positions(await _token());
     _cachedPositions = result;
     _lastPositionsAt = DateTime.now();
+    unawaited(_persistPositionsToDisk(result));
     return result;
   }
 

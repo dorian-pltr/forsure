@@ -70,6 +70,24 @@ class Account {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'balance': balance,
+        'balance_cents': balanceCents,
+        'currency': currency,
+        'classification': classification,
+        'account_type': accountType,
+        'subtype': subtype,
+        'status': status,
+        'exclude_from_reports': excludeFromReports,
+        'institution_name': institutionName,
+        'institution_domain': institutionDomain,
+        'created_at': createdAt?.toIso8601String(),
+        'updated_at': updatedAt?.toIso8601String(),
+        'balance_date': balanceDate?.toIso8601String(),
+      };
+
   bool get isAsset => classification == 'asset';
   bool get isLiability => classification == 'liability';
 

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
+import '../services/cache_repository.dart';
 import '../theme/sure_colors.dart';
 import '../widgets/sure_logo.dart';
 import '../widgets/sure_ios_tab_bar.dart';
@@ -25,7 +26,8 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen>
+    with WidgetsBindingObserver {
   final _dashboardKey = GlobalKey<DashboardScreenState>();
   final _investmentsKey = GlobalKey<InvestmentsScreenState>();
   final _transactionsKey = GlobalKey<RecentTransactionsScreenState>();
@@ -34,6 +36,54 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   _Tab? _selectedTab;
   bool _settingsOpen = false;
   bool _floatingTabs = false;
+  DateTime? _pausedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final user = context.read<AuthProvider>().user;
+    CacheRepository.instance.ensureDefaultScope(userId: user?.id);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _pausedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final paused = _pausedAt;
+      _pausedAt = null;
+      if (paused != null &&
+          DateTime.now().difference(paused) >= const Duration(seconds: 60)) {
+        _refreshActiveTabIfStale();
+      }
+    }
+  }
+
+  void _refreshActiveTabIfStale() {
+    final tab = _selectedTab ?? _Tab.home;
+    switch (tab) {
+      case _Tab.home:
+        _dashboardKey.currentState?.refreshIfStale();
+      case _Tab.transactions:
+        _transactionsKey.currentState?.refreshIfStale();
+      case _Tab.invest:
+        _investmentsKey.currentState?.refreshIfStale();
+      case _Tab.budgets:
+        _budgetsKey.currentState?.refreshIfStale();
+      case _Tab.more:
+      case _Tab.intro:
+      case _Tab.assistant:
+        break;
+    }
+  }
 
   void _selectTab(_Tab tab) {
     final alreadyVisited = _visitedTabs.contains(tab);

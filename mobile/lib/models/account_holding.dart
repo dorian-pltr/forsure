@@ -74,4 +74,24 @@ class AccountHolding {
       securityName: JsonParsing.parseString(security?['name']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'date': date.toIso8601String(),
+        'qty': quantity,
+        'price': price,
+        'amount': amount,
+        'currency': currency,
+        'avg_cost': averageCost,
+        'amount_decimal': amountDecimal,
+        'average_cost_decimal': averageCostDecimal,
+        'reporting_currency': reportingCurrency,
+        'reporting_amount': reportingAmount,
+        'price_date': priceDate?.toIso8601String(),
+        'security': {
+          'id': securityId,
+          'ticker': ticker,
+          'name': securityName,
+        },
+      };
 }

@@ -1,0 +1,5 @@
+• Cache unifié persistant (SQLite v6 + SWR) : démarrage à froid instantané sur Accueil (Patrimoine net inclus), Investissements, Budget, Flux de trésorerie, Échéances et référentiels (Catégories, Marchands, Tags), même hors-ligne.
+• Expiration intelligente par domaine (2 min Accueil/Opérations, 5 min Investissements/Budget/Échéances, 10 min Flux de trésorerie, 6 h référentiels) avec déduplication des requêtes.
+• Rafraîchissement automatique au retour depuis l’arrière-plan iOS (> 60 s) sur l’onglet actif.
+• Invalidation croisée après ajout/édition/suppression d’une opération : Budget, Accueil et Flux de trésorerie se mettent à jour automatiquement.
+• Isolation par serveur/utilisateur et purge complète à la déconnexion ou via « Effacer le cache ».

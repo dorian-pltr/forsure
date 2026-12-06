@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../models/account.dart';
 import '../services/accounts_service.dart';
 import '../services/balance_sheet_service.dart';
+import '../services/cache_repository.dart';
 import '../services/offline_storage_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/log_service.dart';
@@ -12,7 +13,10 @@ class AccountsProvider with ChangeNotifier {
   final AccountsService _accountsService = AccountsService();
   final BalanceSheetService _balanceSheetService = BalanceSheetService();
   final OfflineStorageService _offlineStorage = OfflineStorageService();
+  final CacheRepository _cache = CacheRepository.instance;
   final LogService _log = LogService.instance;
+
+  static const _balanceSheetCacheKey = 'balance_sheet';
 
   List<Account> _accounts = [];
   bool _isLoading = false;
@@ -109,6 +113,11 @@ class AccountsProvider with ChangeNotifier {
       if (cachedAccounts.isNotEmpty) {
         _accounts = cachedAccounts;
         _isInitializing = false;
+      }
+      if (_netWorthFormatted == null) {
+        await _hydrateBalanceSheetFromCache();
+      }
+      if (_accounts.isNotEmpty || _netWorthFormatted != null) {
         notifyListeners();
       }
 
@@ -199,15 +208,20 @@ class AccountsProvider with ChangeNotifier {
       final result =
           await _balanceSheetService.getBalanceSheet(accessToken: accessToken);
       if (result['success'] == true) {
-        _familyCurrency = result['currency'] as String?;
-        final netWorth = result['net_worth'] as Map<String, dynamic>?;
-        final assets = result['assets'] as Map<String, dynamic>?;
-        final liabilities = result['liabilities'] as Map<String, dynamic>?;
-        _netWorthAmount = double.tryParse(netWorth?['amount']?.toString() ?? '');
-        _netWorthFormatted = netWorth?['formatted'] as String?;
-        _assetsFormatted = assets?['formatted'] as String?;
-        _liabilitiesFormatted = liabilities?['formatted'] as String?;
+        _applyBalanceSheetPayload(result);
         _isBalanceSheetStale = false;
+        await _cache.write(
+          _balanceSheetCacheKey,
+          {
+            'currency': result['currency'],
+            'net_worth': result['net_worth'],
+            'assets': result['assets'],
+            'liabilities': result['liabilities'],
+          },
+          ttl: CacheTtls.balanceSheet,
+          maxAge: CacheTtls.defaultMaxAge,
+          tags: const [CacheTags.accounts, CacheTags.transactions],
+        );
       } else {
         // Keep existing values but mark as stale
         if (_netWorthFormatted != null) {
@@ -223,6 +237,26 @@ class AccountsProvider with ChangeNotifier {
       if (_netWorthFormatted != null) {
         _isBalanceSheetStale = true;
       }
+    }
+  }
+
+  void _applyBalanceSheetPayload(Map<String, dynamic> data) {
+    _familyCurrency = data['currency'] as String?;
+    final netWorth = data['net_worth'] as Map<String, dynamic>?;
+    final assets = data['assets'] as Map<String, dynamic>?;
+    final liabilities = data['liabilities'] as Map<String, dynamic>?;
+    _netWorthAmount = double.tryParse(netWorth?['amount']?.toString() ?? '');
+    _netWorthFormatted = netWorth?['formatted'] as String?;
+    _assetsFormatted = assets?['formatted'] as String?;
+    _liabilitiesFormatted = liabilities?['formatted'] as String?;
+  }
+
+  Future<void> _hydrateBalanceSheetFromCache() async {
+    final snap = await _cache.read(_balanceSheetCacheKey, allowExpired: true);
+    if (snap?.payload is Map) {
+      _applyBalanceSheetPayload(
+          Map<String, dynamic>.from(snap!.payload as Map));
+      _isBalanceSheetStale = !snap.isFreshAt(DateTime.now());
     }
   }
 
