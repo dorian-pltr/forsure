@@ -62,6 +62,8 @@ class BudgetsProvider with ChangeNotifier {
   DateTime get month => _month;
   bool get isLoading => _isLoading;
   BudgetsLoadError? get error => _error;
+  final Map<String, DateTime> _fetchedAt = {};
+  DateTime? get lastUpdatedAt => _fetchedAt[_monthKey(_month)];
 
   /// True when the device is offline and the month shown came from memory.
   bool get showingCachedWhileOffline => _showingCachedWhileOffline;
@@ -492,6 +494,7 @@ class BudgetsProvider with ChangeNotifier {
       final data =
           _MonthData.fromJson(Map<String, dynamic>.from(snap.payload as Map));
       _cache[monthKey] = data;
+      _fetchedAt[monthKey] = snap.fetchedAt;
       if (!_isDisposed) notifyListeners();
       return snap;
     } catch (_) {
@@ -500,6 +503,7 @@ class BudgetsProvider with ChangeNotifier {
   }
 
   Future<void> _persistMonthToDisk(String monthKey, _MonthData data) async {
+    _fetchedAt[monthKey] = _clock();
     final repo = _cacheRepo;
     if (repo == null) return;
     await repo.write(
@@ -514,6 +518,7 @@ class BudgetsProvider with ChangeNotifier {
   /// Drops in-memory freshness timestamps while keeping displayed data intact.
   void clearMemoryCache() {
     _cache.clear();
+    _fetchedAt.clear();
     notifyListeners();
   }
 

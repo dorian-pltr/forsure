@@ -16,6 +16,7 @@ import '../providers/privacy_provider.dart';
 import '../utils/amount_parser.dart';
 import '../utils/money_masker.dart';
 import '../widgets/money_text.dart';
+import '../widgets/sure_app_bar_title.dart';
 import '../l10n/app_localizations.dart';
 
 class RecentTransactionsScreen extends StatefulWidget {
@@ -187,9 +188,15 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.appBarActions.isEmpty
-            ? l.recentTransactionsTitle
-            : l.navTransactions),
+        title: SureAppBarTitle(
+          title: widget.appBarActions.isEmpty
+              ? l.recentTransactionsTitle
+              : l.navTransactions,
+          updatedAt: _lastLoadedAt,
+          isRefreshing: _initialLoading ||
+              _isRefreshing ||
+              transactionsProvider.isLoading,
+        ),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
         actions: [
           PopupMenuButton<int>(

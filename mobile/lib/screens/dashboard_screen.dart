@@ -439,6 +439,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                     formatAmount: _formatAmount,
                     netWorthFormatted: accountsProvider.netWorthAmount != null && accountsProvider.familyCurrency != null ? displayMoney(context, accountsProvider.netWorthAmount!, accountsProvider.familyCurrency!) : accountsProvider.netWorthFormatted,
                     isStale: accountsProvider.isBalanceSheetStale,
+                    isLoading: accountsProvider.isLoading,
                   ),
                 ),
 
