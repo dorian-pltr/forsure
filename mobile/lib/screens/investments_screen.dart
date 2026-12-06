@@ -24,6 +24,7 @@ import '../utils/finance_display.dart';
 
 import '../widgets/sure_card.dart';
 import '../widgets/sure_return_text.dart';
+import '../widgets/sure_skeleton.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_chip.dart';
@@ -354,14 +355,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                         report == null &&
                                         !_isRefreshing
                                     ? const SureLoading()
-                                    : isPeriodLoading && !_isRefreshing
-                                        ? const Padding(
-                                            padding: EdgeInsets.only(
-                                                bottom: SureSpacing.md),
-                                            child: LinearProgressIndicator(
-                                                minHeight: 2),
-                                          )
-                                        : const SizedBox.shrink();
+                                    : const SizedBox.shrink();
                             return RefreshIndicator(
                                 onRefresh: _refresh,
                                 child: ListView(
@@ -372,10 +366,14 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                       status,
                                       if (_view == _View.positions)
                                         ..._positionList(
-                                            accounts, l, hidden, report)
+                                            accounts, l, hidden, report,
+                                            isLoading: isPeriodLoading &&
+                                                !_isRefreshing)
                                       else if (report != null)
                                         ..._performanceView(
-                                            accounts, l, hidden, report)
+                                            accounts, l, hidden, report,
+                                            isLoading: isPeriodLoading &&
+                                                !_isRefreshing)
                                     ]));
                           })),
             ],
@@ -527,6 +525,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     TextStyle? style,
     TextAlign textAlign = TextAlign.end,
     bool pill = false,
+    bool isLoading = false,
+    double skeletonWidth = 96,
     String emptyText = '—',
   }) {
     final gain = r?.gain ?? (allowEstimated ? r?.estimatedGain : null);
@@ -556,6 +556,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       style: style,
       textAlign: textAlign,
       pill: pill,
+      isLoading: isLoading,
+      skeletonWidth: skeletonWidth,
       emptyText: emptyText,
     );
   }
@@ -658,7 +660,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   List<Widget> _positionList(List<InvestmentAccount> wallets,
-      AppLocalizations l, bool hidden, PortfolioReport? report) {
+      AppLocalizations l, bool hidden, PortfolioReport? report,
+      {bool isLoading = false}) {
     final groups = groupPositions(wallets);
     final byCurrency = <String, List<MapEntry<PositionKey, PositionGroup>>>{};
     for (final e in groups.entries) {
@@ -736,6 +739,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       hidden,
                       allowEstimated: useEstimatedFull,
                       style: theme.labelMedium,
+                      isLoading: isLoading,
+                      skeletonWidth: 108,
                     ),
                   ])),
               const SizedBox(width: 5),
@@ -778,7 +783,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           child: Text(l.investmentsNoPositions))
                     else
                       for (final e in groupPositions([w]).entries)
-                        _positionTile(e, l, hidden, report, wallet: w),
+                        _positionTile(e, l, hidden, report,
+                            wallet: w, isLoading: isLoading),
                   ])));
         }
       }
@@ -812,6 +818,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         for (final p in e.value) {
           assets.add(_positionTile(p, l, hidden, report,
               performance: returns[p.key],
+              isLoading: isLoading,
               weight: complete &&
                       subtotal != null &&
                       subtotal > 0 &&
@@ -830,7 +837,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Widget _positionTile(MapEntry<PositionKey, PositionGroup> entry,
       AppLocalizations l, bool hidden, PortfolioReport? report,
-      {InvestmentAccount? wallet, PeriodReturn? performance, double? weight}) {
+      {InvestmentAccount? wallet,
+      PeriodReturn? performance,
+      double? weight,
+      bool isLoading = false}) {
     final g = entry.value, c = g.currency;
     final walletData = wallet == null
         ? null
@@ -887,7 +897,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     Text(_money(value, c, hidden),
                         textAlign: TextAlign.end,
                         style: SureMoney.tabular(theme.titleMedium)),
-                    if (hasStrict || useEstimated)
+                    if (isLoading)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 3),
+                        child: SureSkeleton.box(width: 104, height: 15),
+                      )
+                    else if (hasStrict || useEstimated)
                       _returnWidget(
                         r,
                         c,
@@ -1007,18 +1022,30 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   const SizedBox(height: 12),
                   SureListGroup(children: [
                     metric(l.chartMarketValue, _money(value, c, hidden)),
-                    if (r?.gain != null || r?.twr != null || quote == null)
+                    if (r?.gain != null ||
+                        r?.twr != null ||
+                        r?.hasEstimatedReturn == true ||
+                        quote == null) ...[
                       metricWidget(
-                        l.periodGain,
+                        r?.gain == null && r?.hasEstimatedReturn == true
+                            ? '${l.periodGain} (${_estimatedLabel(l)})'
+                            : l.periodGain,
                         _returnWidget(r, c, hidden,
                             allowEstimated: r?.gain == null && r?.twr == null,
+                            prefix:
+                                r?.gain == null && r?.hasEstimatedReturn == true
+                                    ? '~'
+                                    : null,
                             style: theme.titleSmall),
                       ),
-                    if (r?.gain != null && r!.days.isNotEmpty)
-                      _observedDates(
-                          r.days.first.date.subtract(const Duration(days: 1)),
-                          r.days.last.date,
-                          theme),
+                      if (r != null &&
+                          (r.gain != null || r.hasEstimatedReturn) &&
+                          r.days.isNotEmpty)
+                        _observedDates(
+                            r.days.first.date.subtract(const Duration(days: 1)),
+                            r.days.last.date,
+                            theme),
+                    ],
                     if (partial != null && partial.gain != null) ...[
                       metricWidget(
                         l.verifiedPositionGain,
@@ -1292,7 +1319,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   List<Widget> _performanceView(List<InvestmentAccount> wallets,
-      AppLocalizations l, bool hidden, PortfolioReport report) {
+      AppLocalizations l, bool hidden, PortfolioReport report,
+      {bool isLoading = false}) {
     final types = wallets.map((w) => w.account.accountType).toSet();
     final type = types.contains(_performanceType) ? _performanceType : null;
     final visible = wallets
@@ -1419,24 +1447,33 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (!hidden)
-                      PortfolioCurve(
-                          key: ValueKey((
-                            scope?.account.id,
-                            type,
-                            c,
-                            _period,
-                            _custom,
-                            investedOnly,
-                            _rateCurve
-                          )),
-                          points: chartPoints,
-                          valueLabel: investedOnly
-                              ? l.positionValue
-                              : l.portfolioTotalValue,
-                          rate: _rateCurve,
-                          currency: c,
-                          scale: minorScale(c),
-                          locale: _locale)
+                      isLoading
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: SureSkeleton.box(
+                                width: double.infinity,
+                                height: 180,
+                                borderRadius: 12,
+                              ),
+                            )
+                          : PortfolioCurve(
+                              key: ValueKey((
+                                scope?.account.id,
+                                type,
+                                c,
+                                _period,
+                                _custom,
+                                investedOnly,
+                                _rateCurve
+                              )),
+                              points: chartPoints,
+                              valueLabel: investedOnly
+                                  ? l.positionValue
+                                  : l.portfolioTotalValue,
+                              rate: _rateCurve,
+                              currency: c,
+                              scale: minorScale(c),
+                              locale: _locale)
                     else
                       Text('••••', style: theme.headlineMedium),
                     if (useEstimatedCurve)
@@ -1495,7 +1532,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           _returnWidget(r, c, hidden,
                               style: theme.titleSmall,
                               textAlign: TextAlign.start,
-                              pill: true),
+                              pill: true,
+                              isLoading: isLoading,
+                              skeletonWidth: 116),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -1514,7 +1553,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               allowEstimated: true,
                               style: theme.titleSmall,
                               textAlign: TextAlign.start,
-                              pill: true),
+                              pill: true,
+                              isLoading: isLoading,
+                              skeletonWidth: 116),
                         ],
                       ),
                     ],

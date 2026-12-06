@@ -22,6 +22,7 @@ import '../widgets/sure_chip.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_segmented_control.dart';
+import '../widgets/sure_skeleton.dart';
 import 'cash_flow_category_transactions_screen.dart';
 
 /// Loads an access token. Defaults to [AuthProvider.getValidAccessToken];
@@ -263,14 +264,10 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
             if (report == null)
               _buildPlaceholder(context)
             else ...[
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: SureSpacing.md),
-                  child: LinearProgressIndicator(minHeight: 2),
-                ),
               _SummaryCard(
                 report: report,
                 stale: _stale.contains(_period),
+                isLoading: _loading,
               ),
               const SizedBox(height: SureSpacing.xl),
               if (report.isEmpty)
@@ -413,10 +410,15 @@ class _PeriodSelector extends StatelessWidget {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.report, required this.stale});
+  const _SummaryCard({
+    required this.report,
+    required this.stale,
+    this.isLoading = false,
+  });
 
   final CashFlowReport report;
   final bool stale;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -473,12 +475,19 @@ class _SummaryCard extends StatelessWidget {
                 ?.copyWith(color: palette.textSecondary),
           ),
           const SizedBox(height: SureSpacing.xs),
-          MoneyText(
-            money(report.netSavings),
-            trend:
-                report.netSavings < 0 ? MoneyTrend.outflow : MoneyTrend.inflow,
-            style: theme.textTheme.headlineSmall
-                ?.copyWith(fontWeight: SureTokens.weightMedium),
+          SureSkeleton(
+            isLoading: isLoading,
+            width: 132,
+            height: 28,
+            borderRadius: 8,
+            child: MoneyText(
+              money(report.netSavings),
+              trend: report.netSavings < 0
+                  ? MoneyTrend.outflow
+                  : MoneyTrend.inflow,
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: SureTokens.weightMedium),
+            ),
           ),
           if (rate != null) ...[
             const SizedBox(height: 2),
@@ -503,6 +512,7 @@ class _SummaryCard extends StatelessWidget {
                   label: l.cashFlowIncome,
                   value: money(report.income),
                   trend: MoneyTrend.inflow,
+                  isLoading: isLoading,
                 ),
               ),
               const SizedBox(width: SureSpacing.lg),
@@ -511,6 +521,7 @@ class _SummaryCard extends StatelessWidget {
                   label: l.cashFlowExpenses,
                   value: money(report.spending),
                   trend: MoneyTrend.outflow,
+                  isLoading: isLoading,
                 ),
               ),
             ],
@@ -526,11 +537,13 @@ class _SummaryStat extends StatelessWidget {
     required this.label,
     required this.value,
     required this.trend,
+    this.isLoading = false,
   });
 
   final String label;
   final String value;
   final MoneyTrend trend;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -545,7 +558,13 @@ class _SummaryStat extends StatelessWidget {
               ?.copyWith(color: palette.textSecondary),
         ),
         const SizedBox(height: 2),
-        FittedBox(
+        if (isLoading)
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: SureSkeleton.box(width: 84, height: 18),
+          )
+        else
+          FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
           child: MoneyText(

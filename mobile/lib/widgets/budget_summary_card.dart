@@ -9,6 +9,7 @@ import '../utils/finance_display.dart';
 import 'budget_progress_bar.dart';
 import 'money_text.dart';
 import 'sure_card.dart';
+import 'sure_skeleton.dart';
 
 /// Month totals for a budget: budgeted, actual and remaining spending with an
 /// overall progress bar, plus actual vs. expected income.
@@ -17,10 +18,12 @@ class BudgetSummaryCard extends StatelessWidget {
     super.key,
     required this.budget,
     required this.hideAmounts,
+    this.isLoading = false,
   });
 
   final Budget budget;
   final bool hideAmounts;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +47,7 @@ class BudgetSummaryCard extends StatelessWidget {
                   label: l.budgetsBudgeted,
                   value: money(
                       budget.budgetedSpendingCents, budget.budgetedSpending),
+                  isLoading: isLoading,
                 ),
               ),
               const SizedBox(width: SureSpacing.sm),
@@ -52,6 +56,7 @@ class BudgetSummaryCard extends StatelessWidget {
                   label: l.budgetsActual,
                   value:
                       money(budget.actualSpendingCents, budget.actualSpending),
+                  isLoading: isLoading,
                 ),
               ),
               const SizedBox(width: SureSpacing.sm),
@@ -62,6 +67,7 @@ class BudgetSummaryCard extends StatelessWidget {
                       budget.availableToSpendCents, budget.availableToSpend),
                   valueColor: over ? palette.destructive : null,
                   alignEnd: true,
+                  isLoading: isLoading,
                 ),
               ),
             ],
@@ -132,12 +138,14 @@ class _Stat extends StatelessWidget {
     required this.value,
     this.valueColor,
     this.alignEnd = false,
+    this.isLoading = false,
   });
 
   final String label;
   final String value;
   final Color? valueColor;
   final bool alignEnd;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +160,10 @@ class _Stat extends StatelessWidget {
           style: textTheme.bodySmall?.copyWith(color: palette.textSecondary),
         ),
         const SizedBox(height: SureSpacing.xs),
-        FittedBox(
+        if (isLoading)
+          const SureSkeleton.box(width: 72, height: 18)
+        else
+          FittedBox(
           fit: BoxFit.scaleDown,
           alignment: alignEnd
               ? AlignmentDirectional.centerEnd
