@@ -154,7 +154,7 @@ class AccountCard extends StatelessWidget {
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 20),
           decoration: BoxDecoration(
-            color: SureColors.of(context).palette.accent,
+            color: Theme.of(context).colorScheme.primary,
             borderRadius: BorderRadius.circular(SureTokens.radiusLg),
           ),
           child: Column(
@@ -162,14 +162,14 @@ class AccountCard extends StatelessWidget {
             children: [
               SureIcon(
                 SureIcons.receipt,
-                color: SureColors.of(context).palette.textInverse,
+                color: Theme.of(context).colorScheme.onPrimary,
                 size: SureIconSize.xl,
               ),
               const SizedBox(height: 4),
               Text(
                 AppLocalizations.of(context).navTransactions,
                 style: TextStyle(
-                    color: SureColors.of(context).palette.textInverse,
+                    color: Theme.of(context).colorScheme.onPrimary,
                     fontSize: 12),
               ),
             ],
