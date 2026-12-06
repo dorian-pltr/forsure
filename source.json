@@ -8,14 +8,25 @@
       "name": "Sure Community",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 12 · Companion app for self-hosted Sure",
+      "subtitle": "Build 13 · Companion app for self-hosted Sure",
       "localizedDescription": "Independent Sure fork with a compact navigation bar and a native view of investment positions, allocation and market returns. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.12/public/android-chrome-512x512.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.13/public/android-chrome-512x512.png",
       "version": "2026.11.30",
       "versionDate": "2026-12-06",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.12/Sure-Community-2026.11.30-12-unsigned.ipa",
-      "size": 11341689,
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.13/Sure-Community-2026.11.30-13-unsigned.ipa",
+      "size": 11343957,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "13",
+          "marketingVersion": "2026.11.30.13",
+          "date": "2026-12-06",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.13/Sure-Community-2026.11.30-13-unsigned.ipa",
+          "size": 11343957,
+          "minOSVersion": "15.0",
+          "sha256": "6c51ebedf84c607f9bbe04db02ba7641a1fc4339963dfd4d0426b266a198a85f",
+          "localizedDescription": "Build 13 · 2026.11.30.13 — • Graphique Performance (Tous les portefeuilles) : union complète des dates entre tous les portefeuilles — l'ouverture récente d'OKX ou les week-ends IBKR ne coupent plus l'historique sur 7 jours ; la courbe remonte désormais sur toute la période sélectionnée (1 an, Tout depuis mai 2025).\n• Positions → Par titre : les actifs multi-portefeuilles (BTC, SOL, HYPE…) affichent désormais leurs vrais gains/pertes en € et % au lieu du simple repli « Marché », qui reste réservé aux titres sans historique de gain.\n• Nouveau composant réutilisable SureReturnText appliqué partout (Positions, Portefeuilles, fiche détail, Plus-value latente, Variation du cours, Gain observé en badge, Rendements annuels) : plus-values en vert, pertes en rouge, et coloration indépendante entre € et % lorsque leurs signes diffèrent."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "12",
@@ -133,9 +144,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "12",
-      "marketingVersion": "2026.11.30.12",
-      "versionDescription": "Build 12 · 2026.11.30.12 — • Investissements : calcul de performance estimée sur toute la période sélectionnée (3 mois, YTD, 1 an, Tout, années) même lorsqu'un jour non vérifié interrompt la série stricte — fini les chiffres figés sur les derniers jours réconciliés, l'historique complet depuis mai 2025 s'affiche clairement (avec mention « Estimé »).\n• Courbe de rendement (Performance) et rendements annuels désormais tracés sur toute la période sélectionnée.\n• Fine barre de chargement (LinearProgressIndicator) ajoutée lors des changements de période ou rechargements silencieux sur Investissements, Budget et Flux de trésorerie (sans masquer les données déjà affichées).\n• Cache mémoire des rapports Investissements étendu à 6 périodes pour basculer instantanément entre 1M, 3M, YTD, 1A et Tout."
+      "buildVersion": "13",
+      "marketingVersion": "2026.11.30.13",
+      "versionDescription": "Build 13 · 2026.11.30.13 — • Graphique Performance (Tous les portefeuilles) : union complète des dates entre tous les portefeuilles — l'ouverture récente d'OKX ou les week-ends IBKR ne coupent plus l'historique sur 7 jours ; la courbe remonte désormais sur toute la période sélectionnée (1 an, Tout depuis mai 2025).\n• Positions → Par titre : les actifs multi-portefeuilles (BTC, SOL, HYPE…) affichent désormais leurs vrais gains/pertes en € et % au lieu du simple repli « Marché », qui reste réservé aux titres sans historique de gain.\n• Nouveau composant réutilisable SureReturnText appliqué partout (Positions, Portefeuilles, fiche détail, Plus-value latente, Variation du cours, Gain observé en badge, Rendements annuels) : plus-values en vert, pertes en rouge, et coloration indépendante entre € et % lorsque leurs signes diffèrent."
     }
   ],
   "news": []
