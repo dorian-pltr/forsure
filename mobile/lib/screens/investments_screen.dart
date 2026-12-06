@@ -1335,8 +1335,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             }
           }
           final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
-          final useEstimatedCurve =
-              _rateCurve && r.twr == null && r.estimatedTwr != null;
+          final useEstimatedCurve = _rateCurve &&
+              r.twr == null &&
+              r.estimatedTwr != null &&
+              r.verifiedDaysCount >= 2;
           final chartPoints =
               useEstimatedCurve ? r.estimatedPoints : r.points;
           final verified = r.points.where((p) => p.rate != null).lastOrNull;
