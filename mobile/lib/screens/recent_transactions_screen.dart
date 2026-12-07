@@ -59,6 +59,8 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
   }
 
   Future<void> _loadPairs(String token, List<Transaction> transactions) async {
+    final cache = CacheRepository.instance;
+    final scope = cache.activeScope;
     final dates = transactions
         .map((t) => t.date.split('T').first)
         .where((s) => DateTime.tryParse(s) != null)
@@ -79,8 +81,9 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
           if (id is String) pairs[id] = r;
         }
       }
-      if (mounted) setState(() => _transfers = pairs);
-      unawaited(CacheRepository.instance.write(
+      if (!mounted || cache.activeScope != scope) return;
+      setState(() => _transfers = pairs);
+      unawaited(cache.write(
         _transferCacheKey,
         pairs,
         ttl: CacheTtls.transactions,
