@@ -24,7 +24,6 @@ import '../utils/finance_display.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_return_text.dart';
-import '../widgets/sure_skeleton.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_chip.dart';
@@ -57,8 +56,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   List<InvestmentAccount>? _cachedPositions;
   DateTime? _lastPositionsAt;
   bool _isRefreshing = false;
+  bool _isPositionsLoading = false;
+  bool _isHistoryLoading = false;
   Future<PortfolioReport>? _history;
   final _recentReports = <(DateTime?, DateTime), PortfolioReport>{};
+  final _reportLoadedAt = <(DateTime?, DateTime), DateTime>{};
   final _expandedWallets = <String>{};
   int _revision = 0;
   bool _byWallet = false, _rateCurve = false;
@@ -156,12 +158,17 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   Future<List<InvestmentAccount>> _loadPositions() async {
-    final result = await _service.positions(await _token());
-    _cachedPositions = result;
-    _lastPositionsAt = DateTime.now();
-    if (mounted) setState(() {});
-    unawaited(_persistPositionsToDisk(result));
-    return result;
+    _isPositionsLoading = true;
+    try {
+      final result = await _service.positions(await _token());
+      _cachedPositions = result;
+      _lastPositionsAt = DateTime.now();
+      unawaited(_persistPositionsToDisk(result));
+      return result;
+    } finally {
+      _isPositionsLoading = false;
+      if (mounted) setState(() {});
+    }
   }
 
   Future<void> refreshIfStale() async {
@@ -179,6 +186,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     setState(() {
       _revision++;
       _recentReports.clear();
+      _reportLoadedAt.clear();
       _positions = next;
       _history = null;
     });
@@ -188,6 +196,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       // The FutureBuilder displays the error and the retry action.
     } finally {
       _isRefreshing = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -301,8 +310,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       appBar: AppBar(
         title: SureAppBarTitle(
           title: l.investmentsTitle,
-          updatedAt: _lastPositionsAt,
-          isRefreshing: _isRefreshing,
+          updatedAt: _reportLoadedAt[_range()] ?? _lastPositionsAt,
+          isRefreshing:
+              _isRefreshing || _isPositionsLoading || _isHistoryLoading,
+          refreshingLabel:
+              (_isHistoryLoading && !_isRefreshing && !_isPositionsLoading)
+                  ? (l.localeName.startsWith('fr')
+                      ? 'Chargement…'
+                      : 'Loading…')
+                  : null,
         ),
         actions: widget.appBarActions ??
             [
@@ -453,16 +469,32 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final cached = _recentReports[range];
     if (cached != null) return cached;
     final revision = _revision;
-    final report = await _service.report(
-        wallets, await _token(), range.$1, range.$2,
-        cancelled: () => !mounted || revision != _revision);
-    if (mounted && revision == _revision) {
-      if (_recentReports.length >= 6) {
-        _recentReports.remove(_recentReports.keys.first);
-      }
-      _recentReports[range] = report;
+    if (!_isHistoryLoading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && revision == _revision && !_isHistoryLoading) {
+          setState(() => _isHistoryLoading = true);
+        }
+      });
     }
-    return report;
+    try {
+      final report = await _service.report(
+          wallets, await _token(), range.$1, range.$2,
+          cancelled: () => !mounted || revision != _revision);
+      if (mounted && revision == _revision) {
+        if (_recentReports.length >= 6) {
+          final oldest = _recentReports.keys.first;
+          _recentReports.remove(oldest);
+          _reportLoadedAt.remove(oldest);
+        }
+        _recentReports[range] = report;
+        _reportLoadedAt[range] = DateTime.now();
+      }
+      return report;
+    } finally {
+      if (mounted && revision == _revision) {
+        setState(() => _isHistoryLoading = false);
+      }
+    }
   }
 
   Future<void> _selectPeriod(int? p) async {
@@ -480,6 +512,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       _revision++;
       _period = p;
       _history = null;
+      _isHistoryLoading = !_recentReports.containsKey(_range());
     });
   }
 
@@ -890,11 +923,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             : '${!hidden && unrealizedPct > 0 ? "+" : ""}${_ratio(unrealizedPct, hidden)}',
                         hidden: hidden,
                         style: theme.labelMedium,
-                      )
-                    else if (isLoading)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 3),
-                        child: SureSkeleton.box(width: 104, height: 15),
                       )
                     else if (hasStrict || useEstimated)
                       _returnWidget(
@@ -1685,33 +1713,24 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       const SizedBox(height: 8),
                     ],
                     if (!hidden)
-                      isLoading
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: SureSkeleton.box(
-                                width: double.infinity,
-                                height: 180,
-                                borderRadius: 12,
-                              ),
-                            )
-                          : PortfolioCurve(
-                              key: ValueKey((
-                                scope?.account.id,
-                                type,
-                                c,
-                                _period,
-                                _custom,
-                                investedOnly,
-                                _rateCurve
-                              )),
-                              points: chartPoints,
-                              valueLabel: investedOnly
-                                  ? l.positionValue
-                                  : l.portfolioTotalValue,
-                              rate: _rateCurve,
-                              currency: c,
-                              scale: minorScale(c),
-                              locale: _locale)
+                      PortfolioCurve(
+                          key: ValueKey((
+                            scope?.account.id,
+                            type,
+                            c,
+                            _period,
+                            _custom,
+                            investedOnly,
+                            _rateCurve
+                          )),
+                          points: chartPoints,
+                          valueLabel: investedOnly
+                              ? l.positionValue
+                              : l.portfolioTotalValue,
+                          rate: _rateCurve,
+                          currency: c,
+                          scale: minorScale(c),
+                          locale: _locale)
                     else
                       Text('••••', style: theme.headlineMedium),
                     const SizedBox(height: 10),

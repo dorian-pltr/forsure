@@ -191,6 +191,9 @@ class BudgetsScreenState extends State<BudgetsScreen> {
           title: l.budgetsTitle,
           updatedAt: provider.lastUpdatedAt ?? _lastLoadedAt,
           isRefreshing: provider.isLoading,
+          refreshingLabel: provider.hasLoadedMonth
+              ? null
+              : (l.localeName.startsWith('fr') ? 'Chargement…' : 'Loading…'),
           isStale: provider.showingCachedWhileOffline || provider.refreshFailed,
         ),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
