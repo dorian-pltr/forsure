@@ -1,4 +1,4 @@
-name: Sure Community iOS
+name: For Sure iOS
 
 on:
   push:
@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 45
     env:
       SURE_BUILD_VERSION: '2026.11.30'
-      SURE_BUILD_NUMBER: '19'
+      SURE_BUILD_NUMBER: '20'
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
@@ -67,7 +67,6 @@ jobs:
         run: |
           test -s "release-notes/$SURE_BUILD_VERSION.$SURE_BUILD_NUMBER.txt"
           flutter pub get --enforce-lockfile
-          cp ../public/android-chrome-512x512.png assets/icon/app_icon.png
           dart run flutter_launcher_icons
           flutter build ios --release --no-codesign --dart-define=SURE_COMMUNITY_BUILD=true \
             --build-name="$SURE_BUILD_VERSION" --build-number="$SURE_BUILD_NUMBER"
@@ -76,11 +75,11 @@ jobs:
           mkdir -p package/Payload
           ditto mobile/build/ios/iphoneos/Runner.app package/Payload/Runner.app
           cd package
-          ditto -c -k --keepParent Payload "../Sure-Community-${SURE_BUILD_VERSION}-${SURE_BUILD_NUMBER}-unsigned.ipa"
+          ditto -c -k --keepParent Payload "../For-Sure-${SURE_BUILD_VERSION}-${SURE_BUILD_NUMBER}-unsigned.ipa"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: Sure-Community-iOS
-          path: 'Sure-Community-*-unsigned.ipa'
+          name: For-Sure-iOS
+          path: 'For-Sure-*-unsigned.ipa'
           retention-days: 7
           if-no-files-found: error
       - name: Exercise UIKit navigation on an iPhone simulator

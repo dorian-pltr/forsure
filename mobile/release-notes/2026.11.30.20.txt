@@ -1,0 +1,4 @@
+• Sure Community devient For Sure. Les icônes claire, sombre et teintée, l’écran de connexion et la fiche FlareStore adoptent la nouvelle identité.
+• Budget : une limite atteinte est distinguée d’une limite proche. Les catégories à budget partagé utilisent l’enveloppe du groupe, avec l’alerte sur le parent.
+• Investissements : les comptes dont l’historique est incomplet sont identifiés, et les rendements s’affichent selon les données disponibles.
+• Activité et flux de trésorerie : les transferts confirmés restent identifiables pendant le rafraîchissement et ne gonflent pas les entrées ou sorties.

@@ -9,7 +9,7 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get appTitle => 'Sure Finances';
+  String get appTitle => 'For Sure';
 
   @override
   String get commonCancel => 'Annuler';
@@ -1824,7 +1824,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String settingsFlareStoreUpdate(String version) {
-    return 'Rafraîchis la source Sure Community dans FlareStore pour installer la version $version.';
+    return 'Rafraîchis la source For Sure dans FlareStore pour installer la version $version.';
   }
 
   @override

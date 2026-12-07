@@ -1,6 +1,6 @@
-# Sure Mobile
+# For Sure
 
-A Flutter mobile application for [Sure](https://github.com/we-promise/sure) personal finance management system. This is the mobile client that connects to the Sure backend server.
+For Sure is a Flutter companion for your self-hosted [Sure](https://github.com/we-promise/sure) server. See the [installation and release guide](../README.md) for the iOS build distributed through FlareStore.
 
 ## About
 
@@ -47,10 +47,10 @@ cd ..
 ### 3. Generate App Icons
 
 ```bash
-flutter pub run flutter_launcher_icons
+dart run flutter_launcher_icons
 ```
 
-This step generates the app icons for all platforms based on the source icon in `assets/icon/app_icon.png`, plus `app_icon_dark.png` and `app_icon_tinted.png` for the iOS dark and tinted (iOS 18) home screen styles. This is required before building the app locally.
+Generate the iOS and Android launch icons from `assets/icon/app_icon.png` and `assets/icon/app_icon_dark.png`. The generator derives the tinted iOS variant from the dark artwork. Run this before a local iOS build.
 
 ### 4. Configure API Endpoint
 

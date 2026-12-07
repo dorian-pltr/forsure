@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
 
-  "appTitle": "Sure Finances",
+  "appTitle": "For Sure",
   "@appTitle": { "description": "Application title shown in the OS task switcher." },
 
   "commonCancel": "Cancel",
@@ -1487,7 +1487,7 @@
   "sessionReconnect": "Reconnect",
   "providerAuthUnavailable": "Sign-in methods unavailable",
   "backendConfigPageReachable": "Sign-in page reachable. The mobile API could not be verified.",
-  "settingsFlareStoreUpdate": "Refresh the Sure Community source in FlareStore to install version {version}.",
+  "settingsFlareStoreUpdate": "Refresh the For Sure source in FlareStore to install version {version}.",
   "@settingsFlareStoreUpdate": {"placeholders": {"version": {"type": "String"}}},
   "dataRefreshing": "Refreshing…",
   "dataFetchedNow": "Just fetched",
