@@ -196,6 +196,9 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
           isRefreshing: _initialLoading ||
               _isRefreshing ||
               transactionsProvider.isLoading,
+          refreshingLabel: _initialLoading && recentTransactions.isEmpty
+              ? (l.localeName.startsWith('fr') ? 'Chargement…' : 'Loading…')
+              : null,
         ),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
         actions: [

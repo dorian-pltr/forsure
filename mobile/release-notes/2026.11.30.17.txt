@@ -1,0 +1,2 @@
+• Suppression complète de SureSkeleton : les données en cache restent affichées sans clignotement pendant les rafraîchissements.
+• En-têtes des écrans (Accueil, Activité, Investir, Budget, Flux de trésorerie) : ajout d'un indicateur de chargement iOS natif (CupertinoActivityIndicator) avec libellé contextuel (« Actualisation… » lors d'un rafraîchissement automatique ou manuel, « Chargement… » lors d'un changement de période ou de sélecteur).

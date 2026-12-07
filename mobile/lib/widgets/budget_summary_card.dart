@@ -9,7 +9,6 @@ import '../utils/finance_display.dart';
 import 'budget_progress_bar.dart';
 import 'money_text.dart';
 import 'sure_card.dart';
-import 'sure_skeleton.dart';
 
 /// Month totals for a budget: budgeted, actual and remaining spending with an
 /// overall progress bar, plus actual vs. expected income.
@@ -160,10 +159,7 @@ class _Stat extends StatelessWidget {
           style: textTheme.bodySmall?.copyWith(color: palette.textSecondary),
         ),
         const SizedBox(height: SureSpacing.xs),
-        if (isLoading)
-          const SureSkeleton.box(width: 72, height: 18)
-        else
-          FittedBox(
+        FittedBox(
           fit: BoxFit.scaleDown,
           alignment: alignEnd
               ? AlignmentDirectional.centerEnd

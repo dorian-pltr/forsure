@@ -21,8 +21,8 @@ import '../widgets/sure_card.dart';
 import '../widgets/sure_chip.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_list_group.dart';
+import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_segmented_control.dart';
-import '../widgets/sure_skeleton.dart';
 import 'cash_flow_category_transactions_screen.dart';
 
 /// Loads an access token. Defaults to [AuthProvider.getValidAccessToken];
@@ -84,6 +84,7 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
   /// "This month" moves when the date changes, so a cached report only
   /// counts while its range still matches.
   final Map<CashFlowPeriod, CashFlowDateRange> _reportRanges = {};
+  final Map<CashFlowPeriod, DateTime> _loadedAt = {};
   final Set<CashFlowPeriod> _stale = {};
   bool _loading = false;
   bool _offline = false;
@@ -217,6 +218,7 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
       if (result != null && result['success'] == true) {
         _reports[period] = result['report'] as CashFlowReport;
         _reportRanges[period] = range;
+        _loadedAt[period] = DateTime.now();
         _stale.remove(period);
       } else {
         if (visible) {
@@ -246,7 +248,17 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
     final report = _visibleReport(_period);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.cashFlowTitle)),
+      appBar: AppBar(
+        title: SureAppBarTitle(
+          title: l.cashFlowTitle,
+          updatedAt: _loadedAt[_period],
+          isRefreshing: _loading,
+          refreshingLabel: _reports.containsKey(_period)
+              ? null
+              : (l.localeName.startsWith('fr') ? 'Chargement…' : 'Loading…'),
+          isStale: _stale.contains(_period),
+        ),
+      ),
       body: RefreshIndicator(
         onRefresh: () => _load(force: true),
         child: ListView(
@@ -475,19 +487,13 @@ class _SummaryCard extends StatelessWidget {
                 ?.copyWith(color: palette.textSecondary),
           ),
           const SizedBox(height: SureSpacing.xs),
-          SureSkeleton(
-            isLoading: isLoading,
-            width: 132,
-            height: 28,
-            borderRadius: 8,
-            child: MoneyText(
-              money(report.netSavings),
-              trend: report.netSavings < 0
-                  ? MoneyTrend.outflow
-                  : MoneyTrend.inflow,
-              style: theme.textTheme.headlineSmall
-                  ?.copyWith(fontWeight: SureTokens.weightMedium),
-            ),
+          MoneyText(
+            money(report.netSavings),
+            trend: report.netSavings < 0
+                ? MoneyTrend.outflow
+                : MoneyTrend.inflow,
+            style: theme.textTheme.headlineSmall
+                ?.copyWith(fontWeight: SureTokens.weightMedium),
           ),
           if (rate != null) ...[
             const SizedBox(height: 2),
@@ -558,13 +564,7 @@ class _SummaryStat extends StatelessWidget {
               ?.copyWith(color: palette.textSecondary),
         ),
         const SizedBox(height: 2),
-        if (isLoading)
-          const Padding(
-            padding: EdgeInsets.only(top: 2),
-            child: SureSkeleton.box(width: 84, height: 18),
-          )
-        else
-          FittedBox(
+        FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
           child: MoneyText(

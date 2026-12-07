@@ -225,6 +225,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                             title: l.navHome,
                             updatedAt: accounts.lastUpdatedAt,
                             isRefreshing: accounts.isLoading,
+                            refreshingLabel: accounts.isInitializing &&
+                                    accounts.accounts.isEmpty
+                                ? (l.localeName.startsWith('fr')
+                                    ? 'Chargement…'
+                                    : 'Loading…')
+                                : null,
                             isStale: accounts.isBalanceSheetStale,
                           ),
                         )

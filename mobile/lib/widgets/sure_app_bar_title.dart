@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -14,6 +15,7 @@ class SureAppBarTitle extends StatelessWidget {
     required this.title,
     this.updatedAt,
     this.isRefreshing = false,
+    this.refreshingLabel,
     this.isStale = false,
     this.crossAxisAlignment = CrossAxisAlignment.start,
   });
@@ -21,6 +23,7 @@ class SureAppBarTitle extends StatelessWidget {
   final String title;
   final DateTime? updatedAt;
   final bool isRefreshing;
+  final String? refreshingLabel;
   final bool isStale;
   final CrossAxisAlignment crossAxisAlignment;
 
@@ -28,12 +31,13 @@ class SureAppBarTitle extends StatelessWidget {
     BuildContext context, {
     required DateTime? updatedAt,
     required bool isRefreshing,
+    String? refreshingLabel,
     DateTime? now,
   }) {
     final locale = AppLocalizations.of(context).localeName;
     final isFr = locale.startsWith('fr');
     if (isRefreshing) {
-      return isFr ? 'Actualisation…' : 'Updating…';
+      return refreshingLabel ?? (isFr ? 'Actualisation…' : 'Updating…');
     }
     if (updatedAt == null) return null;
 
@@ -63,6 +67,7 @@ class SureAppBarTitle extends StatelessWidget {
       context,
       updatedAt: updatedAt,
       isRefreshing: isRefreshing,
+      refreshingLabel: refreshingLabel,
     );
     if (subtitle == null) {
       return Text(title);
@@ -86,7 +91,13 @@ class SureAppBarTitle extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (showStaleDot) ...[
+            if (isRefreshing) ...[
+              CupertinoActivityIndicator(
+                radius: 5.5,
+                color: palette.textSubdued,
+              ),
+              const SizedBox(width: 6),
+            ] else if (showStaleDot) ...[
               Container(
                 width: 6,
                 height: 6,

@@ -8,7 +8,6 @@ import '../theme/sure_tokens.dart';
 import '../utils/money_masker.dart';
 import 'money_text.dart';
 import 'sure_icon.dart';
-import 'sure_skeleton.dart';
 
 enum AccountFilter { all, assets, liabilities }
 
@@ -72,27 +71,17 @@ class NetWorthCard extends StatelessWidget {
                       ),
                 ),
                 const SizedBox(height: 4),
-                if (isLoading)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 2),
-                    child: SureSkeleton.box(
-                      width: 152,
-                      height: 28,
-                      borderRadius: 8,
-                    ),
-                  )
-                else
-                  Text(
-                    maskedNetWorth,
-                    style: SureMoney.tabular(
-                      Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: SureTokens.weightMedium,
-                            color: isStale
-                                ? palette.textSubdued
-                                : palette.textPrimary,
-                          ),
-                    ),
+                Text(
+                  maskedNetWorth,
+                  style: SureMoney.tabular(
+                    Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: SureTokens.weightMedium,
+                          color: isStale && !isLoading
+                              ? palette.textSubdued
+                              : palette.textPrimary,
+                        ),
                   ),
+                ),
               ],
             ),
           ),
