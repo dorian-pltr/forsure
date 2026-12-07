@@ -200,12 +200,13 @@ class BudgetsProvider with ChangeNotifier {
     List<Budget>? knownBudgets,
     String? knownBudgetsMonthKey,
   }) async {
+    CacheSnapshot? initialDiskSnap;
     if (!_currentPeriodResolved && !_isOffline()) {
       // Hydrate current calendar month from disk first so cold start shows
       // cached budget immediately instead of a blank spinner.
       final initialKey = _monthKey(_month);
       if (!_cache.containsKey(initialKey)) {
-        await _hydrateMonthFromDisk(initialKey);
+        initialDiskSnap = await _hydrateMonthFromDisk(initialKey);
       }
       // Show the spinner only if nothing is cached yet.
       _isLoading = true;
@@ -220,7 +221,8 @@ class BudgetsProvider with ChangeNotifier {
     // captured for another month must not be reused for this one.
     if (knownBudgetsMonthKey != key) knownBudgets = null;
 
-    CacheSnapshot? diskSnap;
+    CacheSnapshot? diskSnap =
+        initialDiskSnap?.key == _diskKey(key) ? initialDiskSnap : null;
     if (!_cache.containsKey(key)) {
       diskSnap = await _hydrateMonthFromDisk(key);
       if (_isDisposed || generation != _generation) return;
@@ -235,7 +237,11 @@ class BudgetsProvider with ChangeNotifier {
     }
 
     if (!forceRefresh && _cache.containsKey(key)) {
-      final isFresh = diskSnap == null || diskSnap.isFreshAt(_clock());
+      final fetchedAt = _fetchedAt[key];
+      final isFresh = diskSnap != null
+          ? diskSnap.isFreshAt(_clock())
+          : (fetchedAt == null ||
+              _clock().difference(fetchedAt) <= CacheTtls.budgets);
       if (isFresh) {
         // A superseded request for another month can't clear this any more.
         _isLoading = false;

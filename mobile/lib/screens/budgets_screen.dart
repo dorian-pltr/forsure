@@ -52,6 +52,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
   late final BudgetsProvider _provider;
   late final bool _ownsProvider;
   _CategoryFilter _filter = _CategoryFilter.all;
+  final Set<String> _collapsedParents = {};
   bool _isRefreshing = false;
   DateTime? _lastLoadedAt;
 
@@ -116,7 +117,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       }
       await _provider.loadMonth(accessToken: token, forceRefresh: forceRefresh);
       if (mounted && _provider.hasLoadedMonth) {
-        _lastLoadedAt = DateTime.now();
+        _lastLoadedAt = _provider.lastUpdatedAt ?? DateTime.now();
       }
     } finally {
       if (pullToRefresh && mounted) setState(() => _isRefreshing = false);
@@ -195,6 +196,18 @@ class BudgetsScreenState extends State<BudgetsScreen> {
               ? null
               : (l.localeName.startsWith('fr') ? 'Chargement…' : 'Loading…'),
           isStale: provider.showingCachedWhileOffline || provider.refreshFailed,
+          errorText: provider.refreshFailed
+              ? (l.localeName.startsWith('fr')
+                  ? 'Actualisation impossible · Réessayer'
+                  : 'Refresh failed · Try Again')
+              : provider.showingCachedWhileOffline
+                  ? (l.localeName.startsWith('fr')
+                      ? 'Hors ligne · Données en cache'
+                      : 'Offline · Cached data')
+                  : null,
+          onRetry: provider.refreshFailed || provider.showingCachedWhileOffline
+              ? () => _load(forceRefresh: true)
+              : null,
         ),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
         actions: [
@@ -337,57 +350,6 @@ class BudgetsScreenState extends State<BudgetsScreen> {
 
     final widgets = <Widget>[];
 
-    if (provider.showingCachedWhileOffline) {
-      widgets.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: SureSpacing.lg),
-          child: Row(
-            children: [
-              Icon(Icons.cloud_off_outlined,
-                  size: 16, color: palette.textSecondary),
-              const SizedBox(width: SureSpacing.sm),
-              Expanded(
-                child: Text(
-                  l.budgetsOfflineCached,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: palette.textSecondary),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (provider.refreshFailed) {
-      widgets.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: SureSpacing.lg),
-          child: Row(
-            children: [
-              Icon(Icons.error_outline, size: 16, color: palette.textSecondary),
-              const SizedBox(width: SureSpacing.sm),
-              Expanded(
-                child: Text(
-                  l.budgetsRefreshFailed,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: palette.textSecondary),
-                ),
-              ),
-              TextButton(
-                onPressed: () => _load(forceRefresh: true),
-                child: Text(l.commonTryAgain),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     if (provider.monthBudgets.length > 1) {
       widgets.add(
         Padding(
@@ -442,43 +404,97 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     final overCount = provider.overBudgetCount;
     final filter = overCount == 0 ? _CategoryFilter.all : _filter;
 
-    final rows = <Widget>[];
-    void addRow(BudgetCategory bc, List<String> ids, {bool indented = false}) {
-      if (rows.isNotEmpty) {
-        rows.add(Divider(height: 1, color: palette.borderSecondary));
-      }
-      rows.add(
-        BudgetCategoryRow(
-          key: ValueKey('budget-category-${bc.id}'),
-          budgetCategory: bc,
-          hideAmounts: hideAmounts,
-          indented: indented,
-          onTap: () => _openCategory(budget, bc, ids),
+    final cards = <Widget>[];
+    for (final group in groups) {
+      final showParent = filter == _CategoryFilter.overBudget
+          ? group.parent.isOverBudget
+          : (provider.showsAllCategories || group.parent.isVisible);
+      final visibleChildren = filter == _CategoryFilter.overBudget
+          ? group.children.where((c) => c.isOverBudget).toList()
+          : group.children;
+      if (!showParent && visibleChildren.isEmpty) continue;
+
+      final isCollapsed = _collapsedParents.contains(group.parent.id);
+      final parentColor =
+          parseCategoryColor(group.parent.category.color) ?? palette.borderPrimary;
+
+      cards.add(
+        SureCard(
+          margin: const EdgeInsets.only(bottom: SureSpacing.md),
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (showParent)
+                BudgetCategoryRow(
+                  key: ValueKey('budget-category-${group.parent.id}'),
+                  budgetCategory: group.parent,
+                  hideAmounts: hideAmounts,
+                  onTap: () => _openCategory(
+                      budget, group.parent, group.categoryIds),
+                  trailingAction: visibleChildren.isEmpty
+                      ? null
+                      : InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => setState(() {
+                            if (isCollapsed) {
+                              _collapsedParents.remove(group.parent.id);
+                            } else {
+                              _collapsedParents.add(group.parent.id);
+                            }
+                          }),
+                          child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: Icon(
+                              isCollapsed
+                                  ? Icons.keyboard_arrow_down
+                                  : Icons.keyboard_arrow_up,
+                              size: 18,
+                              color: palette.textSubdued,
+                            ),
+                          ),
+                        ),
+                ),
+              if (visibleChildren.isNotEmpty && (!showParent || !isCollapsed))
+                Container(
+                  margin: showParent
+                      ? const EdgeInsets.fromLTRB(12, 0, 12, 12)
+                      : EdgeInsets.zero,
+                  decoration: showParent
+                      ? BoxDecoration(
+                          color: palette.surfaceInset,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border(
+                            left: BorderSide(color: parentColor, width: 3),
+                          ),
+                        )
+                      : null,
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < visibleChildren.length; i++) ...[
+                        if (i > 0)
+                          Divider(height: 1, color: palette.borderSecondary),
+                        BudgetCategoryRow(
+                          key: ValueKey(
+                              'budget-category-${visibleChildren[i].id}'),
+                          budgetCategory: visibleChildren[i],
+                          hideAmounts: hideAmounts,
+                          indented: showParent,
+                          onTap: () => _openCategory(
+                            budget,
+                            visibleChildren[i],
+                            [visibleChildren[i].category.id],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       );
-    }
-
-    for (final group in groups) {
-      // Like the web, a parent that isn't itself visible only exists as the
-      // container of its visible subcategories: no row, no indent.
-      final showParent = provider.showsAllCategories || group.parent.isVisible;
-      if (filter == _CategoryFilter.overBudget) {
-        if (group.parent.isOverBudget) {
-          addRow(group.parent, group.categoryIds);
-        }
-        for (final child in group.children.where((c) => c.isOverBudget)) {
-          addRow(
-            child,
-            [child.category.id],
-            indented: group.parent.isOverBudget,
-          );
-        }
-      } else {
-        if (showParent) addRow(group.parent, group.categoryIds);
-        for (final child in group.children) {
-          addRow(child, [child.category.id], indented: showParent);
-        }
-      }
     }
 
     return [
@@ -505,7 +521,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
             onChanged: (value) => setState(() => _filter = value),
           ),
         ),
-      if (rows.isEmpty)
+      if (cards.isEmpty)
         _message(
           context,
           icon: Icons.category_outlined,
@@ -513,10 +529,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
           body: l.budgetsNoCategories,
         )
       else
-        SureCard(
-          padding: EdgeInsets.zero,
-          child: Column(children: rows),
-        ),
+        ...cards,
     ];
   }
 

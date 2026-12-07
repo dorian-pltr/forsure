@@ -232,6 +232,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                                     : 'Loading…')
                                 : null,
                             isStale: accounts.isBalanceSheetStale,
+                            errorText: accounts.isBalanceSheetStale &&
+                                    accounts.accounts.isNotEmpty
+                                ? (l.localeName.startsWith('fr')
+                                    ? 'Actualisation impossible · Réessayer'
+                                    : 'Refresh failed · Try Again')
+                                : null,
+                            onRetry: accounts.isBalanceSheetStale &&
+                                    accounts.accounts.isNotEmpty
+                                ? () => _dashboardKey.currentState
+                                    ?.refreshIfStale()
+                                : null,
                           ),
                         )
                       : selectedTab == _Tab.more
