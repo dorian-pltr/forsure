@@ -17,6 +17,8 @@ class SureAppBarTitle extends StatelessWidget {
     this.isRefreshing = false,
     this.refreshingLabel,
     this.isStale = false,
+    this.errorText,
+    this.onRetry,
     this.crossAxisAlignment = CrossAxisAlignment.start,
   });
 
@@ -25,6 +27,8 @@ class SureAppBarTitle extends StatelessWidget {
   final bool isRefreshing;
   final String? refreshingLabel;
   final bool isStale;
+  final String? errorText;
+  final VoidCallback? onRetry;
   final CrossAxisAlignment crossAxisAlignment;
 
   static String? formatFreshness(
@@ -63,22 +67,65 @@ class SureAppBarTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = formatFreshness(
-      context,
-      updatedAt: updatedAt,
-      isRefreshing: isRefreshing,
-      refreshingLabel: refreshingLabel,
-    );
+    final hasError = errorText != null && errorText!.isNotEmpty && !isRefreshing;
+    final subtitle = hasError
+        ? errorText
+        : formatFreshness(
+            context,
+            updatedAt: updatedAt,
+            isRefreshing: isRefreshing,
+            refreshingLabel: refreshingLabel,
+          );
     if (subtitle == null) {
       return Text(title);
     }
     final palette = SureColors.of(context).palette;
-    final showStaleDot = isStale && !isRefreshing;
+    final showDot = hasError || (isStale && !isRefreshing);
+    final subtitleColor =
+        showDot ? palette.warning : palette.textSubdued;
     final subtitleStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: showStaleDot ? palette.warning : palette.textSubdued,
-          fontWeight: FontWeight.w400,
+          color: subtitleColor,
+          fontWeight: hasError ? FontWeight.w500 : FontWeight.w400,
           height: 1.15,
         );
+    final subtitleRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isRefreshing) ...[
+          CupertinoActivityIndicator(
+            radius: 5.5,
+            color: palette.textSubdued,
+          ),
+          const SizedBox(width: 6),
+        ] else if (showDot) ...[
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: palette.warning,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 5),
+        ],
+        Flexible(
+          child: Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: subtitleStyle,
+          ),
+        ),
+        if (hasError && onRetry != null) ...[
+          const SizedBox(width: 4),
+          Icon(
+            Icons.refresh,
+            size: 11,
+            color: subtitleColor,
+          ),
+        ],
+      ],
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: crossAxisAlignment,
@@ -88,36 +135,17 @@ class SureAppBarTitle extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isRefreshing) ...[
-              CupertinoActivityIndicator(
-                radius: 5.5,
-                color: palette.textSubdued,
-              ),
-              const SizedBox(width: 6),
-            ] else if (showStaleDot) ...[
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: palette.warning,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 5),
-            ],
-            Flexible(
-              child: Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: subtitleStyle,
-              ),
+        if (hasError && onRetry != null)
+          InkWell(
+            onTap: onRetry,
+            borderRadius: BorderRadius.circular(4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 1),
+              child: subtitleRow,
             ),
-          ],
-        ),
+          )
+        else
+          subtitleRow,
       ],
     );
   }

@@ -18,12 +18,14 @@ class BudgetCategoryRow extends StatelessWidget {
     required this.hideAmounts,
     this.onTap,
     this.indented = false,
+    this.trailingAction,
   });
 
   final BudgetCategory budgetCategory;
   final bool hideAmounts;
   final VoidCallback? onTap;
   final bool indented;
+  final Widget? trailingAction;
 
   @override
   Widget build(BuildContext context) {
@@ -59,8 +61,8 @@ class BudgetCategoryRow extends StatelessWidget {
 
     final spentLine = bc.hasDerivedAmounts
         ? (bc.isBudgeted && !bc.inheritsParentBudget
-            ? '${money(bc.actualSpendingCents, bc.actualSpending)} '
-                '${l.budgetsOfAmount(money(bc.displayBudgetedSpendingCents, bc.displayBudgetedSpending))}'
+            ? '${money(bc.actualSpendingCents, bc.actualSpending)} / '
+                '${money(bc.displayBudgetedSpendingCents, bc.displayBudgetedSpending)}'
             : money(bc.actualSpendingCents, bc.actualSpending))
         : l.budgetsOfAmount(
             money(bc.displayBudgetedSpendingCents, bc.displayBudgetedSpending));
@@ -69,20 +71,33 @@ class BudgetCategoryRow extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(
-          indented ? SureSpacing.xl + SureSpacing.huge : SureSpacing.xl,
-          SureSpacing.lg,
-          SureSpacing.xl,
-          SureSpacing.lg,
+          indented ? SureSpacing.md : SureSpacing.lg,
+          indented ? SureSpacing.md : SureSpacing.lg,
+          indented ? SureSpacing.md : SureSpacing.lg,
+          indented ? SureSpacing.md : SureSpacing.lg,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _CategoryAvatar(
-              name: bc.name,
-              color: color,
-              size: indented ? 28 : 36,
-            ),
-            const SizedBox(width: SureSpacing.lg),
+            if (indented)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              )
+            else
+              _CategoryAvatar(
+                name: bc.name,
+                color: color,
+                size: 34,
+              ),
+            SizedBox(width: indented ? SureSpacing.md : SureSpacing.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,8 +109,13 @@ class BudgetCategoryRow extends StatelessWidget {
                           bc.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyLarge?.copyWith(
-                            fontWeight: SureTokens.weightMedium,
+                          style: (indented
+                                  ? textTheme.bodyMedium
+                                  : textTheme.bodyLarge)
+                              ?.copyWith(
+                            fontWeight: indented
+                                ? SureTokens.weightMedium
+                                : SureTokens.weightSemibold,
                             color: palette.textPrimary,
                           ),
                         ),
@@ -110,6 +130,10 @@ class BudgetCategoryRow extends StatelessWidget {
                           label: l.budgetsNearLimit,
                           color: palette.warning,
                         ),
+                      if (trailingAction != null) ...[
+                        const SizedBox(width: 4),
+                        trailingAction!,
+                      ],
                     ],
                   ),
                   const SizedBox(height: SureSpacing.sm),

@@ -11,12 +11,15 @@ import 'package:http/http.dart' as http;
 import '../providers/transactions_provider.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/auth_provider.dart';
+import '../theme/sure_colors.dart';
+import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import '../providers/privacy_provider.dart';
 import '../utils/amount_parser.dart';
 import '../utils/money_masker.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_app_bar_title.dart';
+import '../widgets/sure_list_group.dart';
 import '../l10n/app_localizations.dart';
 
 class RecentTransactionsScreen extends StatefulWidget {
@@ -199,6 +202,16 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
           refreshingLabel: _initialLoading && recentTransactions.isEmpty
               ? (l.localeName.startsWith('fr') ? 'Chargement…' : 'Loading…')
               : null,
+          errorText: transactionsProvider.error != null &&
+                  recentTransactions.isNotEmpty
+              ? (l.localeName.startsWith('fr')
+                  ? 'Actualisation impossible · Réessayer'
+                  : 'Refresh failed · Try Again')
+              : null,
+          onRetry: transactionsProvider.error != null &&
+                  recentTransactions.isNotEmpty
+              ? _refreshTransactions
+              : null,
         ),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
         actions: [
@@ -251,55 +264,155 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
                               detail: l.recentTransactionsPullToRefresh),
                     ],
                   )
-                : ListView.separated(
-                    padding: EdgeInsets.only(
-                        bottom: MediaQuery.paddingOf(context).bottom + 16),
-                    itemCount: recentTransactions.length,
-                    separatorBuilder: (context, index) => Divider(
-                      height: 1,
-                      color: colorScheme.outlineVariant,
-                    ),
-                    itemBuilder: (context, index) {
-                      final transaction = recentTransactions[index];
-                      final pair = _transfers[transaction.id];
-                      if (pair != null) {
-                        final out = pair['outflow_transaction'],
-                            into = pair['inflow_transaction'];
-                        return ExpansionTile(
-                            leading: const Icon(Icons.swap_horiz),
-                            title: Text(
-                                '${out['account']['name']} → ${into['account']['name']}'),
-                            subtitle: Text(l.internalTransfer),
-                            trailing:
-                                Text(hideAmounts ? '•••' : '${pair['amount']}'),
-                            children: [
-                              for (final leg in [out, into])
-                                ListTile(
-                                    title: Text('${leg['name']}'),
-                                    subtitle: Text(
-                                        '${leg['date']} · ${leg['account']['name']}'),
-                                    trailing: Text(hideAmounts
-                                        ? '•••'
-                                        : '${leg['amount']}'))
-                            ]);
-                      }
-                      return _buildTransactionItem(
-                        context,
-                        transaction,
-                        colorScheme,
-                        hideAmounts,
-                      );
-                    },
+                : _buildGroupedTransactionsList(
+                    context,
+                    l,
+                    recentTransactions,
+                    hideAmounts,
                   ),
       ),
     );
   }
 
-  Widget _buildTransactionItem(BuildContext context, Transaction transaction,
-      ColorScheme colorScheme, bool hideAmounts) {
+  String _dayHeader(BuildContext context, String rawDate) {
+    final l = AppLocalizations.of(context);
+    final isFr = l.localeName.startsWith('fr');
+    final parsed = DateTime.tryParse(rawDate);
+    if (parsed == null) return rawDate;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(parsed.year, parsed.month, parsed.day);
+    final diff = today.difference(day).inDays;
+    if (diff == 0) return isFr ? 'Aujourd’hui' : 'Today';
+    if (diff == 1) return isFr ? 'Hier' : 'Yesterday';
+    return DateFormat.yMMMd(l.localeName).format(day);
+  }
+
+  Widget _buildGroupedTransactionsList(
+    BuildContext context,
+    AppLocalizations l,
+    List<Transaction> recentTransactions,
+    bool hideAmounts,
+  ) {
+    final groups = <String, List<Transaction>>{};
+    for (final tx in recentTransactions) {
+      (groups[tx.date] ??= []).add(tx);
+    }
+    final palette = SureColors.of(context).palette;
+
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        SureSpacing.xl,
+        SureSpacing.md,
+        SureSpacing.xl,
+        MediaQuery.paddingOf(context).bottom + 96,
+      ),
+      itemCount: groups.length,
+      itemBuilder: (context, index) {
+        final dateKey = groups.keys.elementAt(index);
+        final dayTxs = groups[dateKey]!;
+        return SureListGroup(
+          header: _dayHeader(context, dateKey),
+          margin: const EdgeInsets.only(bottom: SureSpacing.lg),
+          children: [
+            for (final transaction in dayTxs)
+              if (_transfers[transaction.id] != null)
+                _buildTransferRow(
+                  context,
+                  l,
+                  _transfers[transaction.id]!,
+                  palette,
+                  hideAmounts,
+                )
+              else
+                _buildTransactionItem(
+                  context,
+                  transaction,
+                  hideAmounts,
+                ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildTransferRow(
+    BuildContext context,
+    AppLocalizations l,
+    Map<String, dynamic> pair,
+    SurePalette palette,
+    bool hideAmounts,
+  ) {
+    final out = pair['outflow_transaction'];
+    final into = pair['inflow_transaction'];
+    final theme = Theme.of(context).textTheme;
+    return ExpansionTile(
+      shape: const Border(),
+      collapsedShape: const Border(),
+      tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      leading: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: palette.surfaceInset,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(Icons.swap_horiz, size: 18, color: palette.textSecondary),
+      ),
+      title: Text(
+        '${out['account']['name']} → ${into['account']['name']}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.bodyMedium?.copyWith(fontWeight: SureTokens.weightMedium),
+      ),
+      subtitle: Text(
+        l.internalTransfer,
+        style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+      ),
+      trailing: Text(
+        hideAmounts ? '•••' : '${pair['amount']}',
+        style: SureMoney.tabular(
+          theme.titleSmall?.copyWith(fontWeight: SureTokens.weightSemibold),
+        ),
+      ),
+      children: [
+        for (final leg in [out, into])
+          Padding(
+            padding: const EdgeInsets.fromLTRB(58, 4, 14, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${leg['name']}', style: theme.bodySmall),
+                      Text(
+                        '${leg['date']} · ${leg['account']['name']}',
+                        style: theme.labelSmall
+                            ?.copyWith(color: palette.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  hideAmounts ? '•••' : '${leg['amount']}',
+                  style: SureMoney.tabular(theme.bodySmall),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildTransactionItem(
+      BuildContext context, Transaction transaction, bool hideAmounts) {
     final account = _getAccount(transaction.accountId);
     final accountName = account?.name ??
         AppLocalizations.of(context).recentTransactionsUnknownAccount;
+    final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context).textTheme;
 
     double? amount;
     try {
@@ -327,83 +440,72 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
             ? '+'
             : '-';
 
-    String formattedDate;
-    try {
-      final date = DateTime.parse(transaction.date);
-      formattedDate =
-          DateFormat.yMMMd(Localizations.localeOf(context).toString())
-              .format(date);
-    } catch (e) {
-      formattedDate = transaction.date;
-    }
+    final subtitleText =
+        transaction.notes != null && transaction.notes!.isNotEmpty
+            ? '$accountName · ${transaction.notes!}'
+            : accountName;
 
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: amountColor.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(
-          amount == null
-              ? Icons.help_outline
-              : isPositive
-                  ? Icons.arrow_upward
-                  : Icons.arrow_downward,
-          color: amountColor,
-        ),
-      ),
-      title: Text(
-        transaction.name,
-        style: const TextStyle(fontWeight: SureTokens.weightMedium),
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
         children: [
-          const SizedBox(height: 4),
-          Text(
-            accountName,
-            style: TextStyle(
-              fontSize: 12,
-              color: colorScheme.onSurfaceVariant,
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: amountColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              amount == null
+                  ? Icons.help_outline
+                  : isPositive
+                      ? Icons.arrow_upward
+                      : Icons.arrow_downward,
+              size: 18,
+              color: amountColor,
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            formattedDate,
-            style: TextStyle(
-              fontSize: 11,
-              color: colorScheme.onSurfaceVariant,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  transaction.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.bodyMedium?.copyWith(
+                    fontWeight: SureTokens.weightMedium,
+                    color: palette.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitleText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ),
-          if (transaction.notes != null && transaction.notes!.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              transaction.notes!,
-              style: TextStyle(
-                fontSize: 11,
-                color: colorScheme.onSurfaceVariant,
-                fontStyle: FontStyle.italic,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          const SizedBox(width: 10),
+          MoneyText(
+            MoneyMasker.mask(
+              amount == null
+                  ? transaction.amount
+                  : '$sign${displayMoney(context, amount.abs(), transaction.currency)}',
+              hidden: hideAmounts,
             ),
-          ],
+            trend: moneyTrend,
+            style: theme.titleSmall?.copyWith(
+              fontWeight: SureTokens.weightSemibold,
+            ),
+          ),
         ],
-      ),
-      trailing: MoneyText(
-        MoneyMasker.mask(
-          amount == null
-              ? transaction.amount
-              : '$sign${displayMoney(context, amount.abs(), transaction.currency)}',
-          hidden: hideAmounts,
-        ),
-        trend: moneyTrend,
-        style: const TextStyle(
-          fontWeight: SureTokens.weightMedium,
-          fontSize: 16,
-        ),
       ),
     );
   }

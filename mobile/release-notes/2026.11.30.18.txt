@@ -1,0 +1,3 @@
+• Activité : refonte en cartes groupées par jour (SureListGroup) avec en-têtes Aujourd'hui / Hier / date, lignes 2 lignes épurées et virements internes intégrés.
+• Budget : hiérarchie clarifiée avec 1 carte par catégorie parente, sous-catégories regroupées dans un bloc teinté repliable avec barre de couleur parente, et correction du bug empêchant le rafraîchissement automatique du cache périmé.
+• Investissements & erreurs réseau : suppression du loader en haut de Positions quand les données sont déjà affichées, et déplacement des erreurs de rafraîchissement dans la barre de titre (point d'alerte + « Actualisation impossible · Réessayer » cliquable) sur tous les écrans principaux.

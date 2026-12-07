@@ -58,6 +58,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   bool _isRefreshing = false;
   bool _isPositionsLoading = false;
   bool _isHistoryLoading = false;
+  bool _hasHistoryError = false;
   Future<PortfolioReport>? _history;
   final _recentReports = <(DateTime?, DateTime), PortfolioReport>{};
   final _reportLoadedAt = <(DateTime?, DateTime), DateTime>{};
@@ -187,6 +188,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       _revision++;
       _recentReports.clear();
       _reportLoadedAt.clear();
+      _hasHistoryError = false;
       _positions = next;
       _history = null;
     });
@@ -319,6 +321,17 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       ? 'Chargement…'
                       : 'Loading…')
                   : null,
+          errorText: _hasHistoryError
+              ? (l.localeName.startsWith('fr')
+                  ? 'Actualisation impossible · Réessayer'
+                  : 'Refresh failed · Try Again')
+              : null,
+          onRetry: _hasHistoryError
+              ? () => setState(() {
+                    _hasHistoryError = false;
+                    _history = null;
+                  })
+              : null,
         ),
         actions: widget.appBarActions ??
             [
@@ -369,11 +382,19 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                 snap.connectionState != ConnectionState.done &&
                                     cachedForRange == null;
                             final report = cachedForRange ?? snap.data;
-                            final status = snap.hasError && report == null
-                                ? _error(l, snap.error,
-                                    () => setState(() => _history = null))
+                            final status = snap.hasError &&
+                                    report == null &&
+                                    _view != _View.positions
+                                ? _error(
+                                    l,
+                                    snap.error,
+                                    () => setState(() {
+                                          _hasHistoryError = false;
+                                          _history = null;
+                                        }))
                                 : isPeriodLoading &&
                                         report == null &&
+                                        _view != _View.positions &&
                                         !_isRefreshing
                                     ? const SureLoading()
                                     : const SizedBox.shrink();
@@ -469,10 +490,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final cached = _recentReports[range];
     if (cached != null) return cached;
     final revision = _revision;
-    if (!_isHistoryLoading) {
+    if (!_isHistoryLoading || _hasHistoryError) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && revision == _revision && !_isHistoryLoading) {
-          setState(() => _isHistoryLoading = true);
+        if (mounted &&
+            revision == _revision &&
+            (!_isHistoryLoading || _hasHistoryError)) {
+          setState(() {
+            _isHistoryLoading = true;
+            _hasHistoryError = false;
+          });
         }
       });
     }
@@ -488,8 +514,18 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         }
         _recentReports[range] = report;
         _reportLoadedAt[range] = DateTime.now();
+        _hasHistoryError = false;
       }
       return report;
+    } catch (_) {
+      if (mounted && revision == _revision) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && revision == _revision && !_hasHistoryError) {
+            setState(() => _hasHistoryError = true);
+          }
+        });
+      }
+      rethrow;
     } finally {
       if (mounted && revision == _revision) {
         setState(() => _isHistoryLoading = false);
@@ -512,6 +548,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       _revision++;
       _period = p;
       _history = null;
+      _hasHistoryError = false;
       _isHistoryLoading = !_recentReports.containsKey(_range());
     });
   }
