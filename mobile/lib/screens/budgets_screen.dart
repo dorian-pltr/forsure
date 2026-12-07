@@ -13,7 +13,6 @@ import '../services/connectivity_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../widgets/budget_category_row.dart';
-import '../widgets/budget_progress_bar.dart';
 import '../widgets/budget_summary_card.dart';
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
@@ -414,9 +413,6 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       if (!showParent && visibleChildren.isEmpty) continue;
 
       final isCollapsed = _collapsedParents.contains(group.parent.id);
-      final parentColor =
-          parseCategoryColor(group.parent.category.color) ?? palette.borderPrimary;
-
       cards.add(
         SureCard(
           margin: const EdgeInsets.only(bottom: SureSpacing.md),
@@ -466,36 +462,24 @@ class BudgetsScreenState extends State<BudgetsScreen> {
                         )
                       : null,
                   clipBehavior: showParent ? Clip.antiAlias : Clip.none,
-                  child: Stack(
+                  child: Column(
                     children: [
-                      Column(
-                        children: [
-                          for (var i = 0; i < visibleChildren.length; i++) ...[
-                            if (i > 0)
-                              Divider(
-                                  height: 1, color: palette.borderSecondary),
-                            BudgetCategoryRow(
-                              key: ValueKey(
-                                  'budget-category-${visibleChildren[i].id}'),
-                              budgetCategory: visibleChildren[i],
-                              hideAmounts: hideAmounts,
-                              indented: showParent,
-                              onTap: () => _openCategory(
-                                budget,
-                                visibleChildren[i],
-                                [visibleChildren[i].category.id],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (showParent)
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          bottom: 0,
-                          child: Container(width: 3, color: parentColor),
+                      for (var i = 0; i < visibleChildren.length; i++) ...[
+                        if (i > 0)
+                          Divider(height: 1, color: palette.borderSecondary),
+                        BudgetCategoryRow(
+                          key: ValueKey(
+                              'budget-category-${visibleChildren[i].id}'),
+                          budgetCategory: visibleChildren[i],
+                          hideAmounts: hideAmounts,
+                          indented: showParent,
+                          onTap: () => _openCategory(
+                            budget,
+                            visibleChildren[i],
+                            [visibleChildren[i].category.id],
+                          ),
                         ),
+                      ],
                     ],
                   ),
                 ),

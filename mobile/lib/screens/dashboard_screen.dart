@@ -772,69 +772,55 @@ class _AccountGroupCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Stack(
+              child: Column(
                 children: [
-                  Column(
-                    children: [
-                      for (var i = 0; i < accounts.length; i++) ...[
-                        if (i > 0)
-                          Divider(height: 1, color: palette.borderSecondary),
-                        InkWell(
-                          onTap: () => onAccountTap(accounts[i]),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: accent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    accounts[i].name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.bodyMedium?.copyWith(
-                                      fontWeight: SureTokens.weightMedium,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  MoneyMasker.mask(
-                                    displayBalance(context, accounts[i]),
-                                    hidden: hidden,
-                                  ),
-                                  style: SureMoney.tabular(
-                                    theme.titleSmall?.copyWith(
-                                      fontWeight: SureTokens.weightMedium,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                SureIcon(
-                                  SureIcons.chevronRight,
-                                  size: 16,
-                                  color: palette.textSubdued,
-                                ),
-                              ],
-                            ),
-                          ),
+                  for (var i = 0; i < accounts.length; i++) ...[
+                    if (i > 0)
+                      Divider(height: 1, color: palette.borderSecondary),
+                    InkWell(
+                      onTap: () => onAccountTap(accounts[i]),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        alignment: AlignmentDirectional.centerStart,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SureSpacing.lg,
+                          vertical: SureSpacing.md,
                         ),
-                      ],
-                    ],
-                  ),
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    child: Container(width: 3, color: accent),
-                  ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                accounts[i].name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.bodyMedium?.copyWith(
+                                  fontWeight: SureTokens.weightMedium,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: SureSpacing.md),
+                            Text(
+                              MoneyMasker.mask(
+                                displayBalance(context, accounts[i]),
+                                hidden: hidden,
+                              ),
+                              style: SureMoney.tabular(
+                                theme.titleSmall?.copyWith(
+                                  fontWeight: SureTokens.weightMedium,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: SureSpacing.xs),
+                            SureIcon(
+                              SureIcons.chevronRight,
+                              size: 16,
+                              color: palette.textSubdued,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

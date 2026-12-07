@@ -93,6 +93,18 @@ void main() {
     expect(find.text('Shared budget'), findsOneWidget);
     expect(find.text(r'+$50.00 rolled over'), findsOneWidget);
 
+    final groceries = find.byKey(const ValueKey('budget-category-bc_groceries'));
+    final restaurants =
+        find.byKey(const ValueKey('budget-category-bc_restaurants'));
+    final progressBar = find.byType(BudgetProgressBar);
+    expect(
+        find.descendant(of: groceries, matching: progressBar), findsOneWidget);
+    expect(
+        find.descendant(of: restaurants, matching: progressBar), findsNothing);
+    expect(tester.getSize(restaurants).height, greaterThanOrEqualTo(44));
+    expect(tester.getSize(restaurants).height,
+        lessThan(tester.getSize(groceries).height));
+
     // Planned future months stay reachable from the current month.
     final next = tester.widget<IconButton>(
       find.widgetWithIcon(IconButton, Icons.chevron_right),
