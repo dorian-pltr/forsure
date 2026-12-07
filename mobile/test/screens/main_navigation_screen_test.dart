@@ -8,7 +8,7 @@ import 'package:sure_mobile/screens/cash_flow_screen.dart';
 import 'package:sure_mobile/screens/finance_activity_screen.dart';
 import 'package:sure_mobile/screens/log_viewer_screen.dart';
 import 'package:sure_mobile/providers/categories_provider.dart';
-import 'package:sure_mobile/screens/transaction_form_screen.dart';
+import 'package:sure_mobile/screens/transactions_list_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -187,7 +187,7 @@ void main() {
         await openTab('Accueil');
         await tester.tap(find.text('Compte démo'));
         await tester.pumpAndSettle();
-        expect(find.byType(TransactionFormScreen), findsOneWidget);
+        expect(find.byType(TransactionsListScreen), findsOneWidget);
         if (french) await capture(tester, 'nav-0');
         await goBack();
       }

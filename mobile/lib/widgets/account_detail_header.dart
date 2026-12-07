@@ -249,7 +249,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                 ],
               ),
             ],
-            if (_balances.length >= 2) ...[
+            if (!hideAmounts && _balances.length >= 2) ...[
               const SizedBox(height: 16),
               Row(
                 children: [

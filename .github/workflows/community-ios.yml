@@ -69,7 +69,7 @@ jobs:
           flutter pub get --enforce-lockfile
           cp ../public/android-chrome-512x512.png assets/icon/app_icon.png
           dart run flutter_launcher_icons
-          flutter build ios --release --no-codesign \
+          flutter build ios --release --no-codesign --dart-define=SURE_COMMUNITY_BUILD=true \
             --build-name="$SURE_BUILD_VERSION" --build-number="$SURE_BUILD_NUMBER"
       - name: Package the IPA
         run: |

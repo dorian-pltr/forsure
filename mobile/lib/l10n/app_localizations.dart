@@ -1129,13 +1129,13 @@ abstract class AppLocalizations {
   /// Title for the clear-all-data confirmation dialog.
   ///
   /// In en, this message translates to:
-  /// **'Clear All Data'**
+  /// **'Clear cache'**
   String get settingsClearDataTitle;
 
   /// Body text for the clear-all-data dialog.
   ///
   /// In en, this message translates to:
-  /// **'This will remove all locally cached data. Your data on the server will not be affected.'**
+  /// **'Clear the downloaded data from this device. Changes waiting to sync are kept.'**
   String get settingsClearDataContent;
 
   /// Confirm button in the clear-data dialog.
@@ -1741,7 +1741,7 @@ abstract class AppLocalizations {
   /// Subtitle for the clear-local-data list tile.
   ///
   /// In en, this message translates to:
-  /// **'Remove all cached transactions and accounts'**
+  /// **'Clear downloaded transactions and accounts'**
   String get settingsClearDataTileSubtitle;
 
   /// Subtitle for the reset-account list tile in the danger zone.
@@ -3157,7 +3157,7 @@ abstract class AppLocalizations {
   /// No description provided for @priceChangeShort.
   ///
   /// In en, this message translates to:
-  /// **'Price'**
+  /// **'Market'**
   String get priceChangeShort;
 
   /// No description provided for @verifiedPositionGain.
@@ -3183,6 +3183,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cash as of {date} · {amount}'**
   String cashAtClose(String date, String amount);
+
+  /// No description provided for @refreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh failed'**
+  String get refreshFailed;
+
+  /// No description provided for @transactionSavedLocally.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. Waiting to sync.'**
+  String get transactionSavedLocally;
+
+  /// No description provided for @calendarShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calendarShortTitle;
+
+  /// No description provided for @calendarHistoryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'History unavailable for this period'**
+  String get calendarHistoryUnavailable;
+
+  /// No description provided for @calendarNetMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Net movements'**
+  String get calendarNetMovements;
+
+  /// No description provided for @budgetsNoAvailableEnvelope.
+  ///
+  /// In en, this message translates to:
+  /// **'No budget available'**
+  String get budgetsNoAvailableEnvelope;
+
+  /// No description provided for @budgetsPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get budgetsPaid;
+
+  /// No description provided for @budgetsLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget reached'**
+  String get budgetsLimitReached;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to sync'**
+  String get syncPending;
+
+  /// No description provided for @syncDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to delete'**
+  String get syncDeleting;
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get syncFailed;
+
+  /// No description provided for @performancePartialReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciled days only'**
+  String get performancePartialReturn;
+
+  /// No description provided for @performanceRangeToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get performanceRangeToday;
+
+  /// No description provided for @performanceRangeYtd.
+  ///
+  /// In en, this message translates to:
+  /// **'YTD'**
+  String get performanceRangeYtd;
+
+  /// No description provided for @performanceMissingHoldingsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Holdings history unavailable'**
+  String get performanceMissingHoldingsHistory;
+
+  /// No description provided for @performanceMissingPortfolioHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio history incomplete'**
+  String get performanceMissingPortfolioHistory;
+
+  /// No description provided for @sessionReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get sessionReconnect;
+
+  /// No description provided for @providerAuthUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in methods unavailable'**
+  String get providerAuthUnavailable;
+
+  /// No description provided for @backendConfigPageReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in page reachable. The mobile API could not be verified.'**
+  String get backendConfigPageReachable;
+
+  /// No description provided for @settingsFlareStoreUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh the Sure Community source in FlareStore to install version {version}.'**
+  String settingsFlareStoreUpdate(String version);
+
+  /// No description provided for @dataRefreshing.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing…'**
+  String get dataRefreshing;
+
+  /// No description provided for @dataFetchedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just fetched'**
+  String get dataFetchedNow;
+
+  /// No description provided for @dataFetchedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched {minutes} min ago'**
+  String dataFetchedMinutes(int minutes);
+
+  /// No description provided for @dataFetchedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched {time}'**
+  String dataFetchedAt(String time);
 }
 
 class _AppLocalizationsDelegate

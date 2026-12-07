@@ -589,8 +589,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   String _date(DateTime d) => DateFormat.yMMMd(_locale).format(d);
-  String _estimatedLabel(AppLocalizations l) =>
-      l.localeName.startsWith('fr') ? 'Estimé' : 'Estimated';
+  String _estimatedLabel(AppLocalizations l) => l.performancePartialReturn;
 
   Widget _returnWidget(
     PeriodReturn? r,
@@ -680,7 +679,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     Icons.date_range_outlined,
                     _period,
                     {
-                      6: '24h',
+                      6: l.performanceRangeToday,
                       7: l.localeName.startsWith('fr') ? '7J' : '7D',
                       0: l.oneMonth,
                       1: l.threeMonths,
@@ -735,7 +734,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             verifiedFallback.days.isNotEmpty;
         final displayReturn = hasFallback ? verifiedFallback : full;
         final periodLabel = useEstimatedFull
-            ? '${_estimatedLabel(l)} · ${DateFormat.MMMd(_locale).format(full.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(full.days.last.date)}'
+            ? '${_estimatedLabel(l)} · ${DateFormat.MMMd(_locale).format(full.partialReturn.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(full.partialReturn.days.last.date)}'
             : hasFallback
                 ? '${DateFormat.MMMd(_locale).format(verifiedFallback.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(verifiedFallback.days.last.date)}'
                 : l.periodGain;
@@ -855,10 +854,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     p.value.cost != null &&
                     p.value.cost! > 0
                 ? (p.value.value! - p.value.cost!) / p.value.cost!
-                : returns[p.key]?.twr ??
-                    returns[p.key]?.estimatedTwr ??
-                    report?.quoteFor(p.key, p.value)?.change ??
-                    double.negativeInfinity)
+                : returns[p.key]?.twr ?? double.negativeInfinity)
             : p.value.value ?? double.negativeInfinity;
         e.value.sort((a, b) => score(b).compareTo(score(a)));
         for (final p in e.value) {
@@ -1564,7 +1560,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     List<ReturnDay> walletSeries(WalletKey key) {
       if (investedOnly) {
         final invested = report.cryptoInvested[key];
-        if (invested != null && invested.isNotEmpty) return invested;
+        return invested ?? <ReturnDay>[];
       }
       return report.wallets[key] ?? <ReturnDay>[];
     }
@@ -1573,11 +1569,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final palette = SureColors.of(context).palette;
     final isFr = l.localeName.startsWith('fr');
     final quickPeriods = <(int, String)>[
-      (6, '24h'),
+      (6, l.performanceRangeToday),
       (7, isFr ? '7J' : '7D'),
       (0, '1M'),
       (1, '3M'),
-      (2, 'YTD'),
+      (2, l.performanceRangeYtd),
       (3, isFr ? '1A' : '1Y'),
       (4, l.allTime),
     ];
@@ -1671,16 +1667,22 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           ? visible.map((w) => w.account.currency).toSet()
           : {scope.account.currency}))
         Builder(builder: (context) {
-          final r = scope == null
-              ? combineSeriesUnion([
-                  for (final w in visible.where((w) => w.account.currency == c))
-                    walletSeries((account: w.account.id, currency: c))
-                ])
-              : PeriodReturn(
-                  walletSeries((account: scope.account.id, currency: c)));
+          final accounts = (scope == null ? visible : [scope])
+              .where((w) => w.account.currency == c)
+              .toList();
+          final series = [
+            for (final w in accounts)
+              walletSeries((account: w.account.id, currency: c)),
+          ];
+          final missingHistory = series.any((days) => days.isEmpty);
+          final r = combineSeriesUnion(series);
           if (r.days.isEmpty) {
             return ListTile(
-                title: Text(c), subtitle: Text(l.coverageIncomplete));
+              title: Text(c),
+              subtitle: Text(investedOnly
+                  ? l.performanceMissingHoldingsHistory
+                  : l.coverageIncomplete),
+            );
           }
           String cash(int? n) =>
               _money(n == null ? null : n / minorScale(c), c, hidden);
@@ -1704,12 +1706,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             }
           }
           final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
-          final useEstimatedCurve = _rateCurve &&
-              r.twr == null &&
-              r.estimatedTwr != null &&
-              r.verifiedDaysCount >= 2;
-          final chartPoints =
-              useEstimatedCurve ? r.estimatedPoints : r.points;
+          final partial = r.gain == null || r.twr == null;
+          final useEstimatedCurve = _rateCurve && partial &&
+              r.partialReturn.days.isNotEmpty;
+          final chartPoints = useEstimatedCurve ? r.partialReturn.points : r.points;
           final verified = r.points.where((p) => p.rate != null).lastOrNull;
           final uncheckedDay =
               r.points.where((p) => p.capital == null).firstOrNull?.day.date;
@@ -1728,6 +1728,16 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (missingHistory || r.days.length < expected) ...[
+                      Text(
+                        missingHistory
+                            ? (investedOnly ? l.performanceMissingHoldingsHistory
+                                : l.performanceMissingPortfolioHistory)
+                            : l.coverageIncomplete,
+                        style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+                      ),
+                      const SizedBox(height: SureSpacing.sm),
+                    ],
                     if (r.gain != null || r.hasEstimatedReturn) ...[
                       Wrap(
                         spacing: 8,
@@ -1742,7 +1752,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               isLoading: isLoading,
                               skeletonWidth: 116),
                           if (r.gain == null && r.hasEstimatedReturn)
-                            Text(_estimatedLabel(l),
+                            Text('${_estimatedLabel(l)} · ${_date(r.partialReturn.days.first.date)} – ${_date(r.partialReturn.days.last.date)}',
                                 style: theme.bodySmall
                                     ?.copyWith(color: palette.textSecondary)),
                         ],
@@ -1885,9 +1895,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               style: theme.bodySmall),
                           if (useEstimatedCurve)
                             _observedDates(
-                                r.days.first.date
+                                r.partialReturn.days.first.date
                                     .subtract(const Duration(days: 1)),
-                                r.days.last.date,
+                                r.partialReturn.days.last.date,
                                 theme,
                                 source: _estimatedLabel(l)),
                           if (verified != null && verified.day.date != last)
@@ -1925,8 +1935,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               contentPadding: EdgeInsets.zero,
                               title: Text(
                                   '${_date(y.days.first.date)} – ${_date(y.days.last.date)}'),
-                              subtitle: Text(
-                                  '${l.netContributions}: ${cash(y.deposits)}'),
+                              subtitle: Text(y.gain == null && y.hasEstimatedReturn
+                                  ? '${l.performancePartialReturn} · ${_date(y.partialReturn.days.first.date)} – ${_date(y.partialReturn.days.last.date)}'
+                                  : '${l.netContributions}: ${cash(y.deposits)}'),
                               trailing: _returnWidget(y, c, hidden,
                                   allowEstimated: true,
                                   style: theme.titleSmall));

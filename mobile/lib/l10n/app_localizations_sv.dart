@@ -571,11 +571,11 @@ class AppLocalizationsSv extends AppLocalizations {
       'Det gick inte att söka efter uppdateringar.';
 
   @override
-  String get settingsClearDataTitle => 'Rensa all data';
+  String get settingsClearDataTitle => 'Rensa cachen';
 
   @override
   String get settingsClearDataContent =>
-      'Detta tar bort all lokalt cachad data. Din data på servern påverkas inte.';
+      'Hämtade uppgifter tas bort från den här enheten. Ändringar som väntar på synkning sparas.';
 
   @override
   String get settingsClearData => 'Rensa data';
@@ -915,7 +915,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsClearDataTileSubtitle =>
-      'Ta bort alla cachade transaktioner och konton';
+      'Rensa hämtade transaktioner och konton';
 
   @override
   String get settingsResetAccountTileSubtitle =>
@@ -1752,5 +1752,87 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String cashAtClose(String date, String amount) {
     return 'Likvida medel den $date · $amount';
+  }
+
+  @override
+  String get refreshFailed => 'Det gick inte att uppdatera';
+
+  @override
+  String get transactionSavedLocally =>
+      'Sparad på den här enheten. Väntar på synkning.';
+
+  @override
+  String get calendarShortTitle => 'Kalender';
+
+  @override
+  String get calendarHistoryUnavailable => 'Historik saknas för perioden';
+
+  @override
+  String get calendarNetMovements => 'Nettorörelser';
+
+  @override
+  String get budgetsNoAvailableEnvelope => 'Ingen budget tillgänglig';
+
+  @override
+  String get budgetsPaid => 'Betald';
+
+  @override
+  String get budgetsLimitReached => 'Budgeten nådd';
+
+  @override
+  String get syncPending => 'Väntar på synkning';
+
+  @override
+  String get syncDeleting => 'Väntar på borttagning';
+
+  @override
+  String get syncFailed => 'Synkning misslyckades';
+
+  @override
+  String get performancePartialReturn => 'Endast avstämda dagar';
+
+  @override
+  String get performanceRangeToday => 'Idag';
+
+  @override
+  String get performanceRangeYtd => 'Sedan jan.';
+
+  @override
+  String get performanceMissingHoldingsHistory => 'Innehavshistorik saknas';
+
+  @override
+  String get performanceMissingPortfolioHistory =>
+      'Ofullständig portföljhistorik';
+
+  @override
+  String get sessionReconnect => 'Logga in igen';
+
+  @override
+  String get providerAuthUnavailable =>
+      'Inloggningsmetoder är inte tillgängliga';
+
+  @override
+  String get backendConfigPageReachable =>
+      'Inloggningssidan är tillgänglig. Mobil-API:t kunde inte verifieras.';
+
+  @override
+  String settingsFlareStoreUpdate(String version) {
+    return 'Uppdatera källan Sure Community i FlareStore för att installera version $version.';
+  }
+
+  @override
+  String get dataRefreshing => 'Uppdaterar…';
+
+  @override
+  String get dataFetchedNow => 'Hämtades nyss';
+
+  @override
+  String dataFetchedMinutes(int minutes) {
+    return 'Hämtades för $minutes min sedan';
+  }
+
+  @override
+  String dataFetchedAt(String time) {
+    return 'Hämtades · $time';
   }
 }

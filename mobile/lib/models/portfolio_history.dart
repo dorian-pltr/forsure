@@ -39,10 +39,6 @@ class PeriodReturn {
     var rateKnown = true;
     var flowsKnown = true;
     var contributed = 0;
-    var estGain = 0;
-    var estFactor = 1.0;
-    var estHasCapital = false;
-    var estVerifiedCount = 0;
     DateTime? last;
     int? previous;
     for (final d in days) {
@@ -59,45 +55,23 @@ class PeriodReturn {
       }
       if (denominator > 0) hasCapital = true;
       contributed += d.net;
-      if (d.verified) {
-        estVerifiedCount++;
-        estGain += d.gain;
-        if (denominator > 0) {
-          final step = (d.close + d.withdrawals) / denominator;
-          if (step.isFinite && step > 0) {
-            estFactor *= step;
-            estHasCapital = true;
-          }
-        }
-      }
       points.add(ReturnPoint(
           d,
           flowsKnown ? days.first.open + contributed : null,
           flowsKnown && rateKnown && hasCapital && factor.isFinite
               ? factor - 1
               : null));
-      estimatedPoints.add(ReturnPoint(
-          d,
-          null,
-          estHasCapital && estFactor.isFinite ? estFactor - 1 : null));
       last = d.date;
       previous = d.close;
     }
-    verifiedDaysCount = estVerifiedCount;
-    if (estVerifiedCount > 0) {
-      estimatedGain = estGain;
-      if (estHasCapital && estFactor.isFinite) {
-        estimatedTwr = estFactor - 1;
-      }
-    }
   }
+
   final List<ReturnDay> days;
   final points = <ReturnPoint>[];
-  final estimatedPoints = <ReturnPoint>[];
   bool hasCapital = false;
-  int verifiedDaysCount = 0;
-  int? estimatedGain;
-  double? estimatedTwr;
+  late final partialReturn = latestVerifiedRun;
+  int? get estimatedGain => partialReturn.gain;
+  double? get estimatedTwr => partialReturn.twr;
   bool get hasEstimatedReturn => estimatedGain != null || estimatedTwr != null;
   int? get gain => points.lastOrNull?.capital == null
       ? null
@@ -198,12 +172,12 @@ PeriodReturn combineSeries(List<List<ReturnDay>> series) {
 /// Combines accounts across the union of their observed dates so adding a newer
 /// wallet (e.g. OKX) or weekend market closures (e.g. IBKR) never truncates
 /// earlier history. When a wallet joins mid-period, its opening balance is
-/// treated as capital inflow rather than investment gain; weekend/holiday gaps
-/// carry forward the last observed close with zero daily gain.
+/// treated as capital inflow rather than investment gain. Missing observations
+/// may carry the last known value but never certify a daily return.
 PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) {
   final nonEmpty = series.where((s) => s.isNotEmpty).toList();
   if (nonEmpty.isEmpty) return PeriodReturn([]);
-  if (nonEmpty.length == 1) return PeriodReturn(nonEmpty.first);
+  if (series.length == 1) return PeriodReturn(nonEmpty.first);
 
   final allDates = <DateTime>{};
   final byWallet = <Map<DateTime, ReturnDay>>[];
@@ -228,7 +202,7 @@ PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) {
     var inflow = 0;
     var outflow = 0;
     var internal = 0;
-    var verified = true;
+    var verified = nonEmpty.length == series.length;
 
     for (var i = 0; i < nonEmpty.length; i++) {
       final d = byWallet[i][date];
@@ -262,10 +236,14 @@ PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) {
         }
         lastClose[i] = d.close;
       } else if (started[i] && lastClose[i] != null) {
-        // Carry forward last close across weekend/holiday gaps (zero gain).
+        // Preserve the last known value without asserting why a mark is missing.
+        verified = false;
         final carry = lastClose[i]!;
         open += carry;
         close += carry;
+      } else {
+        // The account may have existed before its first available observation.
+        verified = false;
       }
     }
 

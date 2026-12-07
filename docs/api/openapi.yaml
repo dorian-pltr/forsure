@@ -929,6 +929,10 @@ components:
           type: string
         actual_spending_cents:
           type: integer
+        bills_paid_cents:
+          type: integer
+        near_limit:
+          type: boolean
         actual_income:
           type: string
         actual_income_cents:
@@ -1060,6 +1064,10 @@ components:
           type: string
         actual_spending_cents:
           type: integer
+        bills_paid_cents:
+          type: integer
+        near_limit:
+          type: boolean
         rolled_over_amount:
           type: string
         rolled_over_amount_cents:

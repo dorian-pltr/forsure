@@ -81,6 +81,8 @@ class Api::V1::BudgetCategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_kind_of Integer, response_data["budgeted_spending_cents"]
     assert_kind_of Integer, response_data["actual_spending_cents"]
     assert_kind_of Integer, response_data["available_to_spend_cents"]
+    assert_kind_of Integer, response_data["bills_paid_cents"]
+    assert_includes [ true, false ], response_data["near_limit"]
   end
 
   test "show exposes the carry that makes available_to_spend exceed the allocation" do

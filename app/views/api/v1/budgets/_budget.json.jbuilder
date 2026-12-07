@@ -26,6 +26,8 @@ json.allocated_spending_cents money_to_minor_units.call(budget.allocated_spendin
 if include_derived_amounts
   json.actual_spending budget.actual_spending_money.format
   json.actual_spending_cents money_to_minor_units.call(budget.actual_spending_money)
+  json.bills_paid_cents money_to_minor_units.call(Money.new(budget.bills_paid, budget.currency))
+  json.near_limit budget.near_limit?
   json.actual_income budget.actual_income_money.format
   json.actual_income_cents money_to_minor_units.call(budget.actual_income_money)
   json.available_to_spend budget.available_to_spend_money.format

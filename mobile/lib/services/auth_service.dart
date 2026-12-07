@@ -410,15 +410,20 @@ class AuthService {
           .get(url, headers: ApiConfig.jsonHeaders())
           .timeout(const Duration(seconds: 10));
 
-      if (response.statusCode != 200) return null;
+      if (response.statusCode == 404) return null;
+      if (response.statusCode != 200) throw StateError('SSO providers unavailable');
 
-      final providers = jsonDecode(response.body)['providers'] as List;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map || decoded['providers'] is! List) {
+        throw const FormatException('Invalid SSO providers response');
+      }
+      final providers = decoded['providers'] as List;
       return providers
           .map((p) => SsoProvider.fromJson(p as Map<String, dynamic>))
           .toList();
     } catch (e) {
       _logAuthException('SSO providers fetch', e);
-      return null;
+      rethrow;
     }
   }
 

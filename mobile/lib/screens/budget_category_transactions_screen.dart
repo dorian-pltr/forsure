@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/account.dart';
 import '../models/transaction.dart';
+import '../utils/reportable_transaction.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
@@ -114,7 +115,8 @@ class _BudgetCategoryTransactionsScreenState
       _loading = false;
       if (result['success'] == true) {
         if (reset) _transactions.clear();
-        _transactions.addAll(result['transactions'] as List<Transaction>);
+        _transactions.addAll(
+            (result['transactions'] as List<Transaction>).where(countsInCashFlow));
         _page = nextPage;
         final pagination = result['pagination'];
         _totalPages = pagination is Map

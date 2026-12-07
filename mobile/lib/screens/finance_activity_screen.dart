@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../widgets/sure_status.dart';
+import '../widgets/sure_app_bar_title.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -32,6 +33,7 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
   final _cache = CacheRepository.instance;
   late Future<List<JsonRow>> data;
   List<JsonRow>? _cachedRows;
+  DateTime? _fetchedAt;
 
   String get _cacheKey {
     if (widget.kind == ActivityKind.connections) {
@@ -56,7 +58,10 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
         .map((m) => Map<String, dynamic>.from(m))
         .toList();
     if (_cachedRows == null) {
-      setState(() => _cachedRows = rows);
+      setState(() {
+        _cachedRows = rows;
+        _fetchedAt = snap.fetchedAt;
+      });
     }
   }
 
@@ -77,6 +82,7 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
             .map((m) => Map<String, dynamic>.from(m))
             .toList();
         _cachedRows = rows;
+        _fetchedAt = snap.fetchedAt;
         return rows;
       }
     }
@@ -111,10 +117,11 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
               'state': 'unverified',
               'currency': s['currency']
             }
-      ]..sort((a, b) =>
-          '${a['due_on'] ?? ''}'.compareTo('${b['due_on'] ?? ''}'));
+      ]..sort(
+          (a, b) => '${a['due_on'] ?? ''}'.compareTo('${b['due_on'] ?? ''}'));
     }
     _cachedRows = result;
+    _fetchedAt = DateTime.now();
     unawaited(_cache.write(
       _cacheKey,
       result,
@@ -139,37 +146,56 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
     final l = AppLocalizations.of(context),
         hidden = context.watch<PrivacyProvider>().hidden;
     final isSync = widget.kind == ActivityKind.connections;
-    return Scaffold(
-        appBar: AppBar(title: Text(isSync ? l.providerSync : l.billsDue)),
-        body: FutureBuilder<List<JsonRow>>(
-            future: data,
-            builder: (context, snap) {
-              if (snap.hasData) _cachedRows = snap.data;
-              final rows = snap.data ?? _cachedRows;
-              if (snap.connectionState != ConnectionState.done && rows == null)
-                return const SureLoading();
-              if (snap.hasError && rows == null)
-                return SureStatus(title:snap.error is StateError ? l.transactionEditSessionExpired : l.activityUnavailable,onRetry:_refresh);
-              final list = rows ?? [];
-              return RefreshIndicator(
-                  onRefresh: _refresh,
-                  child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                          16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
-                      children: [
-                        SureListGroup(children: [
-                          if (list.isEmpty)
-                            SureListRow(
-                                title: isSync ? l.noConnections : l.noBills),
-                          for (final row in list)
-                            if (isSync)
-                              _connection(row, l)
-                            else
-                              _bill(row, l, hidden),
-                        ])
-                      ]));
-            }));
+    return FutureBuilder<List<JsonRow>>(
+      future: data,
+      builder: (context, snap) {
+        final rows = snap.data ?? _cachedRows;
+        final loading = snap.connectionState != ConnectionState.done;
+        final expired = snap.error is StateError;
+        return Scaffold(
+          appBar: AppBar(
+            title: SureAppBarTitle(
+              title: isSync ? l.providerSync : l.billsDue,
+              updatedAt: _fetchedAt,
+              isRefreshing: loading,
+              errorText: rows != null && snap.hasError ? l.refreshFailed : null,
+              onRetry: rows != null && snap.hasError ? _refresh : null,
+            ),
+          ),
+          body: loading && rows == null
+              ? const SureLoading()
+              : snap.hasError && rows == null
+                  ? SureStatus(
+                      title: expired
+                          ? l.transactionEditSessionExpired
+                          : l.activityUnavailable,
+                      onRetry: expired
+                          ? context.read<AuthProvider>().logout
+                          : _refresh,
+                      actionLabel: expired ? l.sessionReconnect : null,
+                    )
+                  : _activityList(context, rows ?? [], l, hidden, isSync),
+        );
+      },
+    );
+  }
+
+  Widget _activityList(BuildContext context, List<JsonRow> list,
+      AppLocalizations l, bool hidden, bool isSync) {
+    return RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+                16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
+            children: [
+              SureListGroup(children: [
+                if (list.isEmpty)
+                  SureListRow(title: isSync ? l.noConnections : l.noBills),
+                for (final row in list)
+                  if (isSync) _connection(row, l) else _bill(row, l, hidden),
+              ])
+            ]));
   }
 
   Widget _connection(JsonRow r, AppLocalizations l) {
@@ -204,12 +230,13 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
       'missed' || 'overdue' || 'unverified' => l.toReview,
       _ => a.isNotEmpty ? l.toReview : l.planned
     };
-    final c = (r['currency'] as String?) ?? 'EUR';
-    String money(dynamic value) {
+    final c = r['currency'] as String?;
+    String money(dynamic value, [String? currency]) {
       if (hidden) return '•••';
       final amount = moneyValue(value);
       if (amount == null || !amount.isFinite) return '—';
-      return displayMoney(context, amount, c);
+      final code = currency ?? c;
+      return code == null ? '—' : displayMoney(context, amount, code);
     }
 
     final shown = r['amount_display'] != null
@@ -230,7 +257,7 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
                   date(p['date']),
                   if (p['account'] != null) '${p['account']}',
                 ].join(' · ')),
-                trailing: Text(money(p['amount']))),
+                trailing: Text(money(p['amount'], p['currency'] as String?))),
         ]);
   }
 }

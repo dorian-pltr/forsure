@@ -352,6 +352,12 @@ class OfflineStorageService {
     await _dbHelper.clearAccounts();
   }
 
+  Future<void> clearCachedData() async {
+    await _dbHelper.clearSyncedTransactions();
+    await _dbHelper.clearAccounts();
+    await CacheRepository.instance.clearAll();
+  }
+
   // Utility methods
   Future<void> clearAllData() async {
     await _dbHelper.clearAllData();
