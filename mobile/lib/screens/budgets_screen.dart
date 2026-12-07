@@ -13,6 +13,7 @@ import '../services/connectivity_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../widgets/budget_category_row.dart';
+import '../widgets/budget_progress_bar.dart';
 import '../widgets/budget_summary_card.dart';
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
@@ -288,8 +289,6 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     bool hideAmounts,
   ) {
     final l = AppLocalizations.of(context);
-    final palette = SureColors.of(context).palette;
-
     if (provider.isLoading && !provider.hasLoadedMonth) {
       return _isRefreshing ? const [SizedBox.shrink()] : const [SureLoading()];
     }

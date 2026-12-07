@@ -298,8 +298,6 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     for (final tx in recentTransactions) {
       (groups[tx.date] ??= []).add(tx);
     }
-    final palette = SureColors.of(context).palette;
-
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
@@ -322,7 +320,6 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
                   context,
                   l,
                   _transfers[transaction.id]!,
-                  palette,
                   hideAmounts,
                 )
               else
@@ -341,9 +338,9 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     BuildContext context,
     AppLocalizations l,
     Map<String, dynamic> pair,
-    SurePalette palette,
     bool hideAmounts,
   ) {
+    final palette = SureColors.of(context).palette;
     final out = pair['outflow_transaction'];
     final into = pair['inflow_transaction'];
     final theme = Theme.of(context).textTheme;
