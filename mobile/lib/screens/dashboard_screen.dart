@@ -644,7 +644,8 @@ class _AccountGroupCard extends StatelessWidget {
     }
   }
 
-  Color _accentColor(SureColorPalette palette) {
+  Color _accentColor(BuildContext context) {
+    final palette = SureColors.of(context).palette;
     switch (accountType) {
       case 'crypto':
         return palette.success;
@@ -679,7 +680,7 @@ class _AccountGroupCard extends StatelessWidget {
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
     final hidden = context.watch<PrivacyProvider>().hidden;
-    final accent = _accentColor(palette);
+    final accent = _accentColor(context);
 
     return SureCard(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
