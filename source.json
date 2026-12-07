@@ -8,14 +8,25 @@
       "name": "Sure Community",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 18 · Companion app for self-hosted Sure",
+      "subtitle": "Build 19 · Companion app for self-hosted Sure",
       "localizedDescription": "Independent Sure fork with a compact navigation bar and a native view of investment positions, allocation and market returns. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.18/public/android-chrome-512x512.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.19/public/android-chrome-512x512.png",
       "version": "2026.11.30",
       "versionDate": "2026-12-07",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.18/Sure-Community-2026.11.30-18-unsigned.ipa",
-      "size": 11355428,
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.19/Sure-Community-2026.11.30-19-unsigned.ipa",
+      "size": 11354225,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "19",
+          "marketingVersion": "2026.11.30.19",
+          "date": "2026-12-07",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.19/Sure-Community-2026.11.30-19-unsigned.ipa",
+          "size": 11354225,
+          "minOSVersion": "15.0",
+          "sha256": "700d33abe2202a550957631c5865a3ab948d0df5990a21f6b43da73fa6159e50",
+          "localizedDescription": "Build 19 · 2026.11.30.19\n• Accueil et Budget : les groupes se lisent grâce au fond des sous-listes et à leurs séparateurs. Les traits latéraux et les puces ont été retirés.\n• Budget : les lignes sans barre de progression prennent moins de place. Les montants longs passent à la ligne quand nécessaire."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "18",
@@ -199,9 +210,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "15",
-      "marketingVersion": "2026.11.30.15",
-      "versionDescription": "Build 15 · 2026.11.30.15 — • Refonte complète de la fiche détail d'un titre (style Finary / Trade Republic) : valeur en grand + badge principal de Plus-value totale (PRU), résumé discret de la période, grille 2×2 (Quantité, Cours, PRU, Total investi), répartition compacte par portefeuille et accordéon « Détails avancés & opérations » fermé par défaut.\n• Onglet Performance épuré : 1 seule barre compacte de filtres en haut (Portefeuille + Tout/Crypto/Placement), badge de gain/perte en tête de carte, et sélecteur de période intégré directement sous la courbe (1M · 3M · YTD · 1A · Tout)."
+      "buildVersion": "19",
+      "marketingVersion": "2026.11.30.19",
+      "versionDescription": "Build 19 · 2026.11.30.19\n• Accueil et Budget : les groupes se lisent grâce au fond des sous-listes et à leurs séparateurs. Les traits latéraux et les puces ont été retirés.\n• Budget : les lignes sans barre de progression prennent moins de place. Les montants longs passent à la ligne quand nécessaire."
     }
   ],
   "news": []
