@@ -1,0 +1,3 @@
+• Investissements : ajout des périodes 24h et 7J sur les onglets Positions et Performance ; sur « Tout », la liste Positions affiche désormais la plus-value latente (PRU) en cohérence avec la fiche détail, et « Total investi » n'est plus tronqué.
+• Performance : le switch « Inclure les liquidités » est maintenant disponible partout (Tous, Crypto, Placement et par portefeuille).
+• Accueil & fraîcheur des données : remplacement du badge « Données anciennes » par le shimmer sur Patrimoine net pendant le rafraîchissement, et ajout d'un sous-titre discret « Mis à jour… » dans l'en-tête des 4 écrans principaux.
