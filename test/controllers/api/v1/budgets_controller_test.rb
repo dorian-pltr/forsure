@@ -180,7 +180,9 @@ class Api::V1::BudgetsControllerTest < ActionDispatch::IntegrationTest
 
     get api_v1_budget_url(shared_budget.id), headers: api_headers(@api_key)
     assert_response :success
-    assert_equal({ "id" => member.id, "name" => member.display_name }, JSON.parse(response.body)["owner"])
+    response_data = JSON.parse(response.body)
+    assert_equal({ "id" => member.id, "name" => member.display_name }, response_data["owner"])
+    assert_equal false, response_data["near_limit"]
 
     get api_v1_budget_url(@budget.id), headers: api_headers(@api_key)
     assert_response :success
