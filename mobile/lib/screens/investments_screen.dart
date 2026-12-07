@@ -1711,15 +1711,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               r.partialReturn.days.isNotEmpty;
           final chartPoints = useEstimatedCurve ? r.partialReturn.points : r.points;
           final verified = r.points.where((p) => p.rate != null).lastOrNull;
-          final uncheckedDay =
-              r.points.where((p) => p.capital == null).firstOrNull?.day.date;
-          final affected = <String>[];
-          if (uncheckedDay != null) {
-            for (final w in scope == null ? visible : [scope]) {
-              final rows = walletSeries((account: w.account.id, currency: c));
-              if (rows.any((d) => d.date == uncheckedDay && !d.verified)) {
-                affected.add(w.account.name);
-              }
+          final affected = <(String, DateTime)>[];
+          for (var index = 0; index < accounts.length; index++) {
+            final unchecked = series[index].where((day) => !day.verified).firstOrNull;
+            if (unchecked != null) {
+              affected.add((accounts[index].account.name, unchecked.date));
             }
           }
           final theme = Theme.of(context).textTheme;
@@ -1905,10 +1901,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                 l.performanceLastVerified(
                                     _date(verified.day.date)),
                                 style: theme.bodySmall),
-                          for (final name in affected)
+                          for (final (name, day) in affected)
                             Text(
-                                l.performanceCheckAccount(
-                                    name, _date(uncheckedDay!)),
+                                l.performanceCheckAccount(name, _date(day)),
                                 style: theme.bodySmall),
                         ],
                       ),

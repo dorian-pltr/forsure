@@ -289,11 +289,12 @@ void main() {
     await tester.tap(find.text('Rendement').first);
     await tester.pumpAndSettle();
     await capture(tester, 'historique-partiel-390');
-    expect(find.byKey(const ValueKey('portfolio-plot')), findsOneWidget);
+    expect(find.byKey(const ValueKey('portfolio-plot')), findsNothing);
+    expect(find.text('1 jour vérifié'), findsOneWidget);
     expect(find.textContaining('Jours rapprochés uniquement'), findsWidgets);
-    await tester.tap(find.text('Tous les portefeuilles').first);
+    await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Portefeuille démo').last);
+    await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'Portefeuille démo'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Historique · 5/'), findsOneWidget);
     expect(find.byKey(const ValueKey('portfolio-plot')), findsOneWidget);
