@@ -72,6 +72,7 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
   }
 
   Future<List<JsonRow>> _load({bool forceRefresh = false}) async {
+    final auth = context.read<AuthProvider>();
     if (!forceRefresh) {
       final snap = await _cache.read(_cacheKey);
       if (snap != null &&
@@ -86,7 +87,7 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
         return rows;
       }
     }
-    final token = await context.read<AuthProvider>().getValidAccessToken();
+    final token = await auth.getValidAccessToken();
     if (token == null) throw StateError('Session');
     final api = PortfolioReader(client, token);
     final List<JsonRow> result;

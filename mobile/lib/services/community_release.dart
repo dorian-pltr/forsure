@@ -18,8 +18,9 @@ class CommunityRelease {
           'https://raw.githubusercontent.com/dorian-pltr/sure/ios-community/source.json',
         ))
         .timeout(const Duration(seconds: 10));
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw StateError('Release feed unavailable');
+    }
     final source = jsonDecode(response.body) as Map<String, dynamic>;
     final app = (source['apps'] as List)
         .cast<Map<String, dynamic>>()

@@ -164,7 +164,9 @@ class CashFlowService {
       allowExpired: allowExpired,
     );
     if (cached?.payload is! Map ||
-        (!allowExpired && !cached!.isFreshAt(DateTime.now()))) return null;
+        (!allowExpired && !cached!.isFreshAt(DateTime.now()))) {
+      return null;
+    }
     return {
       'success': true,
       'report': CashFlowReport.fromJson(
