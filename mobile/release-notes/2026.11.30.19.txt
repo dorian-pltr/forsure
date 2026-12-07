@@ -1,0 +1,2 @@
+• Accueil et Budget : les groupes se lisent grâce au fond des sous-listes et à leurs séparateurs. Les traits latéraux et les puces ont été retirés.
+• Budget : les lignes sans barre de progression prennent moins de place. Les montants longs passent à la ligne quand nécessaire.
