@@ -571,11 +571,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsUpdateError => 'Impossible de vérifier les mises à jour.';
 
   @override
-  String get settingsClearDataTitle => 'Effacer les données locales';
+  String get settingsClearDataTitle => 'Vider le cache';
 
   @override
   String get settingsClearDataContent =>
-      'Les données en cache sur cet appareil seront effacées. Tes données sur le serveur seront conservées.';
+      'Les données téléchargées seront effacées de cet appareil. Les opérations en attente de synchronisation seront conservées.';
 
   @override
   String get settingsClearData => 'Effacer les données';
@@ -919,7 +919,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsClearDataTileSubtitle =>
-      'Effacer les opérations et les comptes en cache';
+      'Effacer les opérations et les comptes téléchargés';
 
   @override
   String get settingsResetAccountTileSubtitle =>
@@ -1758,5 +1758,88 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String cashAtClose(String date, String amount) {
     return 'Dont liquidités au $date · $amount';
+  }
+
+  @override
+  String get refreshFailed => 'Actualisation impossible';
+
+  @override
+  String get transactionSavedLocally =>
+      'Enregistrée sur cet appareil. En attente de synchronisation.';
+
+  @override
+  String get calendarShortTitle => 'Calendrier';
+
+  @override
+  String get calendarHistoryUnavailable =>
+      'Historique indisponible sur cette période';
+
+  @override
+  String get calendarNetMovements => 'Mouvements nets';
+
+  @override
+  String get budgetsNoAvailableEnvelope => 'Sans enveloppe disponible';
+
+  @override
+  String get budgetsPaid => 'Payé';
+
+  @override
+  String get budgetsLimitReached => 'Budget atteint';
+
+  @override
+  String get syncPending => 'En attente de synchronisation';
+
+  @override
+  String get syncDeleting => 'Suppression en attente';
+
+  @override
+  String get syncFailed => 'Échec de synchronisation';
+
+  @override
+  String get performancePartialReturn => 'Jours rapprochés uniquement';
+
+  @override
+  String get performanceRangeToday => 'Aujourd’hui';
+
+  @override
+  String get performanceRangeYtd => 'Depuis janv.';
+
+  @override
+  String get performanceMissingHoldingsHistory =>
+      'Historique des positions indisponible';
+
+  @override
+  String get performanceMissingPortfolioHistory =>
+      'Historique du portefeuille incomplet';
+
+  @override
+  String get sessionReconnect => 'Se reconnecter';
+
+  @override
+  String get providerAuthUnavailable => 'Modes de connexion indisponibles';
+
+  @override
+  String get backendConfigPageReachable =>
+      'Page de connexion accessible. API mobile non vérifiée.';
+
+  @override
+  String settingsFlareStoreUpdate(String version) {
+    return 'Rafraîchis la source Sure Community dans FlareStore pour installer la version $version.';
+  }
+
+  @override
+  String get dataRefreshing => 'Actualisation…';
+
+  @override
+  String get dataFetchedNow => 'Récupéré à l’instant';
+
+  @override
+  String dataFetchedMinutes(int minutes) {
+    return 'Récupéré il y a $minutes min';
+  }
+
+  @override
+  String dataFetchedAt(String time) {
+    return 'Récupéré · $time';
   }
 }

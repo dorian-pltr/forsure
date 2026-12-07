@@ -38,36 +38,28 @@ class SureAppBarTitle extends StatelessWidget {
     String? refreshingLabel,
     DateTime? now,
   }) {
-    final locale = AppLocalizations.of(context).localeName;
-    final isFr = locale.startsWith('fr');
-    if (isRefreshing) {
-      return refreshingLabel ?? (isFr ? 'Actualisation…' : 'Updating…');
-    }
+    final l = AppLocalizations.of(context);
+    if (isRefreshing) return refreshingLabel ?? l.dataRefreshing;
     if (updatedAt == null) return null;
 
-    final current = now ?? DateTime.now();
-    final diff = current.difference(updatedAt);
-    if (diff.inSeconds < 60) {
-      return isFr ? 'Mis à jour à l’instant' : 'Updated just now';
-    }
-    if (diff.inMinutes < 60) {
-      final mins = diff.inMinutes;
-      return isFr ? 'Mis à jour il y a $mins min' : 'Updated ${mins}m ago';
-    }
-    final time = DateFormat.Hm(locale).format(updatedAt);
-    final sameDay = current.year == updatedAt.year &&
-        current.month == updatedAt.month &&
-        current.day == updatedAt.day;
-    if (sameDay) {
-      return isFr ? 'Mis à jour à $time' : 'Updated at $time';
-    }
-    final date = DateFormat.MMMd(locale).format(updatedAt);
-    return isFr ? 'Mis à jour le $date · $time' : 'Updated $date · $time';
+    final current = (now ?? DateTime.now()).toLocal();
+    final displayDate = updatedAt.toLocal();
+    final diff = current.difference(displayDate);
+    if (diff.inSeconds < 60) return l.dataFetchedNow;
+    if (diff.inMinutes < 60) return l.dataFetchedMinutes(diff.inMinutes);
+    final time = DateFormat.Hm(l.localeName).format(displayDate);
+    final sameDay = current.year == displayDate.year &&
+        current.month == displayDate.month &&
+        current.day == displayDate.day;
+    if (sameDay) return l.dataFetchedAt(time);
+    final date = DateFormat.MMMd(l.localeName).format(displayDate);
+    return l.dataFetchedAt('$date · $time');
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasError = errorText != null && errorText!.isNotEmpty && !isRefreshing;
+    final hasError =
+        errorText != null && errorText!.isNotEmpty && !isRefreshing;
     final subtitle = hasError
         ? errorText
         : formatFreshness(
@@ -81,8 +73,7 @@ class SureAppBarTitle extends StatelessWidget {
     }
     final palette = SureColors.of(context).palette;
     final showDot = hasError || (isStale && !isRefreshing);
-    final subtitleColor =
-        showDot ? palette.warning : palette.textSubdued;
+    final subtitleColor = showDot ? palette.warning : palette.textSubdued;
     final subtitleStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
           color: subtitleColor,
           fontWeight: hasError ? FontWeight.w500 : FontWeight.w400,

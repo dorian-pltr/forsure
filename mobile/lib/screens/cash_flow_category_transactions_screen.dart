@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../models/cash_flow.dart';
 import '../models/category.dart';
 import '../models/transaction.dart';
+import '../utils/reportable_transaction.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/categories_service.dart';
@@ -19,38 +20,6 @@ import '../widgets/money_text.dart';
 import '../widgets/sure_button.dart';
 import '../widgets/sure_list_group.dart';
 import 'cash_flow_screen.dart' show AccessTokenLoader;
-
-/// Kinds the income statement leaves out of income and spending
-/// (`Transaction::BUDGET_EXCLUDED_KINDS`).
-const Set<String> cashFlowExcludedKinds = {
-  'funds_movement',
-  'one_time',
-  'cc_payment',
-};
-
-/// Whether [transaction] counts in the cash flow report, as far as the
-/// transactions index says. Fields an older server leaves out don't filter.
-@visibleForTesting
-bool countsInCashFlow(Transaction transaction) {
-  if (transaction.excluded == true) return false;
-  if (transaction.splitParent == true) return false;
-  final kind = transaction.kind;
-  return kind == null || !cashFlowExcludedKinds.contains(kind);
-}
-
-/// Whether the report counts [transaction] as income. Loan payments and
-/// investment contributions are outflows whatever their sign
-/// (`IncomeStatement::ScopedTransactionsQuery#classification_sql`); other
-/// rows follow the amount's sign, so a refund still shows as money in.
-@visibleForTesting
-bool isCashFlowIncome(Transaction transaction) {
-  switch (transaction.kind) {
-    case 'loan_payment':
-    case 'investment_contribution':
-      return false;
-  }
-  return transaction.isIncome;
-}
 
 /// Transactions in one cash flow category (and its subcategories) for the
 /// report period, fetched page by page from `GET /api/v1/transactions` with

@@ -148,11 +148,8 @@ class AccountsProvider with ChangeNotifier {
           _lastUpdatedAt = DateTime.now();
           _errorMessage = null;
         } else {
-          // If server fetch failed but we have cached data, that's OK
-          if (_accounts.isEmpty) {
-            _errorMessage =
-                result['error'] as String? ?? 'Failed to fetch accounts';
-          }
+          _errorMessage =
+              result['error'] as String? ?? 'Failed to fetch accounts';
         }
       } else if (!isOnline && _accounts.isEmpty) {
         _errorMessage =

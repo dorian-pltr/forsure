@@ -407,10 +407,10 @@
   "settingsUpdateError": "Could not check for updates.",
   "@settingsUpdateError": { "description": "Snackbar when the update check fails." },
 
-  "settingsClearDataTitle": "Clear All Data",
+  "settingsClearDataTitle": "Clear cache",
   "@settingsClearDataTitle": { "description": "Title for the clear-all-data confirmation dialog." },
 
-  "settingsClearDataContent": "This will remove all locally cached data. Your data on the server will not be affected.",
+  "settingsClearDataContent": "Clear the downloaded data from this device. Changes waiting to sync are kept.",
   "@settingsClearDataContent": { "description": "Body text for the clear-all-data dialog." },
 
   "settingsClearData": "Clear Data",
@@ -731,7 +731,7 @@
     "placeholders": { "count": { "type": "int" } }
   },
 
-  "settingsClearDataTileSubtitle": "Remove all cached transactions and accounts",
+  "settingsClearDataTileSubtitle": "Clear downloaded transactions and accounts",
   "@settingsClearDataTileSubtitle": { "description": "Subtitle for the clear-local-data list tile." },
 
   "settingsResetAccountTileSubtitle": "Delete all accounts, categories, merchants, and tags but keep your user account",
@@ -1467,5 +1467,32 @@
   "portfolioTotalValue": "Portfolio value",
   "includeCash": "Include cash",
   "cashAtClose": "Cash as of {date} · {amount}",
-  "@cashAtClose": {"placeholders": {"date": {"type": "String"}, "amount": {"type": "String"}}}
+  "@cashAtClose": {"placeholders": {"date": {"type": "String"}, "amount": {"type": "String"}}},
+  "refreshFailed": "Refresh failed",
+  "transactionSavedLocally": "Saved on this device. Waiting to sync.",
+  "calendarShortTitle": "Calendar",
+  "calendarHistoryUnavailable": "History unavailable for this period",
+  "calendarNetMovements": "Net movements",
+  "budgetsNoAvailableEnvelope": "No budget available",
+  "budgetsPaid": "Paid",
+  "budgetsLimitReached": "Budget reached",
+  "syncPending": "Waiting to sync",
+  "syncDeleting": "Waiting to delete",
+  "syncFailed": "Sync failed",
+  "performancePartialReturn": "Reconciled days only",
+  "performanceRangeToday": "Today",
+  "performanceRangeYtd": "YTD",
+  "performanceMissingHoldingsHistory": "Holdings history unavailable",
+  "performanceMissingPortfolioHistory": "Portfolio history incomplete",
+  "sessionReconnect": "Reconnect",
+  "providerAuthUnavailable": "Sign-in methods unavailable",
+  "backendConfigPageReachable": "Sign-in page reachable. The mobile API could not be verified.",
+  "settingsFlareStoreUpdate": "Refresh the Sure Community source in FlareStore to install version {version}.",
+  "@settingsFlareStoreUpdate": {"placeholders": {"version": {"type": "String"}}},
+  "dataRefreshing": "Refreshing…",
+  "dataFetchedNow": "Just fetched",
+  "dataFetchedMinutes": "Fetched {minutes} min ago",
+  "dataFetchedAt": "Fetched {time}",
+  "@dataFetchedMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "@dataFetchedAt": {"placeholders": {"time": {"type": "String"}}}
 }

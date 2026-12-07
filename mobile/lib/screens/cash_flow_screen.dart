@@ -8,6 +8,7 @@ import '../models/cash_flow.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/cash_flow_service.dart';
+import '../services/cache_repository.dart';
 import '../services/categories_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/transactions_service.dart';
@@ -157,7 +158,9 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
     if (!force &&
         _reports.containsKey(period) &&
         !_stale.contains(period) &&
-        _reportRanges[period] == range) {
+        _reportRanges[period] == range &&
+        _loadedAt[period] != null &&
+        DateTime.now().difference(_loadedAt[period]!) <= CacheTtls.cashFlow) {
       return;
     }
     // Back on a period whose request is still running for the same range:
@@ -184,7 +187,10 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
     var unauthorized = false;
     try {
       final token = offline ? null : await _accessToken();
-      if (token != null) {
+      if (offline) {
+        final cached = await _service.cachedReport(range, allowExpired: true);
+        if (cached != null) result = {...cached, 'refresh_failed': true};
+      } else if (token != null) {
         if (_monthStartDay == null) {
           // "This month" / "Last month" follow the family's month start, as
           // on the web. If settings can't load, calendar months are used
@@ -199,7 +205,8 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
           }
         }
         if (!unauthorized) {
-          result = await _service.getCashFlow(accessToken: token, range: range);
+          result = await _service.getCashFlow(
+              accessToken: token, range: range, forceRefresh: force);
           unauthorized = result['error'] == 'unauthorized';
         }
       }
@@ -218,8 +225,19 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
       if (result != null && result['success'] == true) {
         _reports[period] = result['report'] as CashFlowReport;
         _reportRanges[period] = range;
-        _loadedAt[period] = DateTime.now();
-        _stale.remove(period);
+        final fetchedAt = result['fetched_at'] as DateTime?;
+        if (result['from_cache'] != true) {
+          _loadedAt[period] = DateTime.now();
+        } else if (fetchedAt != null && fetchedAt.millisecondsSinceEpoch > 0) {
+          _loadedAt[period] = fetchedAt;
+        } else {
+          _loadedAt.remove(period);
+        }
+        if (result['refresh_failed'] == true) {
+          _stale.add(period);
+        } else {
+          _stale.remove(period);
+        }
       } else {
         if (visible) {
           _offline = wentOffline;

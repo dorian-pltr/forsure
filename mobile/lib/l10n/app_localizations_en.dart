@@ -562,11 +562,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsUpdateError => 'Could not check for updates.';
 
   @override
-  String get settingsClearDataTitle => 'Clear All Data';
+  String get settingsClearDataTitle => 'Clear cache';
 
   @override
   String get settingsClearDataContent =>
-      'This will remove all locally cached data. Your data on the server will not be affected.';
+      'Clear the downloaded data from this device. Changes waiting to sync are kept.';
 
   @override
   String get settingsClearData => 'Clear Data';
@@ -902,7 +902,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsClearDataTileSubtitle =>
-      'Remove all cached transactions and accounts';
+      'Clear downloaded transactions and accounts';
 
   @override
   String get settingsResetAccountTileSubtitle =>
@@ -1735,5 +1735,88 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String cashAtClose(String date, String amount) {
     return 'Cash as of $date · $amount';
+  }
+
+  @override
+  String get refreshFailed => 'Refresh failed';
+
+  @override
+  String get transactionSavedLocally =>
+      'Saved on this device. Waiting to sync.';
+
+  @override
+  String get calendarShortTitle => 'Calendar';
+
+  @override
+  String get calendarHistoryUnavailable =>
+      'History unavailable for this period';
+
+  @override
+  String get calendarNetMovements => 'Net movements';
+
+  @override
+  String get budgetsNoAvailableEnvelope => 'No budget available';
+
+  @override
+  String get budgetsPaid => 'Paid';
+
+  @override
+  String get budgetsLimitReached => 'Budget reached';
+
+  @override
+  String get syncPending => 'Waiting to sync';
+
+  @override
+  String get syncDeleting => 'Waiting to delete';
+
+  @override
+  String get syncFailed => 'Sync failed';
+
+  @override
+  String get performancePartialReturn => 'Reconciled days only';
+
+  @override
+  String get performanceRangeToday => 'Today';
+
+  @override
+  String get performanceRangeYtd => 'YTD';
+
+  @override
+  String get performanceMissingHoldingsHistory =>
+      'Holdings history unavailable';
+
+  @override
+  String get performanceMissingPortfolioHistory =>
+      'Portfolio history incomplete';
+
+  @override
+  String get sessionReconnect => 'Reconnect';
+
+  @override
+  String get providerAuthUnavailable => 'Sign-in methods unavailable';
+
+  @override
+  String get backendConfigPageReachable =>
+      'Sign-in page reachable. The mobile API could not be verified.';
+
+  @override
+  String settingsFlareStoreUpdate(String version) {
+    return 'Refresh the Sure Community source in FlareStore to install version $version.';
+  }
+
+  @override
+  String get dataRefreshing => 'Refreshing…';
+
+  @override
+  String get dataFetchedNow => 'Just fetched';
+
+  @override
+  String dataFetchedMinutes(int minutes) {
+    return 'Fetched $minutes min ago';
+  }
+
+  @override
+  String dataFetchedAt(String time) {
+    return 'Fetched $time';
   }
 }

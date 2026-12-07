@@ -1,3 +1,4 @@
+import 'dart:convert';
 import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -103,9 +104,22 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
 
       if (sessionsResponse.statusCode >= 200 &&
           sessionsResponse.statusCode < 400) {
+        var apiVerified = false;
+        try {
+          final apiResponse = await http.get(
+            Uri.parse('$normalizedUrl/api/v1/auth/sso_providers'),
+            headers: ApiConfig.jsonHeaders(),
+          ).timeout(const Duration(seconds: 10));
+          if (apiResponse.statusCode == 200) {
+            final payload = jsonDecode(apiResponse.body);
+            apiVerified = payload is Map && payload['providers'] is List;
+          }
+        } catch (_) {
+          // A reachable sign-in page is still useful on an older server.
+        }
         if (mounted) {
           setState(() {
-            _successMessage = l.backendConfigSuccess;
+            _successMessage = apiVerified ? l.backendConfigSuccess : l.backendConfigPageReachable;
           });
         }
       } else {

@@ -10,7 +10,6 @@ import '../providers/categories_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../providers/transactions_provider.dart';
 import '../services/log_service.dart';
-import '../services/connectivity_service.dart';
 import '../utils/amount_parser.dart';
 import '../utils/money_masker.dart';
 import '../utils/finance_display.dart';
@@ -174,7 +173,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         amount: canonicalAmount,
         currency: widget.account.currency,
         nature: _nature,
-        notes: 'This transaction via mobile app.',
         categoryId: _selectedCategory?.id,
         categoryName: _selectedCategory?.name,
       );
@@ -186,20 +184,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             'Transaction created successfully (saved locally)',
           );
 
-          // Check current connectivity status to show appropriate message
-          final connectivityService = Provider.of<ConnectivityService>(
-            context,
-            listen: false,
-          );
-          final isOnline = connectivityService.isOnline;
-
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                isOnline
-                    ? l.transactionFormCreateSuccessOnline
-                    : l.transactionFormCreateSuccessOffline,
-              ),
+              content: Text(l.transactionSavedLocally),
               backgroundColor: Colors.green,
             ),
           );

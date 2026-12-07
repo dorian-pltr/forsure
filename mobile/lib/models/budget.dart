@@ -26,6 +26,7 @@ class Budget {
     this.allocatedSpendingCents,
     this.actualSpending,
     this.actualSpendingCents,
+    this.serverNearLimit,
     this.actualIncome,
     this.actualIncomeCents,
     this.availableToSpend,
@@ -51,6 +52,7 @@ class Budget {
 
   final String? actualSpending;
   final int? actualSpendingCents;
+  final bool? serverNearLimit;
   final String? actualIncome;
   final int? actualIncomeCents;
   final String? availableToSpend;
@@ -63,9 +65,9 @@ class Budget {
 
   bool get isOverBudget => (availableToSpendCents ?? 0) < 0;
 
-  /// Same rule as [BudgetCategory.isNearLimit]: 90% or more spent, not over.
   bool get isNearLimit =>
-      !isOverBudget && spentFraction >= BudgetCategory.nearLimitFraction;
+      (availableToSpendCents ?? 0) > 0 &&
+      (serverNearLimit ?? spentFraction >= BudgetCategory.nearLimitFraction);
 
   /// Share of the budget already spent, 0..∞ (1.0 == 100%).
   ///
@@ -95,6 +97,7 @@ class Budget {
       allocatedSpendingCents: _int(json['allocated_spending_cents']),
       actualSpending: _string(json['actual_spending']),
       actualSpendingCents: _int(json['actual_spending_cents']),
+      serverNearLimit: json['near_limit'] as bool?,
       actualIncome: _string(json['actual_income']),
       actualIncomeCents: _int(json['actual_income_cents']),
       availableToSpend: _string(json['available_to_spend']),
@@ -120,6 +123,7 @@ class Budget {
         'allocated_spending_cents': allocatedSpendingCents,
         'actual_spending': actualSpending,
         'actual_spending_cents': actualSpendingCents,
+        'near_limit': serverNearLimit,
         'actual_income': actualIncome,
         'actual_income_cents': actualIncomeCents,
         'available_to_spend': availableToSpend,
@@ -185,6 +189,8 @@ class BudgetCategory {
     this.displayBudgetedSpendingCents,
     this.actualSpending,
     this.actualSpendingCents,
+    this.billsPaidCents,
+    this.serverNearLimit,
     this.rolledOverAmount,
     this.rolledOverAmountCents,
     this.availableToSpend,
@@ -207,6 +213,8 @@ class BudgetCategory {
 
   final String? actualSpending;
   final int? actualSpendingCents;
+  final int? billsPaidCents;
+  final bool? serverNearLimit;
   final String? rolledOverAmount;
   final int? rolledOverAmountCents;
   final String? availableToSpend;
@@ -232,6 +240,8 @@ class BudgetCategory {
         displayBudgetedSpendingCents: displayBudgetedSpendingCents,
         actualSpending: actualSpending,
         actualSpendingCents: actualSpendingCents,
+        billsPaidCents: billsPaidCents,
+        serverNearLimit: serverNearLimit,
         rolledOverAmount: rolledOverAmount,
         rolledOverAmountCents: rolledOverAmountCents,
         availableToSpend: availableToSpend,
@@ -259,6 +269,7 @@ class BudgetCategory {
   /// amount left (web: `any_over_budget?`). Subcategories that share their
   /// parent's budget never go negative on their own; the parent does.
   bool get isOverBudget {
+    if (inheritsParentBudget) return isUnallocatedWithSpending;
     if (!isBudgeted) return _actual > 0;
     return _available < 0;
   }
@@ -281,8 +292,20 @@ class BudgetCategory {
   /// Spent share at which a line counts as near its limit (web: 90%).
   static const double nearLimitFraction = 0.9;
 
-  /// Within 10% of the limit but not over it (web: `near_limit?`).
-  bool get isNearLimit => !isOverBudget && spentFraction >= nearLimitFraction;
+  bool get spendingMatchesBills => _actual > 0 && (billsPaidCents ?? 0) >= _actual;
+
+  bool get isUnallocatedWithSpending =>
+      _actual > 0 &&
+      (inheritsParentBudget ? sharedBudgetCents == 0 : !isBudgeted);
+
+  bool get isLimitReached =>
+      hasDerivedAmounts && isBudgeted && !inheritsParentBudget &&
+      _actual > 0 && availableToSpendCents == 0 && !spendingMatchesBills;
+
+  bool get isNearLimit =>
+      !inheritsParentBudget && hasDerivedAmounts && isBudgeted &&
+      !spendingMatchesBills && _available > 0 &&
+      (serverNearLimit ?? spentFraction >= nearLimitFraction);
 
   /// Whether the web budget page would show this line at all: budgeted lines
   /// (shared subcategories only once they have spending) and anything with
@@ -313,6 +336,8 @@ class BudgetCategory {
       ),
       actualSpending: _string(json['actual_spending']),
       actualSpendingCents: _int(json['actual_spending_cents']),
+      billsPaidCents: _int(json['bills_paid_cents']),
+      serverNearLimit: json['near_limit'] as bool?,
       rolledOverAmount: _string(json['rolled_over_amount']),
       rolledOverAmountCents: _int(json['rolled_over_amount_cents']),
       availableToSpend: _string(json['available_to_spend']),
@@ -334,6 +359,8 @@ class BudgetCategory {
         'display_budgeted_spending_cents': displayBudgetedSpendingCents,
         'actual_spending': actualSpending,
         'actual_spending_cents': actualSpendingCents,
+        'bills_paid_cents': billsPaidCents,
+        'near_limit': serverNearLimit,
         'rolled_over_amount': rolledOverAmount,
         'rolled_over_amount_cents': rolledOverAmountCents,
         'available_to_spend': availableToSpend,

@@ -1,3 +1,4 @@
+import 'package:http/http.dart' as http;
 import '../widgets/sure_status.dart';
 import '../widgets/sure_select_field.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +8,7 @@ import '../models/account.dart';
 import '../models/transaction.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/transaction_splits_provider.dart';
-import '../providers/transactions_provider.dart';
+import '../services/transactions_service.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/log_service.dart';
@@ -25,11 +26,19 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   final LogService _log = LogService.instance;
+  final _client = http.Client();
+
+  @override
+  void dispose() {
+    _client.close();
+    super.dispose();
+  }
   Account? _selectedAccount;
   DateTime _currentMonth = DateTime.now();
   Map<String, double> _dailyChanges = {};
   bool _isLoading = false;
   bool _hasHistory = false;
+  int _loadRevision = 0;
   String _accountType = 'asset'; // 'asset' or 'liability'
   DateTime? _selectedDate; // Track selected date for tap interaction
   List<Transaction> _transactions = []; // Store transactions for filtering
@@ -78,49 +87,55 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Future<void> _loadTransactionsForAccount() async {
-    if (_selectedAccount == null) return;
-
+    final revision = ++_loadRevision;
+    final account = _selectedAccount;
+    if (account == null) return;
+    final start = DateTime(_currentMonth.year, _currentMonth.month);
+    final end = DateTime(start.year, start.month + 1, 0);
+    final iso = DateFormat('yyyy-MM-dd', 'en');
     setState(() {
       _isLoading = true;
       _hasHistory = false;
+      _dailyChanges = {};
+      _transactions = [];
     });
 
-    final authProvider = context.read<AuthProvider>();
-    final transactionsProvider = context.read<TransactionsProvider>();
-
-    final accountId = _selectedAccount!.id;
-    final accessToken = await authProvider.getValidAccessToken();
-    if (!mounted || _selectedAccount?.id != accountId) return;
-
-    if (accessToken != null) {
-      await transactionsProvider.fetchTransactions(
-        accessToken: accessToken,
-        accountId: accountId,
-        forceSync: false,
-      );
-
-      if (!mounted || _selectedAccount?.id != accountId) return;
-      final transactions = transactionsProvider.transactions
-          .where((t) => t.accountId == accountId)
-          .toList();
-      _hasHistory =
-          transactionsProvider.error == null || transactions.isNotEmpty;
-      _log.info(
-        'CalendarScreen',
-        'Loaded ${transactions.length} transactions for selected account',
-      );
-
-      // Store transactions for date filtering
-      _transactions = List.from(transactions);
-
-      _calculateDailyChanges(transactions);
-      _log.info('CalendarScreen',
-          'Calculated ${_dailyChanges.length} days with changes');
+    try {
+      final token = await context.read<AuthProvider>().getValidAccessToken();
+      if (token == null || !mounted || revision != _loadRevision) return;
+      final service = TransactionsService(client: _client);
+      final rows = <Transaction>[];
+      var page = 1;
+      int lastPage;
+      do {
+        final response = await service.getTransactions(
+          accessToken: token,
+          accountId: account.id,
+          startDate: iso.format(start),
+          endDate: iso.format(end),
+          page: page,
+          perPage: 100,
+        );
+        if (!mounted || revision != _loadRevision || response['success'] != true) {
+          return;
+        }
+        rows.addAll(response['transactions'] as List<Transaction>);
+        final pagination = response['pagination'];
+        lastPage = pagination is Map
+            ? (pagination['total_pages'] as num?)?.toInt() ?? page
+            : page;
+        page++;
+      } while (page <= lastPage);
+      _transactions = rows;
+      _hasHistory = true;
+      _calculateDailyChanges(rows);
+    } catch (e) {
+      _log.warning('CalendarScreen', 'History request failed with ${e.runtimeType}');
+    } finally {
+      if (mounted && revision == _loadRevision) {
+        setState(() => _isLoading = false);
+      }
     }
-
-    setState(() {
-      _isLoading = false;
-    });
   }
 
   void _calculateDailyChanges(List<Transaction> transactions) {
@@ -146,14 +161,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
         final date = DateTime.parse(transaction.date);
         final dateKey = DateFormat('yyyy-MM-dd').format(date);
 
-        var amount = AmountParser.parse(transaction.amount).value;
-
-        // For asset accounts, flip the sign to match accounting conventions
-        // For liability accounts, also flip the sign
-        if (_selectedAccount?.isAsset == true ||
-            _selectedAccount?.isLiability == true) {
-          amount = -amount;
-        }
+        final raw = double.tryParse(transaction.amountDecimal ?? '') ??
+            AmountParser.parse(transaction.amount, locale: 'en').value;
+        final amount = transaction.isIncome ? raw.abs() : -raw.abs();
 
         changes[dateKey] = (changes[dateKey] ?? 0.0) + amount;
       } catch (e) {
@@ -179,6 +189,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       _currentMonth = DateTime(_currentMonth.year, _currentMonth.month - 1);
       _selectedDate = null; // Clear selection when changing month
     });
+    _loadTransactionsForAccount();
   }
 
   void _nextMonth() {
@@ -186,6 +197,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       _currentMonth = DateTime(_currentMonth.year, _currentMonth.month + 1);
       _selectedDate = null; // Clear selection when changing month
     });
+    _loadTransactionsForAccount();
   }
 
   void _onDayCellTap(DateTime date) {
@@ -243,7 +255,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(16.0),
                       child: Text(
-                        l.calendarNoTransactions,
+                        _hasHistory ? l.calendarNoTransactions : l.calendarHistoryUnavailable,
                         style: TextStyle(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -352,7 +364,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.calendarTitle),
+        title: Text(l.calendarShortTitle),
       ),
       body: Column(
         children: [
@@ -408,9 +420,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       _selectedDate =
                           null; // Clear selection when changing account type
                     });
-                    if (_selectedAccount != null) {
-                      _loadTransactionsForAccount();
-                    }
+                    _loadTransactionsForAccount();
                   },
                 ),
               ],
@@ -504,7 +514,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  l.calendarMonthlyChange,
+                  l.calendarNetMovements,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 Text(

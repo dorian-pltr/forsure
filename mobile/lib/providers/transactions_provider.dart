@@ -51,6 +51,8 @@ class TransactionsProvider with ChangeNotifier {
   List<OfflineTransaction> get offlineTransactions =>
       UnmodifiableListView(_transactions);
 
+  DateTime? _lastDownloadedAt;
+  DateTime? get lastDownloadedAt => _lastDownloadedAt;
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get hasPendingTransactions => _transactions.any((t) =>
@@ -169,6 +171,7 @@ class TransactionsProvider with ChangeNotifier {
           _log.debug('TransactionsProvider',
               'After sync, loaded ${updatedTransactions.length} transactions from local storage');
           _transactions = updatedTransactions;
+          if (accountId == null) _lastDownloadedAt = DateTime.now();
           _error = null;
         } else {
           _log.error('TransactionsProvider', 'Sync failed: ${result.error}');
@@ -271,9 +274,12 @@ class TransactionsProvider with ChangeNotifier {
               localId: localTransaction.localId,
               serverId: serverTransaction.id!,
             );
-            // Reload to update UI
+            await CacheRepository.instance.invalidateTags(const [
+              CacheTags.transactions, CacheTags.accounts, CacheTags.budgets,
+              CacheTags.cashFlow, CacheTags.activity,
+            ]);
             await fetchTransactions(
-                accessToken: accessToken, accountId: accountId);
+                accessToken: accessToken, accountId: _currentAccountId);
           } else {
             _log.warning('TransactionsProvider',
                 'Server upload failed: ${result['error']}. Transaction will sync later.');
@@ -619,6 +625,7 @@ class TransactionsProvider with ChangeNotifier {
         // Reload from local storage
         final updatedTransactions = await _offlineStorage.getTransactions();
         _transactions = updatedTransactions;
+        _lastDownloadedAt = DateTime.now();
         _error = null;
       } else {
         _error = result.error;
@@ -636,6 +643,7 @@ class TransactionsProvider with ChangeNotifier {
   }
 
   void clearTransactions() {
+    _lastDownloadedAt = null;
     _transactions = [];
     _accountsNeedingResync.clear();
     _error = null;

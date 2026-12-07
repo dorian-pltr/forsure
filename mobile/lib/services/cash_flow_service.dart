@@ -70,8 +70,8 @@ class CashFlowService {
       return {'success': false, 'error': 'Failed to load family settings'};
     } catch (_) {
       if (_ownsClient) {
-        final fallback = await CacheRepository.instance
-            .read(cacheKey, allowExpired: true);
+        final fallback =
+            await CacheRepository.instance.read(cacheKey, allowExpired: true);
         if (fallback?.payload is int) {
           return {'success': true, 'month_start_day': fallback!.payload as int};
         }
@@ -92,19 +92,10 @@ class CashFlowService {
     required CashFlowDateRange range,
     bool forceRefresh = false,
   }) async {
-    final cacheKey = 'cash_flow:${range.startIso}:${range.endIso}';
+    final cacheKey = _reportKey(range);
     if (!forceRefresh && _ownsClient) {
-      final cached = await CacheRepository.instance.read(cacheKey);
-      if (cached != null &&
-          cached.isFreshAt(DateTime.now()) &&
-          cached.payload is Map) {
-        return {
-          'success': true,
-          'report': CashFlowReport.fromJson(
-              Map<String, dynamic>.from(cached.payload as Map)),
-          'from_cache': true,
-        };
-      }
+      final cached = await cachedReport(range);
+      if (cached != null) return cached;
     }
 
     final url = Uri.parse('${ApiConfig.baseUrl}/api/v1/cash_flow').replace(
@@ -152,21 +143,35 @@ class CashFlowService {
       }
     } catch (e) {
       if (_ownsClient) {
-        final fallback = await CacheRepository.instance
-            .read(cacheKey, allowExpired: true);
-        if (fallback?.payload is Map) {
-          return {
-            'success': true,
-            'report': CashFlowReport.fromJson(
-                Map<String, dynamic>.from(fallback!.payload as Map)),
-            'from_cache': true,
-          };
-        }
+        final fallback = await cachedReport(range, allowExpired: true);
+        if (fallback != null) return {...fallback, 'refresh_failed': true};
       }
       return {
         'success': false,
         'error': 'Unable to load cash flow. Please try again later.',
       };
     }
+  }
+
+  String _reportKey(CashFlowDateRange range) =>
+      'cash_flow:${range.startIso}:${range.endIso}';
+
+  Future<Map<String, dynamic>?> cachedReport(CashFlowDateRange range,
+      {bool allowExpired = false}) async {
+    if (!_ownsClient) return null;
+    final cached = await CacheRepository.instance.read(
+      _reportKey(range),
+      allowExpired: allowExpired,
+    );
+    if (cached?.payload is! Map ||
+        (!allowExpired && !cached!.isFreshAt(DateTime.now()))) return null;
+    return {
+      'success': true,
+      'report': CashFlowReport.fromJson(
+        Map<String, dynamic>.from(cached!.payload as Map),
+      ),
+      'from_cache': true,
+      'fetched_at': cached.fetchedAt,
+    };
   }
 }

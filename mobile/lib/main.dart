@@ -1,3 +1,4 @@
+import 'services/community_release.dart';
 import 'widgets/sure_status.dart';
 import 'dart:async';
 import 'package:app_links/app_links.dart';
@@ -305,11 +306,14 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
         if (authProvider.isAuthenticated) {
           return Stack(
             children: [
-              UpgradeAlert(
-                upgrader: _upgrader,
-                showIgnore: false,
-                child: const MainNavigationScreen(),
-              ),
+              if (communityDistribution)
+                const MainNavigationScreen()
+              else
+                UpgradeAlert(
+                  upgrader: _upgrader,
+                  showIgnore: false,
+                  child: const MainNavigationScreen(),
+                ),
               if (_isLocked)
                 BiometricLockScreen(
                   onUnlocked: _onUnlocked,

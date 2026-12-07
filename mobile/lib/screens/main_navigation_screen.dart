@@ -232,13 +232,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                                     : 'Loading…')
                                 : null,
                             isStale: accounts.isBalanceSheetStale,
-                            errorText: accounts.isBalanceSheetStale &&
+                            errorText: (accounts.isBalanceSheetStale || accounts.errorMessage != null) &&
                                     accounts.accounts.isNotEmpty
                                 ? (l.localeName.startsWith('fr')
                                     ? 'Actualisation impossible · Réessayer'
                                     : 'Refresh failed · Try Again')
                                 : null,
-                            onRetry: accounts.isBalanceSheetStale &&
+                            onRetry: (accounts.isBalanceSheetStale || accounts.errorMessage != null) &&
                                     accounts.accounts.isNotEmpty
                                 ? () => _dashboardKey.currentState
                                     ?.refreshIfStale()

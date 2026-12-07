@@ -424,6 +424,10 @@ class BudgetsScreenState extends State<BudgetsScreen> {
                 BudgetCategoryRow(
                   key: ValueKey('budget-category-${group.parent.id}'),
                   budgetCategory: group.parent,
+                  sharedAvailableCents: group.children
+                      .where((child) => child.inheritsParentBudget)
+                      .firstOrNull
+                      ?.availableToSpendCents,
                   hideAmounts: hideAmounts,
                   onTap: () => _openCategory(
                       budget, group.parent, group.categoryIds),

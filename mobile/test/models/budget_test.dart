@@ -48,6 +48,28 @@ void main() {
     });
   });
 
+  test('budget status distinguishes paid, reached, and unfunded lines', () {
+    BudgetCategory category(int spent, int planned, int paid, {int? shared}) {
+      final result = BudgetCategory.fromJson({
+        'actual_spending_cents': spent,
+        'display_budgeted_spending_cents': planned,
+        'available_to_spend_cents': planned - spent,
+        'bills_paid_cents': paid,
+        'near_limit': paid == 0,
+        'inherits_parent_budget': shared != null,
+      });
+      return shared == null ? result : result.withSharedBudgetCents(shared);
+    }
+
+    expect(category(500, 500, 500).spendingMatchesBills, isTrue);
+    expect(category(500, 500, 500).isLimitReached, isFalse);
+    expect(category(199, 200, 199).isNearLimit, isFalse);
+    expect(category(500, 500, 0).isLimitReached, isTrue);
+    expect(category(500, 500, 0).isNearLimit, isFalse);
+    expect(category(32011, 0, 0, shared: 0).isUnallocatedWithSpending, isTrue);
+    expect(category(32011, 0, 0, shared: 0).isNearLimit, isFalse);
+  });
+
   group('BudgetCategory', () {
     BudgetCategory find(String id) => BudgetCategory.fromJson(
           octoberCategories().firstWhere((c) => c['id'] == id),

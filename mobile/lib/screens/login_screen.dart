@@ -354,6 +354,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         if (snapshot.connectionState != ConnectionState.done) {
                           return const SizedBox.shrink();
                         }
+                        if (snapshot.hasError) {
+                          return TextButton(
+                            onPressed: () => setState(() => _ssoProvidersFuture = null),
+                            child: Text('${l.providerAuthUnavailable} · ${l.commonTryAgain}'),
+                          );
+                        }
                         // Servers without the providers endpoint only
                         // supported Google on mobile.
                         final providers = snapshot.data ?? _legacyProviders;

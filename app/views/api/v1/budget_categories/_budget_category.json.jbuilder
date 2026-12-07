@@ -20,6 +20,8 @@ json.display_budgeted_spending_cents money_to_minor_units.call(Money.new(budget_
 if include_derived_amounts
   json.actual_spending budget_category.actual_spending_money.format
   json.actual_spending_cents money_to_minor_units.call(budget_category.actual_spending_money)
+  json.bills_paid_cents money_to_minor_units.call(Money.new(budget_category.bills_paid, budget_category.currency))
+  json.near_limit budget_category.near_limit?
   # Sits with the derived amounts because it is what makes available_to_spend
   # exceed budgeted_spending: without it a client sees the larger number with
   # nothing to account for the difference.

@@ -87,15 +87,16 @@ void main() {
     expect(providers.last.isGoogle, true);
   });
 
-  test('fetchSsoProviders returns null for a malformed response', () async {
-    final providers = await _withServer(
-      '/api/v1/auth/sso_providers',
-      200,
-      {'unexpected': true},
-      () => AuthService().fetchSsoProviders(),
+  test('fetchSsoProviders reports a malformed response as a failure', () async {
+    await expectLater(
+      _withServer(
+        '/api/v1/auth/sso_providers',
+        200,
+        {'unexpected': true},
+        () => AuthService().fetchSsoProviders(),
+      ),
+      throwsFormatException,
     );
-
-    expect(providers, isNull);
   });
 
   test('fetchSsoProviders returns null when the endpoint is missing', () async {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/offline_transaction.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/sure_colors.dart';
 
 class SyncStatusBadge extends StatelessWidget {
   final SyncStatus syncStatus;
@@ -17,6 +19,8 @@ class SyncStatusBadge extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final l = AppLocalizations.of(context);
+    final palette = SureColors.of(context).palette;
     final Color color;
     final IconData icon;
     final String text;
@@ -24,22 +28,22 @@ class SyncStatusBadge extends StatelessWidget {
 
     switch (syncStatus) {
       case SyncStatus.pending:
-        color = Colors.orange;
+        color = palette.warning;
         icon = Icons.sync;
-        text = 'Pending';
-        semanticsLabel = 'Transaction pending sync';
+        text = l.syncPending;
+        semanticsLabel = l.syncPending;
         break;
       case SyncStatus.pendingDelete:
-        color = Colors.red.shade300;
+        color = palette.destructive;
         icon = Icons.delete_outline;
-        text = 'Deleting';
-        semanticsLabel = 'Transaction pending deletion';
+        text = l.syncDeleting;
+        semanticsLabel = l.syncDeleting;
         break;
       case SyncStatus.failed:
-        color = Colors.red;
+        color = palette.destructive;
         icon = Icons.error_outline;
-        text = 'Failed';
-        semanticsLabel = 'Sync failed';
+        text = l.syncFailed;
+        semanticsLabel = l.syncFailed;
         break;
       case SyncStatus.synced:
         return const SizedBox.shrink();

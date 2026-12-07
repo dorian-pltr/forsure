@@ -16,6 +16,7 @@ import '../services/log_service.dart';
 import '../services/biometric_service.dart';
 import '../services/preferences_service.dart';
 import '../services/user_service.dart';
+import '../services/community_release.dart';
 import 'log_viewer_screen.dart';
 import '../models/custom_proxy_header.dart';
 import '../services/api_config.dart';
@@ -71,6 +72,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (_isCheckingForUpdate) return;
     setState(() => _isCheckingForUpdate = true);
     try {
+      if (communityDistribution) {
+        final release = await CommunityRelease.availableUpdate();
+        if (!mounted) return;
+        final l = AppLocalizations.of(context);
+        if (release == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l.settingsNoUpdateAvailable)),
+          );
+        } else {
+          await showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text(l.settingsUpdateAvailableTitle),
+              content: SingleChildScrollView(
+                child: Text('${l.settingsFlareStoreUpdate(release.version)}\n\n${release.notes}'),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l.commonClose),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
+      }
       await _manualUpgrader.initialize();
       if (!mounted) {
         _manualUpgrader.dispose();
@@ -247,7 +275,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final log = LogService.instance;
 
         log.info('Settings', 'Clearing all local data...');
-        await offlineStorage.clearAllData();
+        await offlineStorage.clearCachedData();
         if (context.mounted) {
           Provider.of<CategoriesProvider>(context, listen: false).clear();
           Provider.of<MerchantsProvider>(context, listen: false).clear();
@@ -685,7 +713,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               return ListTile(
                 leading: const Icon(Icons.brightness_6_outlined),
                 title: Text(l.settingsThemeLabel),
-                trailing: SegmentedButton<ThemeMode>(
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: SegmentedButton<ThemeMode>(
                   segments: [
                     ButtonSegment(
                       value: ThemeMode.light,
@@ -707,6 +737,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onSelectionChanged: (modes) =>
                       themeProvider.setThemeMode(modes.first),
                   showSelectedIcon: false,
+                  ),
                 ),
               );
             },

@@ -79,6 +79,8 @@ class Api::V1::BudgetsControllerTest < ActionDispatch::IntegrationTest
     assert_kind_of Integer, response_data["actual_spending_cents"]
     assert_kind_of Integer, response_data["actual_income_cents"]
     assert_kind_of Integer, response_data["available_to_spend_cents"]
+    assert_kind_of Integer, response_data["bills_paid_cents"]
+    assert_includes [ true, false ], response_data["near_limit"]
     assert_kind_of Integer, response_data["available_to_allocate_cents"]
   end
 

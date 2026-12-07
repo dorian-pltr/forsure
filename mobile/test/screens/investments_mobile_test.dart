@@ -290,7 +290,7 @@ void main() {
     await tester.pumpAndSettle();
     await capture(tester, 'historique-partiel-390');
     expect(find.byKey(const ValueKey('portfolio-plot')), findsOneWidget);
-    expect(find.textContaining('Estimé'), findsWidgets);
+    expect(find.textContaining('Jours rapprochés uniquement'), findsWidgets);
     await tester.tap(find.text('Tous les portefeuilles').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Portefeuille démo').last);
