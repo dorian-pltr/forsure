@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge an unsigned Sure release into the FlareStore catalog and print it."""
+"""Merge an unsigned For Sure release into the FlareStore catalog and print it."""
 
 import argparse
 import datetime
@@ -96,7 +96,17 @@ def main():
     app["versionDate"] = latest["date"]
     app["versionDescription"] = latest["localizedDescription"]
     if latest is entry:
-        app["iconURL"] = f"https://raw.githubusercontent.com/{repository}/{args.tag}/public/android-chrome-512x512.png"
+        if info.get("CFBundleDisplayName") == "For Sure":
+            source["name"] = app["name"] = "For Sure"
+            source["description"] = "Unsigned iOS releases of For Sure, an independent companion for self-hosted Sure."
+            app["localizedDescription"] = (
+                "For Sure brings accounts, transactions, budgets and investment tracking "
+                "to iPhone. Connect to your own Sure server and sign the IPA before installing."
+            )
+            icon_path = "mobile/assets/icon/app_icon.png"
+        else:
+            icon_path = "public/android-chrome-512x512.png"
+        app["iconURL"] = f"https://raw.githubusercontent.com/{repository}/{args.tag}/{icon_path}"
         app["appPermissions"]["privacy"] = {
             k: v for k, v in info.items() if k.endswith("UsageDescription")
         }

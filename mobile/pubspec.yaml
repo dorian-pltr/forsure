@@ -1,5 +1,5 @@
 name: sure_mobile
-description: A mobile app for Sure personal finance management
+description: For Sure, a personal finance app for self-hosted Sure
 publish_to: 'none'
 # Development placeholder only. CI supplies platform-specific versions/build numbers.
 version: 0.0.0-dev+0
@@ -71,7 +71,10 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/icon/app_icon.png"
   image_path_ios_dark_transparent: "assets/icon/app_icon_dark.png"
-  image_path_ios_tinted_grayscale: "assets/icon/app_icon_tinted.png"
+  image_path_ios_tinted_grayscale: "assets/icon/app_icon_dark.png"
+  desaturate_tinted_to_grayscale_ios: true
   adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: "assets/icon/app_icon.png"
   remove_alpha_ios: true
+  web:
+    generate: true

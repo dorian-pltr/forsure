@@ -84,9 +84,6 @@ jobs:
         working-directory: mobile
         run: flutter pub get
 
-      - name: Copy Sure icons from public/
-        run: cp public/android-chrome-512x512.png mobile/assets/icon/app_icon.png
-
       - name: Generate app icons
         working-directory: mobile
         run: flutter pub run flutter_launcher_icons
@@ -197,9 +194,6 @@ jobs:
       - name: Get dependencies
         working-directory: mobile
         run: flutter pub get
-
-      - name: Copy Sure icons from public/
-        run: cp public/android-chrome-512x512.png mobile/assets/icon/app_icon.png
 
       - name: Generate app icons
         working-directory: mobile

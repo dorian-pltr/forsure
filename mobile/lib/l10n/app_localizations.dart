@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// Application title shown in the OS task switcher.
   ///
   /// In en, this message translates to:
-  /// **'Sure Finances'**
+  /// **'For Sure'**
   String get appTitle;
 
   /// Generic cancel action label.
@@ -3301,7 +3301,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsFlareStoreUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Refresh the Sure Community source in FlareStore to install version {version}.'**
+  /// **'Refresh the For Sure source in FlareStore to install version {version}.'**
   String settingsFlareStoreUpdate(String version);
 
   /// No description provided for @dataRefreshing.

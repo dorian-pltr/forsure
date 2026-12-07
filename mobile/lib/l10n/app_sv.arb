@@ -1,6 +1,6 @@
 {
   "@@locale": "sv",
-  "appTitle": "Sure Finances",
+  "appTitle": "For Sure",
   "commonCancel": "Avbryt",
   "commonSave": "Spara",
   "commonTryAgain": "Försök igen",
@@ -497,7 +497,7 @@
   "sessionReconnect": "Logga in igen",
   "providerAuthUnavailable": "Inloggningsmetoder är inte tillgängliga",
   "backendConfigPageReachable": "Inloggningssidan är tillgänglig. Mobil-API:t kunde inte verifieras.",
-  "settingsFlareStoreUpdate": "Uppdatera källan Sure Community i FlareStore för att installera version {version}.",
+  "settingsFlareStoreUpdate": "Uppdatera källan For Sure i FlareStore för att installera version {version}.",
   "dataRefreshing": "Uppdaterar…",
   "dataFetchedNow": "Hämtades nyss",
   "dataFetchedMinutes": "Hämtades för {minutes} min sedan",
