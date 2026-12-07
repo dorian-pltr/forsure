@@ -16,6 +16,7 @@ class BudgetProgressBar extends StatelessWidget {
     super.key,
     required this.fraction,
     this.color,
+    this.trackColor,
     this.overBudget = false,
     this.nearLimit = false,
     this.hidden = false,
@@ -24,6 +25,7 @@ class BudgetProgressBar extends StatelessWidget {
 
   final double fraction;
   final Color? color;
+  final Color? trackColor;
   final bool overBudget;
   final bool nearLimit;
   final bool hidden;
@@ -48,7 +50,7 @@ class BudgetProgressBar extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ColoredBox(color: palette.surfaceInset),
+              ColoredBox(color: trackColor ?? palette.surfaceInset),
               FractionallySizedBox(
                 alignment: AlignmentDirectional.centerStart,
                 widthFactor: clamped,
