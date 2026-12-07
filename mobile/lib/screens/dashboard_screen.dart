@@ -7,14 +7,18 @@ import 'package:provider/provider.dart';
 import '../models/account.dart';
 import '../providers/auth_provider.dart';
 import '../providers/accounts_provider.dart';
+import '../providers/privacy_provider.dart';
 import '../providers/transactions_provider.dart';
 import '../services/cache_repository.dart';
 import '../services/log_service.dart';
 import '../services/preferences_service.dart';
+import '../utils/money_masker.dart';
 import '../widgets/account_card.dart';
 import '../widgets/connectivity_banner.dart';
+import '../widgets/money_text.dart';
 import '../widgets/net_worth_card.dart';
 import '../widgets/currency_filter.dart';
+import '../widgets/sure_card.dart';
 import '../widgets/sure_icon.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
@@ -560,7 +564,6 @@ class DashboardScreenState extends State<DashboardScreen> {
   }
 
   List<Widget> _buildGroupedAccountsList(List<Account> accounts) {
-    // Group accounts by accountType
     final groups = <String, List<Account>>{};
     for (final account in accounts) {
       groups.putIfAbsent(account.accountType, () => []).add(account);
@@ -571,16 +574,14 @@ class DashboardScreenState extends State<DashboardScreen> {
       final accountType = entry.key;
       final groupAccounts = entry.value;
       final isCollapsed = _collapsedGroups.contains(accountType);
-
-      // Use first account to get display name and icon
       final displayName = accountTypeName(context, groupAccounts.first);
 
       slivers.add(
         SliverToBoxAdapter(
-          child: _CollapsibleTypeHeader(
+          child: _AccountGroupCard(
             title: displayName,
-            count: groupAccounts.length,
             accountType: accountType,
+            accounts: groupAccounts,
             isCollapsed: isCollapsed,
             onToggle: () {
               setState(() {
@@ -591,49 +592,31 @@ class DashboardScreenState extends State<DashboardScreen> {
                 }
               });
             },
+            onAccountTap: _handleAccountTap,
           ),
         ),
       );
-
-      if (!isCollapsed) {
-        slivers.add(
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final account = groupAccounts[index];
-                  return AccountCard(
-                    account: account,
-                    onTap: () => _handleAccountTap(account),
-                    onSwipe: () => _handleAccountSwipe(account),
-                  );
-                },
-                childCount: groupAccounts.length,
-              ),
-            ),
-          ),
-        );
-      }
     }
 
     return slivers;
   }
 }
 
-class _CollapsibleTypeHeader extends StatelessWidget {
+class _AccountGroupCard extends StatelessWidget {
   final String title;
-  final int count;
   final String accountType;
+  final List<Account> accounts;
   final bool isCollapsed;
   final VoidCallback onToggle;
+  final ValueChanged<Account> onAccountTap;
 
-  const _CollapsibleTypeHeader({
+  const _AccountGroupCard({
     required this.title,
-    required this.count,
     required this.accountType,
+    required this.accounts,
     required this.isCollapsed,
     required this.onToggle,
+    required this.onAccountTap,
   });
 
   String _getTypeIconName() {
@@ -661,53 +644,200 @@ class _CollapsibleTypeHeader extends StatelessWidget {
     }
   }
 
+  Color _accentColor(SureColorPalette palette) {
+    switch (accountType) {
+      case 'crypto':
+        return palette.success;
+      case 'depository':
+      case 'investment':
+        return palette.info;
+      case 'credit_card':
+      case 'loan':
+      case 'other_liability':
+        return palette.destructive;
+      default:
+        return palette.textSecondary;
+    }
+  }
+
+  String _groupTotal(BuildContext context, bool hidden) {
+    final byCurrency = <String, double>{};
+    for (final account in accounts) {
+      byCurrency[account.currency] =
+          (byCurrency[account.currency] ?? 0.0) + account.balanceAsDouble;
+    }
+    return byCurrency.entries
+        .map((e) => MoneyMasker.mask(
+              displayMoney(context, e.value, e.key),
+              hidden: hidden,
+            ))
+        .join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context).textTheme;
+    final hidden = context.watch<PrivacyProvider>().hidden;
+    final accent = _accentColor(palette);
 
-    return InkWell(
-      onTap: onToggle,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-            SureSpacing.xl, SureSpacing.xl, SureSpacing.xl, SureSpacing.md),
-        child: Row(
-          children: [
-            SureIcon(
-              _getTypeIconName(),
-              size: 18,
-              color: palette.textSubdued,
-            ),
-            const SizedBox(width: SureSpacing.lg),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: SureTokens.weightMedium,
+    return SureCard(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(SureTokens.radiusLg),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Center(
+                      child: SureIcon(
+                        _getTypeIconName(),
+                        size: 17,
+                        color: accent,
+                      ),
+                    ),
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.titleSmall?.copyWith(
+                              fontWeight: SureTokens.weightSemibold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: palette.surfaceInset,
+                            borderRadius:
+                                BorderRadius.circular(SureTokens.radiusLg),
+                          ),
+                          child: Text(
+                            accounts.length.toString(),
+                            style: TextStyle(
+                              color: palette.textSecondary,
+                              fontWeight: SureTokens.weightMedium,
+                              fontSize: SureTypography.xs,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    _groupTotal(context, hidden),
+                    style: SureMoney.tabular(
+                      theme.titleSmall?.copyWith(
+                        fontWeight: SureTokens.weightSemibold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  SureIcon(
+                    isCollapsed ? SureIcons.chevronDown : SureIcons.chevronUp,
+                    size: SureIconSize.md,
+                    color: palette.textSubdued,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(width: SureSpacing.md),
+          ),
+          if (!isCollapsed)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               decoration: BoxDecoration(
                 color: palette.surfaceInset,
-                borderRadius: BorderRadius.circular(SureTokens.radiusLg),
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
-                count.toString(),
-                style: TextStyle(
-                  color: palette.textSecondary,
-                  fontWeight: SureTokens.weightMedium,
-                  fontSize: SureTypography.xs,
-                ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  Column(
+                    children: [
+                      for (var i = 0; i < accounts.length; i++) ...[
+                        if (i > 0)
+                          Divider(height: 1, color: palette.borderSecondary),
+                        InkWell(
+                          onTap: () => onAccountTap(accounts[i]),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    accounts[i].name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.bodyMedium?.copyWith(
+                                      fontWeight: SureTokens.weightMedium,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  MoneyMasker.mask(
+                                    displayBalance(context, accounts[i]),
+                                    hidden: hidden,
+                                  ),
+                                  style: SureMoney.tabular(
+                                    theme.titleSmall?.copyWith(
+                                      fontWeight: SureTokens.weightMedium,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                SureIcon(
+                                  SureIcons.chevronRight,
+                                  size: 16,
+                                  color: palette.textSubdued,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: Container(width: 3, color: accent),
+                  ),
+                ],
               ),
             ),
-            const Spacer(),
-            SureIcon(
-              isCollapsed ? SureIcons.chevronDown : SureIcons.chevronUp,
-              size: SureIconSize.md,
-              color: palette.textSubdued,
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

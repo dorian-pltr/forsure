@@ -463,30 +463,39 @@ class BudgetsScreenState extends State<BudgetsScreen> {
                       ? BoxDecoration(
                           color: palette.surfaceInset,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border(
-                            left: BorderSide(color: parentColor, width: 3),
-                          ),
                         )
                       : null,
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
+                  clipBehavior: showParent ? Clip.antiAlias : Clip.none,
+                  child: Stack(
                     children: [
-                      for (var i = 0; i < visibleChildren.length; i++) ...[
-                        if (i > 0)
-                          Divider(height: 1, color: palette.borderSecondary),
-                        BudgetCategoryRow(
-                          key: ValueKey(
-                              'budget-category-${visibleChildren[i].id}'),
-                          budgetCategory: visibleChildren[i],
-                          hideAmounts: hideAmounts,
-                          indented: showParent,
-                          onTap: () => _openCategory(
-                            budget,
-                            visibleChildren[i],
-                            [visibleChildren[i].category.id],
-                          ),
+                      Column(
+                        children: [
+                          for (var i = 0; i < visibleChildren.length; i++) ...[
+                            if (i > 0)
+                              Divider(
+                                  height: 1, color: palette.borderSecondary),
+                            BudgetCategoryRow(
+                              key: ValueKey(
+                                  'budget-category-${visibleChildren[i].id}'),
+                              budgetCategory: visibleChildren[i],
+                              hideAmounts: hideAmounts,
+                              indented: showParent,
+                              onTap: () => _openCategory(
+                                budget,
+                                visibleChildren[i],
+                                [visibleChildren[i].category.id],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (showParent)
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          child: Container(width: 3, color: parentColor),
                         ),
-                      ],
                     ],
                   ),
                 ),
