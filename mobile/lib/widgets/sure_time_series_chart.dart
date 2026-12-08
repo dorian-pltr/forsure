@@ -21,7 +21,9 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.start,
     this.end,
     this.colorBySign = false,
+    this.showEstimatedGaps = false,
     this.compact = false,
+    this.headerAction,
     this.summary,
     this.openingLabel,
   }) : assert(points.length > 0);
@@ -34,7 +36,9 @@ class SureTimeSeriesChart extends StatefulWidget {
 
   /// Use gain and loss colors for signed results. Values use the info color.
   final bool colorBySign;
+  final bool showEstimatedGaps;
   final bool compact;
+  final Widget? headerAction;
 
   /// A short note for a series that represents one observation.
   final String? summary;
@@ -110,7 +114,13 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
             ],
           )
         else ...[
-          Text(widget.label, style: theme.labelLarge),
+          if (widget.headerAction case final Widget action)
+            Row(children: [
+              Expanded(child: Text(widget.label, style: theme.labelLarge)),
+              action,
+            ])
+          else
+            Text(widget.label, style: theme.labelLarge),
           Text(widget.formatValue(value), style: valueStyle),
           Text(dateAt(active), style: dateStyle),
         ],
@@ -165,6 +175,7 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
                       color: chartColor,
                       active: active,
                       grid: palette.borderSecondary,
+                      showEstimatedGaps: widget.showEstimatedGaps,
                     ),
                     child: SizedBox(
                       width: double.infinity,
@@ -203,12 +214,14 @@ class _TimeSeriesPainter extends CustomPainter {
     required this.color,
     required this.active,
     required this.grid,
+    required this.showEstimatedGaps,
   });
 
   final List<ChartPoint> points;
   final int start, days, active;
   final double low, high;
   final Color color, grid;
+  final bool showEstimatedGaps;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -263,6 +276,18 @@ class _TimeSeriesPainter extends CustomPainter {
         canvas.drawPath(area, fill);
         canvas.drawPath(path, stroke);
       }
+      if (showEstimatedGaps && i < points.length) {
+        final from = position(points[i - 1]);
+        final to = position(points[i]);
+        final distance = (to - from).distance;
+        for (var offset = 0.0; offset < distance; offset += 8) {
+          canvas.drawLine(
+            Offset.lerp(from, to, offset / distance)!,
+            Offset.lerp(from, to, math.min(offset + 4, distance) / distance)!,
+            stroke,
+          );
+        }
+      }
       segmentStart = i;
     }
     canvas.drawCircle(marker, 7, Paint()..color = color.withValues(alpha: .15));
@@ -278,5 +303,6 @@ class _TimeSeriesPainter extends CustomPainter {
       old.high != high ||
       old.color != color ||
       old.grid != grid ||
+      old.showEstimatedGaps != showEstimatedGaps ||
       !listEquals(old.points, points);
 }

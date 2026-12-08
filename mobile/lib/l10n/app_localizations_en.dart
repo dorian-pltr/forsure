@@ -1629,6 +1629,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chartReturn => 'Return';
 
   @override
+  String get chartEstimatedReturn => 'Estimated return';
+
+  @override
   String get chartTotal => 'Total';
 
   @override

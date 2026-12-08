@@ -1715,10 +1715,18 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           }
           final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
           final partial = r.gain == null || r.twr == null;
-          final useEstimatedCurve = _rateCurve && partial &&
-              r.partialReturn.days.isNotEmpty;
-          final chartPoints = useEstimatedCurve ? r.partialReturn.points : r.points;
-          final verified = r.points.where((p) => p.rate != null).lastOrNull;
+          final estimate = _rateCurve && r.twr == null
+              ? r.estimateCurve()
+              : const <ReturnPoint>[];
+          final useEstimatedCurve = estimate.length >= 2;
+          final chartPoints = useEstimatedCurve
+              ? estimate
+              : _rateCurve && partial && r.partialReturn.days.isNotEmpty
+              ? r.partialReturn.points
+              : r.points;
+          final verified = useEstimatedCurve
+              ? estimate.last
+              : r.points.where((p) => p.rate != null).lastOrNull;
           final affected = <(String, DateTime)>[];
           for (var index = 0; index < accounts.length; index++) {
             final unchecked = series[index].where((day) => !day.verified).firstOrNull;
@@ -1730,13 +1738,66 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final incomplete = missingHistory || r.days.length < expected || partial;
           final hasPartialResult = r.gain == null && r.hasEstimatedReturn;
           final result = hasPartialResult ? r.partialReturn : r;
-          final hasResult = r.gain != null || hasPartialResult;
+          final hasResult = !useEstimatedCurve && (r.gain != null || hasPartialResult);
+          final historyDetails = incomplete
+              ? IconButton(
+                  key: const ValueKey('portfolio-history-details'),
+                  icon: Icon(Icons.info_outline, color: palette.textSecondary),
+                  tooltip: l.performanceHistoryDetails,
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    showDragHandle: true,
+                    builder: (context) => SafeArea(
+                      top: false,
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                        children: [
+                          Text(l.performanceHistoryDetails, style: theme.titleMedium),
+                          const SizedBox(height: SureSpacing.sm),
+                          if (missingHistory)
+                            Text(
+                              investedOnly
+                                  ? l.performanceMissingHoldingsHistory
+                                  : l.performanceMissingPortfolioHistory,
+                            ),
+                          if (r.days.length < expected)
+                            Text(l.performanceCoverage(r.days.length, expected)),
+                          Text(
+                            '${_date(first)} – ${_date(last)} · $c',
+                            style: theme.bodySmall,
+                          ),
+                          if (useEstimatedCurve)
+                            Text(l.performancePartialReturn, style: theme.bodySmall)
+                          else if (hasPartialResult)
+                            Text(
+                              '${l.performancePartialReturn} · ${_shortRange(r.partialReturn.days.first.date, r.partialReturn.days.last.date)}',
+                              style: theme.bodySmall,
+                            ),
+                          if (verified != null && verified.day.date != last)
+                            Text(
+                              l.performanceLastVerified(_date(verified.day.date)),
+                              style: theme.bodySmall,
+                            ),
+                          for (final (name, day) in affected)
+                            Text(
+                              l.performanceCheckAccount(name, _date(day)),
+                              style: theme.bodySmall,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              : null;
           return SureCard(
               margin: const EdgeInsets.only(top: SureSpacing.md),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (incomplete || hasResult) ...[
+                    if (hasResult ||
+                        (incomplete && (!useEstimatedCurve || hidden))) ...[
                       Row(
                         children: [
                           Expanded(
@@ -1770,47 +1831,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               ],
                             ),
                           ),
-                          if (incomplete)
-                            IconButton(
-                              key: const ValueKey('portfolio-history-details'),
-                              icon: Icon(Icons.info_outline,
-                                  color: palette.textSecondary),
-                              tooltip: l.performanceHistoryDetails,
-                              onPressed: () => showModalBottomSheet<void>(
-                                context: context,
-                                useSafeArea: true,
-                                showDragHandle: true,
-                                builder: (context) => SafeArea(
-                                  top: false,
-                                  child: ListView(
-                                    shrinkWrap: true,
-                                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                                    children: [
-                                      Text(l.performanceHistoryDetails,
-                                          style: theme.titleMedium),
-                                      const SizedBox(height: SureSpacing.sm),
-                                      if (missingHistory)
-                                        Text(investedOnly
-                                            ? l.performanceMissingHoldingsHistory
-                                            : l.performanceMissingPortfolioHistory),
-                                      if (r.days.length < expected)
-                                        Text(l.performanceCoverage(r.days.length, expected)),
-                                      Text('${_date(first)} – ${_date(last)} · $c',
-                                          style: theme.bodySmall),
-                                      if (hasPartialResult)
-                                        Text('${l.performancePartialReturn} · ${_shortRange(r.partialReturn.days.first.date, r.partialReturn.days.last.date)}',
-                                            style: theme.bodySmall),
-                                      if (verified != null && verified.day.date != last)
-                                        Text(l.performanceLastVerified(_date(verified.day.date)),
-                                            style: theme.bodySmall),
-                                      for (final (name, day) in affected)
-                                        Text(l.performanceCheckAccount(name, _date(day)),
-                                            style: theme.bodySmall),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+                          if (historyDetails != null) historyDetails,
                         ],
                       ),
                       const SizedBox(height: SureSpacing.sm),
@@ -1827,6 +1848,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             _rateCurve
                           )),
                           points: chartPoints,
+                          estimatedRange: useEstimatedCurve ? range : null,
+                          headerAction:
+                              useEstimatedCurve ? historyDetails : null,
                           valueLabel: investedOnly
                               ? l.positionValue
                               : l.portfolioTotalValue,

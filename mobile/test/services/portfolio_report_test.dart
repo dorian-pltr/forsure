@@ -204,6 +204,11 @@ void main() {
     expect(p.estimatedGain, 1600);
     expect(p.estimatedTwr, closeTo(0.10, 1e-10));
     expect(p.partialReturn.points.length, 1);
+    final curve = p.estimateCurve();
+    expect(curve.map((point) => point.day.date), [p.days[0].date, p.days[2].date]);
+    expect(curve.first.rate, closeTo(0.10, 1e-10));
+    expect(curve.last.rate, closeTo(0.21, 1e-10));
+    expect(curve.last.capital, isNull);
   });
 
   test('combineSeriesUnion preserves full history across newer wallets and weekend gaps', () {
