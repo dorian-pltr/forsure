@@ -103,7 +103,10 @@ def main():
                 "For Sure brings accounts, transactions, budgets and investment tracking "
                 "to iPhone. Connect to your own Sure server and sign the IPA before installing."
             )
-            icon_path = "mobile/assets/icon/app_icon.png"
+            icon_path = (
+                "mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/"
+                "Icon-App-1024x1024@1x.png"
+            )
         else:
             icon_path = "public/android-chrome-512x512.png"
         app["iconURL"] = f"https://raw.githubusercontent.com/{repository}/{args.tag}/{icon_path}"

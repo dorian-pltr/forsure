@@ -1,0 +1,5 @@
+• Budget : un plafond consommé affiche « Atteint », et une dépense sans enveloppe affiche « Hors budget ». Les mentions de budget partagé ont été retirées des lignes.
+• Comptes : les opérations sont plus compactes, l’en-tête est localisé et le solde des sept derniers jours se parcourt au doigt.
+• Graphiques : les comptes et les investissements utilisent les mêmes courbes interactives, avec du vert pour une hausse et du rouge pour une baisse. Les camemberts des flux réagissent aussi au toucher.
+• Investissements : les dates du rendement sont plus compactes et les détails de rapprochement sont accessibles via le bouton d’information.
+• iOS : le lettrage For Sure a été agrandi dans les icônes claire, sombre et teintée.
