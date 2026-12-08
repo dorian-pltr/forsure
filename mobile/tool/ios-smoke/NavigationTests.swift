@@ -47,9 +47,13 @@ final class NavigationTests: XCTestCase {
     let prepare = app.buttons["Préparer le cache de test"]
     XCTAssertTrue(prepare.waitForExistence(timeout: 8))
     prepare.tap()
-    XCTAssertTrue(app.staticTexts["Cache de test préparé"].waitForExistence(timeout: 12))
+    let prepared = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "label == %@", "Cache de test préparé")).firstMatch
+    XCTAssertTrue(prepared.waitForExistence(timeout: 12))
     app.terminate()
     app.launch()
-    XCTAssertTrue(app.staticTexts["Cache isolé après redémarrage"].waitForExistence(timeout: 20))
+    let restored = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "label == %@", "Cache isolé après redémarrage")).firstMatch
+    XCTAssertTrue(restored.waitForExistence(timeout: 20))
   }
 }

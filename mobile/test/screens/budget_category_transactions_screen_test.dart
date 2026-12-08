@@ -49,7 +49,7 @@ void main() {
     await tester.pumpWidget(harness(service, loader: () async => null));
     await tester.pumpAndSettle();
 
-    expect(find.text("Couldn't load transactions"), findsOneWidget);
+    expect(find.text('Unable to load data'), findsOneWidget);
     expect(find.text('Try Again'), findsOneWidget);
     expect(find.textContaining('No transactions'), findsNothing);
   });
@@ -76,9 +76,10 @@ void main() {
     await tester.fling(find.text('Row 1'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
     expect(pages, ['1', '1']);
-    expect(find.text('Try Again'), findsOneWidget);
+    expect(find.textContaining('Refresh failed'), findsOneWidget);
+    expect(find.byTooltip('Try Again'), findsOneWidget);
 
-    await tester.tap(find.text('Try Again'));
+    await tester.tap(find.byTooltip('Try Again'));
     await tester.pumpAndSettle();
     expect(pages, ['1', '1', '1']);
     expect(find.text('Row 1'), findsOneWidget);
