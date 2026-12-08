@@ -794,7 +794,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountDetailRefreshTooltip => 'Refresh account details';
 
   @override
-  String get accountDetailRecentBalanceHistory => 'Recent balance history';
+  String get accountDetailRecentBalanceHistory => 'Balance · 7 days';
+
+  @override
+  String get accountDetailSavings => 'Savings account';
+
+  @override
+  String get accountDetailChecking => 'Checking account';
+
+  @override
+  String get accountDetailDraft => 'Draft';
+
+  @override
+  String get accountDetailDisabled => 'Disabled';
 
   @override
   String get accountDetailTopHoldings => 'Top holdings';
@@ -1296,9 +1308,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get budgetsSharedBudget => 'Shared budget';
-
-  @override
   String get budgetsNoLimit => 'No budget';
 
   @override
@@ -1690,7 +1699,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get performancePartial => 'Partial history';
+  String get performanceHistoryDetails => 'Chart data';
 
   @override
   String get performanceOnlyDay => '1 verified day';
@@ -1755,13 +1764,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarNetMovements => 'Net movements';
 
   @override
-  String get budgetsNoAvailableEnvelope => 'No budget available';
+  String get budgetsNoAvailableEnvelope => 'Out of budget';
 
   @override
-  String get budgetsPaid => 'Paid';
-
-  @override
-  String get budgetsLimitReached => 'Budget reached';
+  String get budgetsLimitReached => 'Reached';
 
   @override
   String get syncPending => 'Waiting to sync';

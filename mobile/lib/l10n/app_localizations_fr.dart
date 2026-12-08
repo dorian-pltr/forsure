@@ -806,7 +806,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountDetailRefreshTooltip => 'Actualiser les détails du compte';
 
   @override
-  String get accountDetailRecentBalanceHistory => 'Historique récent du solde';
+  String get accountDetailRecentBalanceHistory => 'Solde sur 7 jours';
+
+  @override
+  String get accountDetailSavings => 'Compte d’épargne';
+
+  @override
+  String get accountDetailChecking => 'Compte courant';
+
+  @override
+  String get accountDetailDraft => 'Brouillon';
+
+  @override
+  String get accountDetailDisabled => 'Désactivé';
 
   @override
   String get accountDetailTopHoldings => 'Principales positions';
@@ -1315,9 +1327,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get budgetsSharedBudget => 'Budget partagé';
-
-  @override
   String get budgetsNoLimit => 'Aucun budget';
 
   @override
@@ -1713,7 +1722,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get performancePartial => 'Historique partiel';
+  String get performanceHistoryDetails => 'Données du graphique';
 
   @override
   String get performanceOnlyDay => '1 jour vérifié';
@@ -1778,13 +1787,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get calendarNetMovements => 'Mouvements nets';
 
   @override
-  String get budgetsNoAvailableEnvelope => 'Sans enveloppe disponible';
+  String get budgetsNoAvailableEnvelope => 'Hors budget';
 
   @override
-  String get budgetsPaid => 'Payé';
-
-  @override
-  String get budgetsLimitReached => 'Budget atteint';
+  String get budgetsLimitReached => 'Atteint';
 
   @override
   String get syncPending => 'En attente de synchronisation';

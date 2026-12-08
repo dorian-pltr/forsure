@@ -1561,8 +1561,32 @@ abstract class AppLocalizations {
   /// Section heading for the balance history chart in the account detail header.
   ///
   /// In en, this message translates to:
-  /// **'Recent balance history'**
+  /// **'Balance · 7 days'**
   String get accountDetailRecentBalanceHistory;
+
+  /// No description provided for @accountDetailSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings account'**
+  String get accountDetailSavings;
+
+  /// No description provided for @accountDetailChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking account'**
+  String get accountDetailChecking;
+
+  /// No description provided for @accountDetailDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get accountDetailDraft;
+
+  /// No description provided for @accountDetailDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get accountDetailDisabled;
 
   /// Section heading for the top holdings list in the account detail header.
   ///
@@ -2398,12 +2422,6 @@ abstract class AppLocalizations {
   /// **'+{amount} rolled over'**
   String budgetsRolledOver(String amount);
 
-  /// Shown for a subcategory without its own limit that draws from its parent category's budget.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared budget'**
-  String get budgetsSharedBudget;
-
   /// Shown for a category with spending but no budgeted amount.
   ///
   /// In en, this message translates to:
@@ -3100,11 +3118,11 @@ abstract class AppLocalizations {
   /// **'Return verified through {date}'**
   String performanceLastVerified(String date);
 
-  /// No description provided for @performancePartial.
+  /// No description provided for @performanceHistoryDetails.
   ///
   /// In en, this message translates to:
-  /// **'Partial history'**
-  String get performancePartial;
+  /// **'Chart data'**
+  String get performanceHistoryDetails;
 
   /// No description provided for @performanceOnlyDay.
   ///
@@ -3217,19 +3235,13 @@ abstract class AppLocalizations {
   /// No description provided for @budgetsNoAvailableEnvelope.
   ///
   /// In en, this message translates to:
-  /// **'No budget available'**
+  /// **'Out of budget'**
   String get budgetsNoAvailableEnvelope;
-
-  /// No description provided for @budgetsPaid.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid'**
-  String get budgetsPaid;
 
   /// No description provided for @budgetsLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'Budget reached'**
+  /// **'Reached'**
   String get budgetsLimitReached;
 
   /// No description provided for @syncPending.

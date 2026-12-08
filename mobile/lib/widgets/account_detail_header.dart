@@ -1,7 +1,5 @@
 import 'sure_status.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/account.dart';
 import '../models/account_balance.dart';
@@ -9,10 +7,15 @@ import '../models/account_holding.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/account_detail_service.dart';
+import '../services/portfolio_report.dart' show minorScale;
+import '../theme/sure_colors.dart';
+import '../theme/sure_spacing.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/money_masker.dart';
 import '../utils/finance_display.dart';
+import 'money_text.dart';
 import 'sure_card.dart';
+import 'sure_time_series_chart.dart';
 
 class AccountDetailHeader extends StatefulWidget {
   final Account account;
@@ -37,6 +40,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
   bool _isLoading = false;
   bool _detailsUnavailable = false;
   List<AccountBalance> _balances = [];
+  DateTime? _weekEnd;
   List<AccountHolding> _holdings = [];
   bool _disposed = false;
   bool _accountDetailServiceClosed = false;
@@ -74,6 +78,9 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
     }
 
     try {
+      final now = DateTime.now();
+      final end = DateTime.utc(now.year, now.month, now.day);
+      final start = end.subtract(const Duration(days: 6));
       final results = await Future.wait([
         _accountDetailService.getAccountDetail(
           accessToken: accessToken,
@@ -82,6 +89,8 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
         _accountDetailService.getBalances(
           accessToken: accessToken,
           accountId: widget.account.id,
+          startDate: start.toIso8601String().split('T').first,
+          endDate: end.toIso8601String().split('T').first,
         ),
       ]);
 
@@ -115,6 +124,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
           _account = resolvedAccount;
         }
         if (balancesResult['success'] == true) {
+          _weekEnd = end;
           _balances = (balancesResult['balances'] as List<dynamic>? ?? [])
               .whereType<AccountBalance>()
               .toList();
@@ -162,8 +172,39 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final latestBalance = _balances.isNotEmpty ? _balances.first : null;
+    final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context).textTheme;
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
+    final type = switch ((_account.accountType, _account.subtype)) {
+      ('depository', 'savings') => l.accountDetailSavings,
+      ('depository', 'checking') => l.accountDetailChecking,
+      _ => accountTypeName(context, _account),
+    };
+    final status = switch (_account.status) {
+      'draft' => l.accountDetailDraft,
+      'disabled' => l.accountDetailDisabled,
+      _ => null,
+    };
+    final institution = _account.institutionName?.trim();
+    final currency = _account.currency;
+    final scale = minorScale(currency);
+    final weekEnd = _weekEnd;
+    final weekStart = weekEnd?.subtract(const Duration(days: 6));
+    final valuesByDay = <DateTime, double>{};
+    if (!hideAmounts && weekStart != null && weekEnd != null) {
+      for (final balance in _balances) {
+        final date = balance.date;
+        final day = DateTime.utc(date.year, date.month, date.day);
+        final amount = balance.balanceCents;
+        if (amount != null &&
+            balance.currency == currency &&
+            !day.isBefore(weekStart) &&
+            !day.isAfter(weekEnd)) {
+          valuesByDay.putIfAbsent(day, () => amount / scale);
+        }
+      }
+    }
+    final dates = valuesByDay.keys.toList()..sort();
 
     return SureCard(
       padding: EdgeInsets.zero,
@@ -180,22 +221,27 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        accountTypeName(context, _account),
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
+                        [
+                          type,
+                          if (institution != null &&
+                              institution.isNotEmpty &&
+                              !_account.name
+                                  .toLowerCase()
+                                  .contains(institution.toLowerCase()))
+                            institution,
+                          if (status != null) status,
+                        ].join(' · '),
+                        style: theme.labelLarge?.copyWith(
+                          color: palette.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         MoneyMasker.mask(displayBalance(context, _account),
                             hidden: hideAmounts),
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: _account.isLiability ? Colors.red : null,
-                            ),
+                        style: SureMoney.tabular(theme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        )),
                       ),
                     ],
                   ),
@@ -204,7 +250,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                   const SizedBox(
                     width: 18,
                     height: 18,
-                    child: SureSpinner(size:18),
+                    child: SureSpinner(size: 18),
                   )
                 else
                   IconButton(
@@ -214,67 +260,34 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                   ),
               ],
             ),
-            if (_account.institutionName != null ||
-                _account.subtype != null ||
-                _account.cashBalance != null ||
-                _account.status != null) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (_account.institutionName != null)
-                    _DetailChip(
-                      label: _account.institutionName!,
-                      icon: Icons.account_balance,
-                    ),
-                  if (_account.subtype != null)
-                    _DetailChip(
-                      label: _account.subtype!,
-                      icon: Icons.category_outlined,
-                    ),
-                  if (_account.cashBalance != null)
-                    _DetailChip(
-                      label: l.accountDetailCashChip(
-                        MoneyMasker.mask(_account.cashBalance!,
-                            hidden: hideAmounts),
-                      ),
-                      icon: Icons.payments_outlined,
-                    ),
-                  if (_account.status != null)
-                    _DetailChip(
-                      label: _account.status!,
-                      icon: Icons.sync,
-                    ),
-                ],
+            if (_supportsHoldings(_account) &&
+                (_account.cashBalanceCents != null ||
+                    _account.cashBalance != null)) ...[
+              const SizedBox(height: SureSpacing.xs),
+              Text(
+                l.accountDetailCashChip(displayMinorMoney(
+                  context,
+                  _account.cashBalanceCents,
+                  currency,
+                  _account.cashBalance,
+                  hidden: hideAmounts,
+                )),
+                style: theme.bodySmall?.copyWith(color: palette.textSecondary),
               ),
             ],
-            if (!hideAmounts && _balances.length >= 2) ...[
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.accountDetailRecentBalanceHistory,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  Text(
-                    latestBalance == null
-                        ? ''
-                        : DateFormat.yMMMd(
-                            Localizations.localeOf(context).toString(),
-                          ).format(latestBalance.date),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                  ),
+            if (dates.isNotEmpty) ...[
+              const SizedBox(height: SureSpacing.lg),
+              SureTimeSeriesChart(
+                label: l.accountDetailRecentBalanceHistory,
+                plotKey: const ValueKey('account-balance-plot'),
+                compact: true,
+                start: weekStart,
+                end: weekEnd,
+                formatValue: (value) => displayMoney(context, value, currency),
+                points: [
+                  for (final date in dates)
+                    (date: date, value: valuesByDay[date]!),
                 ],
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 56,
-                child: _BalanceSparkline(balances: _balances),
               ),
             ],
             if (_holdings.isNotEmpty) ...[
@@ -328,129 +341,5 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
         ),
       ),
     );
-  }
-}
-
-class _DetailChip extends StatelessWidget {
-  final String label;
-  final IconData icon;
-
-  const _DetailChip({
-    required this.label,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: colorScheme.onSurfaceVariant),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BalanceSparkline extends StatelessWidget {
-  final List<AccountBalance> balances;
-
-  const _BalanceSparkline({required this.balances});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final points = balances
-        .where((balance) => balance.balanceCents != null)
-        .toList()
-        .reversed
-        .toList();
-
-    if (points.length < 2) {
-      return const SizedBox.shrink();
-    }
-
-    return CustomPaint(
-      painter: _BalanceSparklinePainter(
-        values:
-            points.map((balance) => balance.balanceCents!.toDouble()).toList(),
-        color: colorScheme.primary,
-      ),
-      child: const SizedBox.expand(),
-    );
-  }
-}
-
-class _BalanceSparklinePainter extends CustomPainter {
-  final List<double> values;
-  final Color color;
-
-  const _BalanceSparklinePainter({
-    required this.values,
-    required this.color,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (values.length < 2) return;
-
-    var minValue = values.first;
-    var maxValue = values.first;
-    for (final value in values) {
-      if (value < minValue) minValue = value;
-      if (value > maxValue) maxValue = value;
-    }
-
-    final range = maxValue - minValue;
-    final path = Path();
-    for (var index = 0; index < values.length; index++) {
-      final x = size.width * (index / (values.length - 1));
-      final normalized = range == 0 ? 0.5 : (values[index] - minValue) / range;
-      final y = size.height - (normalized * size.height);
-
-      if (index == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-
-    final guidePaint = Paint()
-      ..color = color.withValues(alpha: 0.12)
-      ..strokeWidth = 1;
-    canvas.drawLine(
-      Offset(0, size.height / 2),
-      Offset(size.width, size.height / 2),
-      guidePaint,
-    );
-
-    final linePaint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, linePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _BalanceSparklinePainter oldDelegate) {
-    return !listEquals(oldDelegate.values, values) ||
-        oldDelegate.color != color;
   }
 }

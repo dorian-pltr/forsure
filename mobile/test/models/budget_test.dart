@@ -48,7 +48,7 @@ void main() {
     });
   });
 
-  test('budget status distinguishes paid, reached, and unfunded lines', () {
+  test('a paid bill can reach its ceiling without triggering a warning', () {
     BudgetCategory category(int spent, int planned, int paid, {int? shared}) {
       final result = BudgetCategory.fromJson({
         'actual_spending_cents': spent,
@@ -62,7 +62,8 @@ void main() {
     }
 
     expect(category(500, 500, 500).spendingMatchesBills, isTrue);
-    expect(category(500, 500, 500).isLimitReached, isFalse);
+    expect(category(500, 500, 500).isLimitReached, isTrue);
+    expect(category(500, 500, 500).isNearLimit, isFalse);
     expect(category(199, 200, 199).isNearLimit, isFalse);
     expect(category(500, 500, 0).isLimitReached, isTrue);
     expect(category(500, 500, 0).isNearLimit, isFalse);

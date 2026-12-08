@@ -803,7 +803,19 @@ class AppLocalizationsSv extends AppLocalizations {
   String get accountDetailRefreshTooltip => 'Uppdatera kontouppgifter';
 
   @override
-  String get accountDetailRecentBalanceHistory => 'Senaste saldohistorik';
+  String get accountDetailRecentBalanceHistory => 'Saldo · 7 dagar';
+
+  @override
+  String get accountDetailSavings => 'Sparkonto';
+
+  @override
+  String get accountDetailChecking => 'Transaktionskonto';
+
+  @override
+  String get accountDetailDraft => 'Utkast';
+
+  @override
+  String get accountDetailDisabled => 'Inaktiverat';
 
   @override
   String get accountDetailTopHoldings => 'Största innehav';
@@ -1310,9 +1322,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get budgetsSharedBudget => 'Delad budget';
-
-  @override
   String get budgetsNoLimit => 'Ingen budget';
 
   @override
@@ -1707,7 +1716,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get performancePartial => 'Ofullständig historik';
+  String get performanceHistoryDetails => 'Diagramdata';
 
   @override
   String get performanceOnlyDay => '1 verifierad dag';
@@ -1771,13 +1780,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get calendarNetMovements => 'Nettorörelser';
 
   @override
-  String get budgetsNoAvailableEnvelope => 'Ingen budget tillgänglig';
+  String get budgetsNoAvailableEnvelope => 'Utanför budget';
 
   @override
-  String get budgetsPaid => 'Betald';
-
-  @override
-  String get budgetsLimitReached => 'Budgeten nådd';
+  String get budgetsLimitReached => 'Nådd';
 
   @override
   String get syncPending => 'Väntar på synkning';

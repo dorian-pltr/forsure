@@ -603,7 +603,7 @@ class _SummaryStat extends StatelessWidget {
   }
 }
 
-class _CategoryBreakdown extends StatelessWidget {
+class _CategoryBreakdown extends StatefulWidget {
   const _CategoryBreakdown({
     required this.report,
     required this.side,
@@ -615,12 +615,23 @@ class _CategoryBreakdown extends StatelessWidget {
   final ValueChanged<CashFlowCategory> onCategoryTap;
 
   @override
+  State<_CategoryBreakdown> createState() => _CategoryBreakdownState();
+}
+
+class _CategoryBreakdownState extends State<_CategoryBreakdown> {
+  CashFlowCategory? _selected;
+
+  @override
   Widget build(BuildContext context) {
+    final report = widget.report;
+    final side = widget.side;
     final l = AppLocalizations.of(context);
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context);
     final hidden = context.watch<PrivacyProvider>().hidden;
     final categories = report.categoriesFor(side);
+    final index = hidden ? -1 : categories.indexWhere((c) => c == _selected);
+    final selected = index < 0 ? null : categories[index];
     final isIncome = side == CashFlowSide.income;
     final title =
         isIncome ? l.cashFlowIncomeByCategory : l.cashFlowExpensesByCategory;
@@ -657,6 +668,13 @@ class _CategoryBreakdown extends StatelessWidget {
                 key: const ValueKey('cashFlowDonut'),
                 semanticLabel: title,
                 hidden: hidden,
+                selectedIndex: index < 0 ? null : index,
+                onSelected: (index) {
+                  final pointed = index == null ? null : categories[index];
+                  if (pointed != _selected) {
+                    setState(() => _selected = pointed);
+                  }
+                },
                 segments: [
                   for (var i = 0; i < categories.length; i++)
                     DonutSegment(
@@ -666,21 +684,21 @@ class _CategoryBreakdown extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      isIncome ? l.cashFlowIncome : l.cashFlowExpenses,
+                      selected?.name ??
+                          (isIncome ? l.cashFlowIncome : l.cashFlowExpenses),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.labelMedium
                           ?.copyWith(color: palette.textSecondary),
                     ),
                     const SizedBox(height: 2),
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(
-                        money(report.totalFor(side)),
-                        style: SureMoney.tabular(
-                          theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: SureTokens.weightMedium,
-                            color: palette.textPrimary,
-                          ),
-                        ),
+                      child: MoneyText(
+                        money(selected?.amount ?? report.totalFor(side)),
+                        trend: isIncome ? MoneyTrend.inflow : MoneyTrend.outflow,
+                        style: theme.textTheme.titleLarge,
                       ),
                     ),
                   ],
@@ -727,7 +745,7 @@ class _CategoryBreakdown extends StatelessWidget {
                   ],
                 ),
                 onTap: categories[i].canDrillDown
-                    ? () => onCategoryTap(categories[i])
+                    ? () => widget.onCategoryTap(categories[i])
                     : null,
               ),
           ],

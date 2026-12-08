@@ -129,6 +129,14 @@ void main() {
     final rentY = tester.getTopLeft(find.text('Rent')).dy;
     final foodY = tester.getTopLeft(find.text('Food & Drink')).dy;
     expect(rentY, lessThan(foodY));
+
+    final donut = find.byKey(const ValueKey('cashFlowDonut'));
+    await tester.tapAt(tester.getCenter(donut) +
+        Offset(tester.getSize(donut).width / 2 - 9, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<CashFlowDonutChart>(donut).selectedIndex, 0);
+    expect(find.text('Rent'), findsNWidgets(2));
+
   });
 
   testWidgets('switches to income by category', (tester) async {
