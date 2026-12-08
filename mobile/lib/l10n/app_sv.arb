@@ -493,6 +493,7 @@
   "syncDeleting": "Väntar på borttagning",
   "syncFailed": "Synkning misslyckades",
   "performancePartialReturn": "Endast avstämda dagar",
+  "performanceObservedAccounts": "Varje portfölj ingår från den första tillgängliga observationen.",
   "performanceRangeToday": "Idag",
   "performanceRangeYtd": "Sedan jan.",
   "performanceMissingHoldingsHistory": "Innehavshistorik saknas",

@@ -3130,6 +3130,12 @@ abstract class AppLocalizations {
   /// **'Chart data'**
   String get performanceHistoryDetails;
 
+  /// No description provided for @performanceObservedAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Each portfolio is included from its first available record.'**
+  String get performanceObservedAccounts;
+
   /// No description provided for @performanceOnlyDay.
   ///
   /// In en, this message translates to:

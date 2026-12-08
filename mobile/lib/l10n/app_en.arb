@@ -1438,6 +1438,7 @@
   "performanceCoverage": "History · {count}/{total} days",
   "performanceLastVerified": "Return verified through {date}",
   "performanceHistoryDetails": "Chart data",
+  "performanceObservedAccounts": "Each portfolio is included from its first available record.",
   "performanceOnlyDay": "1 verified day",
   "performanceInRange": "Observed gain",
   "@performanceCoverage": {

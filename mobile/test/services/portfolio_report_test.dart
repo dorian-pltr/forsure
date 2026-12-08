@@ -231,4 +231,32 @@ void main() {
     expect(combineSeriesUnion([older, []]).gain, isNull);
     expect(combined.days.last.close, 16300);
   });
+
+  test('the estimate starts with observed accounts and skips later gaps', () {
+    final second = date.add(const Duration(days: 1));
+    final third = date.add(const Duration(days: 2));
+    final fourth = date.add(const Duration(days: 3));
+    final older = [
+      ReturnDay(date, 10000, 11000),
+      ReturnDay(second, 11000, 11000),
+      ReturnDay(third, 11000, 12000),
+      ReturnDay(fourth, 12000, 13200),
+    ];
+    final newer = [
+      ReturnDay(second, 5000, 5500),
+      ReturnDay(fourth, 5500, 6050),
+    ];
+    final series = [older, newer, <ReturnDay>[]];
+    final exact = combineSeriesUnion(series);
+    final estimate = estimateObservedPortfolioCurve(series);
+
+    expect(exact.twr, isNull);
+    expect(exact.estimateCurve(), isEmpty);
+    expect(estimate.map((p) => p.day.date), [date, second, fourth]);
+    expect(estimate.first.rate, closeTo(.10, 1e-10));
+    expect(estimate[1].day.inflow, 5000);
+    expect(estimate[1].rate, closeTo(.134375, 1e-10));
+    expect(estimate.last.rate, closeTo(.2478125, 1e-10));
+    expect(estimate.map((p) => p.capital), everyElement(isNull));
+  });
 }

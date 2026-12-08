@@ -10,6 +10,7 @@ class PortfolioCurve extends StatelessWidget {
     super.key,
     this.valueLabel,
     this.estimatedRange,
+    this.connectEstimatedGaps = true,
     this.headerAction,
     required this.points,
     required this.rate,
@@ -20,6 +21,7 @@ class PortfolioCurve extends StatelessWidget {
 
   final String? valueLabel;
   final (DateTime?, DateTime)? estimatedRange;
+  final bool connectEstimatedGaps;
   final Widget? headerAction;
   final List<ReturnPoint> points;
   final bool rate;
@@ -57,14 +59,16 @@ class PortfolioCurve extends StatelessWidget {
           ? requestedEnd
           : lastPoint,
       headerAction: headerAction,
-      showEstimatedGaps: estimatedRange != null,
+      showEstimatedGaps: estimatedRange != null && connectEstimatedGaps,
       colorBySign: rate,
       openingLabel: includeOpening
           ? l.performanceOpening(DateFormat.yMMMd(locale).format(first.date))
           : null,
       formatValue: (value) =>
           '${rate && value > 0 ? '+' : ''}${format.format(value)}',
-      summary: rate && verified.length == 1 ? l.performanceOnlyDay : null,
+      summary: rate && verified.length == 1 && estimatedRange == null
+          ? l.performanceOnlyDay
+          : null,
       points: [
         if (includeOpening)
           (

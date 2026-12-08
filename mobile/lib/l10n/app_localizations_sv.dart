@@ -1722,6 +1722,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get performanceHistoryDetails => 'Diagramdata';
 
   @override
+  String get performanceObservedAccounts =>
+      'Varje portfölj ingår från den första tillgängliga observationen.';
+
+  @override
   String get performanceOnlyDay => '1 verifierad dag';
 
   @override
