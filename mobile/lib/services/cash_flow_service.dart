@@ -34,6 +34,7 @@ class CashFlowService {
     required String accessToken,
     bool forceRefresh = false,
   }) async {
+    final generation = CacheRepository.instance.generation;
     const cacheKey = 'ref:family_month_start_day';
     if (!forceRefresh && _ownsClient) {
       final cached = await CacheRepository.instance.read(cacheKey);
@@ -43,11 +44,17 @@ class CashFlowService {
         return {'success': true, 'month_start_day': cached.payload as int};
       }
     }
+    if (generation != CacheRepository.instance.generation) {
+      return {'success': false, 'error': 'superseded'};
+    }
     final url = Uri.parse('${ApiConfig.baseUrl}/api/v1/family_settings');
     try {
       final response = await _client
           .get(url, headers: ApiConfig.getAuthHeaders(accessToken))
           .timeout(const Duration(seconds: 30));
+      if (generation != CacheRepository.instance.generation) {
+        return {'success': false, 'error': 'superseded'};
+      }
       if (response.statusCode == 401) {
         return {'success': false, 'error': 'unauthorized'};
       }
@@ -69,7 +76,7 @@ class CashFlowService {
       }
       return {'success': false, 'error': 'Failed to load family settings'};
     } catch (_) {
-      if (_ownsClient) {
+      if (_ownsClient && generation == CacheRepository.instance.generation) {
         final fallback =
             await CacheRepository.instance.read(cacheKey, allowExpired: true);
         if (fallback?.payload is int) {
@@ -92,12 +99,16 @@ class CashFlowService {
     required CashFlowDateRange range,
     bool forceRefresh = false,
   }) async {
+    final generation = CacheRepository.instance.generation;
     final cacheKey = _reportKey(range);
     if (!forceRefresh && _ownsClient) {
       final cached = await cachedReport(range);
       if (cached != null) return cached;
     }
 
+    if (generation != CacheRepository.instance.generation) {
+      return {'success': false, 'error': 'superseded'};
+    }
     final url = Uri.parse('${ApiConfig.baseUrl}/api/v1/cash_flow').replace(
       queryParameters: {
         'view': 'sankey',
@@ -110,6 +121,9 @@ class CashFlowService {
       final response = await _client
           .get(url, headers: ApiConfig.getAuthHeaders(accessToken))
           .timeout(const Duration(seconds: 30));
+      if (generation != CacheRepository.instance.generation) {
+        return {'success': false, 'error': 'superseded'};
+      }
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);

@@ -273,12 +273,10 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
           isRefreshing: _loading,
           refreshingLabel: _reports.containsKey(_period)
               ? null
-              : (l.localeName.startsWith('fr') ? 'Chargement…' : 'Loading…'),
+              : l.loadingState,
           isStale: _stale.contains(_period),
           errorText: _stale.contains(_period)
-              ? (l.localeName.startsWith('fr')
-                  ? 'Actualisation impossible · Réessayer'
-                  : 'Refresh failed · Try Again')
+              ? l.refreshFailed
               : null,
           onRetry: _stale.contains(_period) ? () => _load(force: true) : null,
         ),

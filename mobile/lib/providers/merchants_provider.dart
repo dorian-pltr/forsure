@@ -14,6 +14,7 @@ class MerchantsProvider with ChangeNotifier {
 
   List<Merchant> _merchants = [];
   bool _isLoading = false;
+  bool _isDisposed = false;
   String? _error;
   bool _hasFetched = false;
   DateTime? _lastFetchedAt;
@@ -27,7 +28,9 @@ class MerchantsProvider with ChangeNotifier {
     required String accessToken,
     bool forceRefresh = false,
   }) async {
-    if (_isLoading) return;
+    if (_isLoading || _isDisposed) return;
+    final generation = _cache.generation;
+    bool isCurrent() => !_isDisposed && generation == _cache.generation;
     if (!forceRefresh &&
         _hasFetched &&
         _lastFetchedAt != null &&
@@ -37,6 +40,7 @@ class MerchantsProvider with ChangeNotifier {
 
     if (_merchants.isEmpty) {
       final snap = await _cache.read(_cacheKey, allowExpired: true);
+      if (!isCurrent()) return;
       if (snap?.payload is List) {
         _merchants = (snap!.payload as List)
             .whereType<Map>()
@@ -60,6 +64,7 @@ class MerchantsProvider with ChangeNotifier {
         accessToken: accessToken,
       );
 
+      if (!isCurrent()) return;
       if (result['success'] == true) {
         _merchants =
             (result['merchants'] as List? ?? const []).cast<Merchant>();
@@ -83,13 +88,14 @@ class MerchantsProvider with ChangeNotifier {
         _log.error('MerchantsProvider', 'Failed to fetch merchants: ${result['error']}');
       }
     } catch (e) {
+      if (!isCurrent()) return;
       if (_merchants.isEmpty) {
         _error = 'Failed to load merchants';
       }
       _log.error('MerchantsProvider', 'Exception fetching merchants: $e');
     } finally {
       _isLoading = false;
-      notifyListeners();
+      if (!_isDisposed) notifyListeners();
     }
   }
 
@@ -100,4 +106,10 @@ class MerchantsProvider with ChangeNotifier {
     _error = null;
     notifyListeners();
   }
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
 }

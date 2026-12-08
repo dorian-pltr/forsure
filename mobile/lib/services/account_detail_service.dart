@@ -111,10 +111,13 @@ class AccountDetailService {
     int? perPage = 5,
   }) async {
     final displayLimit = perPage?.clamp(1, _holdingsPageSize).toInt();
+    final backend = ApiConfig.baseUrl;
+    final headers = ApiConfig.getAuthHeaders(accessToken);
 
     try {
       final firstPage = await _getHoldingsPage(
-        accessToken: accessToken,
+        backend: backend,
+        headers: headers,
         accountId: accountId,
         page: 1,
       );
@@ -138,7 +141,8 @@ class AccountDetailService {
         final holdingsPage = page == 1
             ? firstPage
             : await _getHoldingsPage(
-                accessToken: accessToken,
+                backend: backend,
+                headers: headers,
                 accountId: accountId,
                 page: page,
               );
@@ -176,11 +180,12 @@ class AccountDetailService {
   }
 
   Future<_HoldingsPage> _getHoldingsPage({
-    required String accessToken,
+    required String backend,
+    required Map<String, String> headers,
     required String accountId,
     required int page,
   }) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/api/v1/holdings').replace(
+    final url = Uri.parse('$backend/api/v1/holdings').replace(
       queryParameters: {
         'account_id': accountId,
         'page': page.toString(),
@@ -190,7 +195,7 @@ class AccountDetailService {
     );
 
     final response = await _client
-        .get(url, headers: ApiConfig.getAuthHeaders(accessToken))
+        .get(url, headers: headers)
         .timeout(const Duration(seconds: 30));
 
     if (response.statusCode != 200) {

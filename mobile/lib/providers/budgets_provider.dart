@@ -189,34 +189,39 @@ class BudgetsProvider with ChangeNotifier {
 
   /// Loads the selected month. Uses the in-memory copy unless [forceRefresh].
   Future<void> loadMonth({
-    required String accessToken,
+    required String? accessToken,
     bool forceRefresh = false,
   }) =>
       _loadMonth(accessToken: accessToken, forceRefresh: forceRefresh);
 
   Future<void> _loadMonth({
-    required String accessToken,
+    required String? accessToken,
     bool forceRefresh = false,
     List<Budget>? knownBudgets,
     String? knownBudgetsMonthKey,
   }) async {
+    final generation = ++_generation;
+    final scope = _cacheRepo?.generation;
+    bool isCurrent() => !_isDisposed &&
+        generation == _generation && scope == _cacheRepo?.generation;
     CacheSnapshot? initialDiskSnap;
-    if (!_currentPeriodResolved && !_isOffline()) {
+    if (!_currentPeriodResolved && !_isOffline() && accessToken != null) {
       // Hydrate current calendar month from disk first so cold start shows
       // cached budget immediately instead of a blank spinner.
       final initialKey = _monthKey(_month);
       if (!_cache.containsKey(initialKey)) {
         initialDiskSnap = await _hydrateMonthFromDisk(initialKey);
       }
+      if (!isCurrent()) return;
       // Show the spinner only if nothing is cached yet.
       _isLoading = true;
       _error = null;
       notifyListeners();
-      await _resolveCurrentPeriod(accessToken);
+      await _resolveCurrentPeriod(accessToken, isCurrent);
+      if (!isCurrent()) return;
     }
     final key = _monthKey(_month);
     final month = _month;
-    final generation = ++_generation;
     // Resolving the current period above can move [_month]; a budget list
     // captured for another month must not be reused for this one.
     if (knownBudgetsMonthKey != key) knownBudgets = null;
@@ -225,10 +230,10 @@ class BudgetsProvider with ChangeNotifier {
         initialDiskSnap?.key == _diskKey(key) ? initialDiskSnap : null;
     if (!_cache.containsKey(key)) {
       diskSnap = await _hydrateMonthFromDisk(key);
-      if (_isDisposed || generation != _generation) return;
+      if (!isCurrent()) return;
     }
 
-    if (_isOffline()) {
+    if (_isOffline() || accessToken == null) {
       _showingCachedWhileOffline = _cache.containsKey(key);
       _error = _showingCachedWhileOffline ? null : BudgetsLoadError.offline;
       _isLoading = false;
@@ -263,14 +268,7 @@ class BudgetsProvider with ChangeNotifier {
         month,
         knownBudgets: knownBudgets,
       );
-      if (_isDisposed) return;
-      if (generation != _generation) {
-        // Superseded (the user moved to another month). The data is complete
-        // for its own month, so keep it unless a newer load already did; the
-        // UI state belongs to the latest load.
-        _cache.putIfAbsent(key, () => data);
-        return;
-      }
+      if (!isCurrent()) return;
       _cache[key] = data;
       unawaited(_persistMonthToDisk(key, data));
       _log.info(
@@ -279,17 +277,17 @@ class BudgetsProvider with ChangeNotifier {
             '${data.categories.length} categories for $key',
       );
     } on _BudgetsFetchException catch (e) {
-      if (generation != _generation) return;
+      if (!isCurrent()) return;
       // The raw error (server message, network exception text) is logged,
       // not shown: the screen shows its own localized failure message.
       _error = e.error;
       _log.error('BudgetsProvider', 'Failed to load budgets for $key: $e');
     } catch (e) {
-      if (generation != _generation) return;
+      if (!isCurrent()) return;
       _error = BudgetsLoadError.failed;
       _log.error('BudgetsProvider', 'Exception loading budgets for $key: $e');
     } finally {
-      if (generation == _generation) {
+      if (isCurrent()) {
         _isLoading = false;
         notifyListeners();
       }
@@ -299,7 +297,8 @@ class BudgetsProvider with ChangeNotifier {
   /// Finds the budget whose period contains today and, if the user hasn't
   /// navigated yet, opens on it. Without one (no budget yet, or a failed
   /// request) the screen stays on the calendar month.
-  Future<void> _resolveCurrentPeriod(String accessToken) async {
+  Future<void> _resolveCurrentPeriod(
+      String accessToken, bool Function() isCurrent) async {
     final today = _clock();
     final day = DateTime(today.year, today.month, today.day);
     final initialMonth = _firstOfMonth(today);
@@ -310,7 +309,7 @@ class BudgetsProvider with ChangeNotifier {
         endDate: DateTime(initialMonth.year, initialMonth.month + 2, 0),
         perPage: _perPage,
       );
-      if (result['success'] != true) return;
+      if (!isCurrent() || result['success'] != true) return;
       _currentPeriodResolved = true;
       final budgets = result['budgets'] as List<Budget>;
       // The server knows the family's date (`current`); the device's
@@ -490,6 +489,11 @@ class BudgetsProvider with ChangeNotifier {
   }
 
   static String _diskKey(String monthKey) => 'budgets:month:$monthKey';
+
+  Future<void> hydrateLocal() async {
+    final key = _monthKey(_month);
+    if (!_cache.containsKey(key)) await _hydrateMonthFromDisk(key);
+  }
 
   Future<CacheSnapshot?> _hydrateMonthFromDisk(String monthKey) async {
     final repo = _cacheRepo;

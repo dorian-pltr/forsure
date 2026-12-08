@@ -229,12 +229,13 @@ void main() {
 
     expect(find.text("Couldn't load budgets"), findsNothing);
     expect(find.text('Budgeted'), findsOneWidget);
-    expect(find.text('Refresh failed · Try Again'), findsOneWidget);
+    expect(find.text('Refresh failed'), findsOneWidget);
+    expect(find.byTooltip('Try Again'), findsOneWidget);
 
     fail = false;
-    await tester.tap(find.text('Refresh failed · Try Again'));
+    await tester.tap(find.byTooltip('Try Again'));
     await tester.pumpAndSettle();
-    expect(find.text('Refresh failed · Try Again'), findsNothing);
+    expect(find.text('Refresh failed'), findsNothing);
   });
 
   testWidgets('without an access token shows the session-expired state',

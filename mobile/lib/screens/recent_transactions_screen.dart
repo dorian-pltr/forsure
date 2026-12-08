@@ -19,7 +19,6 @@ import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import '../providers/privacy_provider.dart';
-import '../utils/amount_parser.dart';
 import '../utils/money_masker.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_app_bar_title.dart';
@@ -60,7 +59,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
 
   Future<void> _loadPairs(String token, List<Transaction> transactions) async {
     final cache = CacheRepository.instance;
-    final scope = cache.activeScope;
+    final generation = cache.generation;
     final dates = transactions
         .map((t) => t.date.split('T').first)
         .where((s) => DateTime.tryParse(s) != null)
@@ -81,7 +80,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
           if (id is String) pairs[id] = r;
         }
       }
-      if (!mounted || cache.activeScope != scope) return;
+      if (!mounted || cache.generation != generation) return;
       setState(() => _transfers = pairs);
       unawaited(cache.write(
         _transferCacheKey,
@@ -131,15 +130,17 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     final authProvider = context.read<AuthProvider>();
     final transactionsProvider = context.read<TransactionsProvider>();
 
-    final accessToken = await authProvider.getValidAccessToken();
+    final token = authProvider.getValidAccessToken();
+    await transactionsProvider.fetchTransactions(accessToken: null);
+    final accessToken = await token;
 
     if (!mounted) return;
-    _sessionUnavailable = accessToken == null;
+    _sessionUnavailable = accessToken == null && !authProvider.isAuthenticated;
     if (accessToken != null) {
       // Load transactions for all accounts
       await transactionsProvider.fetchTransactions(
         accessToken: accessToken,
-        forceSync: false,
+        forceSync: true,
       );
       if (mounted) {
         _lastLoadedAt = DateTime.now();
@@ -167,7 +168,12 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
 
       final accessToken = await authProvider.getValidAccessToken();
 
-      if (mounted) setState(() => _sessionUnavailable = accessToken == null);
+      if (!mounted) return;
+      setState(() =>
+          _sessionUnavailable = accessToken == null && !authProvider.isAuthenticated);
+      if (accessToken == null) {
+        await transactionsProvider.fetchTransactions(accessToken: null);
+      }
       if (accessToken != null) {
         await transactionsProvider.fetchTransactions(
           accessToken: accessToken,
@@ -237,13 +243,11 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
               _isRefreshing ||
               transactionsProvider.isLoading,
           refreshingLabel: _initialLoading && recentTransactions.isEmpty
-              ? (l.localeName.startsWith('fr') ? 'Chargement…' : 'Loading…')
+              ? l.loadingState
               : null,
           errorText: transactionsProvider.error != null &&
                   recentTransactions.isNotEmpty
-              ? (l.localeName.startsWith('fr')
-                  ? 'Actualisation impossible · Réessayer'
-                  : 'Refresh failed · Try Again')
+              ? l.refreshFailed
               : null,
           onRetry: transactionsProvider.error != null &&
                   recentTransactions.isNotEmpty
@@ -319,15 +323,14 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
 
   String _dayHeader(BuildContext context, String rawDate) {
     final l = AppLocalizations.of(context);
-    final isFr = l.localeName.startsWith('fr');
     final parsed = DateTime.tryParse(rawDate);
     if (parsed == null) return rawDate;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(parsed.year, parsed.month, parsed.day);
     final diff = today.difference(day).inDays;
-    if (diff == 0) return isFr ? 'Aujourd’hui' : 'Today';
-    if (diff == 1) return isFr ? 'Hier' : 'Yesterday';
+    if (diff == 0) return l.performanceRangeToday;
+    if (diff == 1) return l.activityYesterday;
     return DateFormat.yMMMd(l.localeName).format(day);
   }
 
@@ -451,17 +454,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
 
-    double? amount;
-    try {
-      amount = double.tryParse(transaction.amountDecimal ?? '') ??
-          AmountParser.parse(transaction.amount, locale: 'en').value;
-    } on FormatException {
-      // Keep the list renderable if the server returns a malformed amount.
-    }
-
-    if (amount != null) {
-      amount = transaction.isIncome ? amount.abs() : -amount.abs();
-    }
+    final amount = transactionDisplayAmount(transaction);
 
     // Determine display properties based on final amount. The semantic color
     // comes from the Sure design-system tokens (success/destructive/subdued)

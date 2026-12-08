@@ -3,6 +3,18 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_mobile/services/cache_repository.dart';
 
+class _DelayedPersistence extends MemoryCachePersistence {
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<void> put(Map<String, dynamic> row) async {
+    started.complete();
+    await release.future;
+    await super.put(row);
+  }
+}
+
 void main() {
   group('CacheRepository', () {
     late MemoryCachePersistence persistence;
@@ -97,6 +109,40 @@ void main() {
       );
       expect(cached, 4);
       expect(calls, 1);
+    });
+
+    test('a late response cannot repopulate cache after an identity change',
+        () async {
+      final response = Completer<Object?>();
+      final pending = repo.fetchAndCache<int>(
+        'balance',
+        forceRefresh: true,
+        fetcher: () => response.future,
+        decode: (payload) => payload as int,
+        ttl: CacheTtls.accounts,
+      );
+      final rejected = expectLater(pending, throwsStateError);
+      repo.setScope(baseUrl: 'https://other.example.test', userId: 'user-1');
+      await repo.write('balance', 42, ttl: CacheTtls.accounts);
+      response.complete(750);
+      await rejected;
+      expect((await repo.read('balance'))?.payload, 42);
+      repo.setScope(baseUrl: 'https://sure.example.com', userId: 'user-1');
+      expect(await repo.read('balance'), isNull);
+    });
+
+    test('logout clears a disk write that was already in progress', () async {
+      final disk = _DelayedPersistence();
+      final cache = CacheRepository(persistence: disk);
+      final write = cache.write('account', 99, ttl: CacheTtls.accounts);
+      await disk.started.future;
+      final logout = cache.clearAll();
+      final reload = cache.read('account');
+      disk.release.complete();
+      await write;
+      await logout;
+      expect(await reload, isNull);
+      expect(await CacheRepository(persistence: disk).read('account'), isNull);
     });
 
     test('soft-invalidates matching tags and notifies listeners', () async {

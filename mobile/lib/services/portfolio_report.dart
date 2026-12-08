@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:convert';
 import 'package:intl/intl.dart';
 
 import '../models/account_holding.dart';
@@ -89,8 +90,31 @@ class PortfolioReport {
   final trades = <PositionKey, List<JsonRow>>{};
   final missingCurrencies = <String>{};
 
+  static String _listKey(String path, Map<String, String> filters) =>
+      jsonEncode([path, filters]);
+
   static Future<PortfolioReport> load(PortfolioReader api,
-      List<InvestmentAccount> accounts, DateTime? start, DateTime end) async {
+      List<InvestmentAccount> accounts, DateTime? start, DateTime end,
+      {Map<String, Object?>? snapshot}) {
+    return _build(accounts, start, end, (path, filters) async {
+      final rows = await api.list(path, filters);
+      snapshot?[_listKey(path, filters)] = rows;
+      return rows;
+    });
+  }
+
+  static Future<PortfolioReport> fromSnapshot(
+      List<InvestmentAccount> accounts, DateTime? start, DateTime end,
+      Map<String, dynamic> snapshot) {
+    return _build(accounts, start, end, (path, filters) async {
+      final rows = snapshot[_listKey(path, filters)] as List;
+      return rows.cast<JsonRow>().toList();
+    });
+  }
+
+  static Future<PortfolioReport> _build(
+      List<InvestmentAccount> accounts, DateTime? start, DateTime end,
+      Future<List<JsonRow>> Function(String, Map<String, String>) list) async {
     final report = PortfolioReport();
     final selected = accounts.map((w) => w.account.id).toSet();
     Set<String>? confirmedTransfers;
@@ -101,10 +125,10 @@ class PortfolioReport {
         'end_date': isoDay(end)
       };
       final values = await Future.wait([
-        api.list('balances', filters),
-        api.list('transactions', filters),
-        api.list('trades', filters),
-        api.list('holdings', {
+        list('balances', filters),
+        list('transactions', filters),
+        list('trades', filters),
+        list('holdings', {
           'portfolio_view': 'history',
           ...filters,
           if (start != null)
@@ -115,7 +139,7 @@ class PortfolioReport {
         ..sort((a, b) => a['date'].compareTo(b['date']) as int);
       final transactions = values[1], trades = values[2], holdings = values[3];
       if (transactions.any((row) => row['transfer'] != null)) {
-        confirmedTransfers ??= (await api.list('transfers', {
+        confirmedTransfers ??= (await list('transfers', {
           'status': 'confirmed',
           if (start != null) 'start_date': isoDay(start),
           'end_date': isoDay(end)

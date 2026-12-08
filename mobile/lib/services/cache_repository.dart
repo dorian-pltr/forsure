@@ -155,18 +155,23 @@ class CacheRepository {
   final Map<String, CacheSnapshot> _memory = {};
   final Map<String, Future<Object?>> _inFlight = {};
   String _activeScope = 'default';
+  int _generation = 0;
+  Future<void> _pendingMutation = Future.value();
+  Future<void>? _clearing;
 
   /// Listeners notified whenever a tag invalidation occurs so active tabs can
   /// react or mark themselves stale.
   final List<void Function(Set<String> tags)> _invalidationListeners = [];
 
   String get activeScope => _activeScope;
+  int get generation => _generation;
 
   void setScope({required String baseUrl, String? userId}) {
     final normalizedUrl = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
     final nextScope = '$normalizedUrl|${userId ?? 'anon'}';
     if (nextScope == _activeScope) return;
     _activeScope = nextScope;
+    _generation++;
     _memory.clear();
     _inFlight.clear();
   }
@@ -185,6 +190,12 @@ class CacheRepository {
 
   String _scopedKey(String key) => '$_activeScope::$key';
 
+  Future<void> _mutate(Future<void> Function() operation) {
+    final mutation = _pendingMutation.then((_) => operation());
+    _pendingMutation = mutation.then<void>((_) {}, onError: (Object _) {});
+    return mutation;
+  }
+
   /// Reads L1 then L2 without hitting the network. Returns null if absent or
   /// past [maxAge] (unless [allowExpired] is true, e.g. when offline).
   Future<CacheSnapshot?> read(
@@ -192,6 +203,7 @@ class CacheRepository {
     bool allowExpired = false,
   }) async {
     final fullKey = _scopedKey(key);
+    final generation = _generation;
     final now = _clock();
 
     final mem = _memory[fullKey];
@@ -203,8 +215,10 @@ class CacheRepository {
     }
 
     try {
+      final clearing = _clearing;
+      if (clearing != null) await clearing;
       final row = await _persistence.get(fullKey);
-      if (row == null) return null;
+      if (row == null || generation != _generation) return null;
       final decoded = jsonDecode(row['payload'] as String);
       final tags = (jsonDecode(row['tags'] as String) as List<dynamic>)
           .map((e) => e.toString())
@@ -223,7 +237,7 @@ class CacheRepository {
       }
       return null;
     } catch (e) {
-      _log.warning('CacheRepository', 'Failed reading "$key": ${e.runtimeType}');
+      _log.warning('CacheRepository', 'Failed reading cache: ${e.runtimeType}');
       return null;
     }
   }
@@ -236,7 +250,9 @@ class CacheRepository {
     Duration maxAge = CacheTtls.defaultMaxAge,
     List<String> tags = const [],
   }) async {
+    final scope = _activeScope;
     final fullKey = _scopedKey(key);
+    final generation = _generation;
     final now = _clock();
     final snapshot = CacheSnapshot(
       key: key,
@@ -249,17 +265,20 @@ class CacheRepository {
     _memory[fullKey] = snapshot;
 
     try {
-      await _persistence.put({
-        'cache_key': fullKey,
-        'scope': _activeScope,
-        'tags': jsonEncode(tags),
-        'payload': jsonEncode(payload),
-        'fetched_at': now.millisecondsSinceEpoch,
-        'ttl_ms': ttl.inMilliseconds,
-        'max_age_ms': maxAge.inMilliseconds,
+      await _mutate(() async {
+        if (generation != _generation) return;
+        await _persistence.put({
+          'cache_key': fullKey,
+          'scope': scope,
+          'tags': jsonEncode(tags),
+          'payload': jsonEncode(payload),
+          'fetched_at': now.millisecondsSinceEpoch,
+          'ttl_ms': ttl.inMilliseconds,
+          'max_age_ms': maxAge.inMilliseconds,
+        });
       });
     } catch (e) {
-      _log.warning('CacheRepository', 'Failed persisting "$key": ${e.runtimeType}');
+      _log.warning('CacheRepository', 'Failed persisting cache: ${e.runtimeType}');
     }
     return snapshot;
   }
@@ -279,8 +298,14 @@ class CacheRepository {
     bool forceRefresh = false,
   }) async {
     final fullKey = _scopedKey(key);
+    final generation = _generation;
+    void checkScope() {
+      if (_generation != generation) throw StateError('Cache session changed');
+    }
+
     if (!forceRefresh) {
       final cached = await read(key);
+      checkScope();
       if (cached != null && cached.isFreshAt(_clock())) {
         return decode(cached.payload);
       }
@@ -289,11 +314,13 @@ class CacheRepository {
     final existing = _inFlight[fullKey];
     if (existing != null) {
       final payload = await existing;
+      checkScope();
       return decode(payload);
     }
 
     final future = () async {
       final payload = await fetcher();
+      checkScope();
       await write(
         key,
         payload,
@@ -307,6 +334,7 @@ class CacheRepository {
     _inFlight[fullKey] = future;
     try {
       final payload = await future;
+      checkScope();
       return decode(payload);
     } finally {
       if (identical(_inFlight[fullKey], future)) {
@@ -321,6 +349,7 @@ class CacheRepository {
   Future<void> invalidateTags(Iterable<String> tags) async {
     final tagSet = tags.toSet();
     if (tagSet.isEmpty) return;
+    final generation = _generation;
 
     final staleEpoch = DateTime.fromMillisecondsSinceEpoch(0);
     for (final entry in _memory.entries.toList()) {
@@ -357,6 +386,7 @@ class CacheRepository {
       );
     }
 
+    if (generation != _generation) return;
     for (final listener in List.of(_invalidationListeners)) {
       try {
         listener(tagSet);
@@ -366,12 +396,17 @@ class CacheRepository {
 
   /// Clears all cached entries (L1 + L2). Called on logout or "Clear cache".
   Future<void> clearAll() async {
+    _generation++;
     _memory.clear();
     _inFlight.clear();
+    final clearing = _mutate(() => _persistence.clear());
+    _clearing = clearing;
     try {
-      await _persistence.clear();
+      await clearing;
     } catch (e) {
       _log.warning('CacheRepository', 'Failed clearing cache: ${e.runtimeType}');
+    } finally {
+      if (identical(_clearing, clearing)) _clearing = null;
     }
   }
 }

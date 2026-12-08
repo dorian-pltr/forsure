@@ -42,7 +42,7 @@ class _Transactions extends TransactionsProvider {
 
   @override
   Future<void> fetchTransactions({
-    required String accessToken,
+    required String? accessToken,
     String? accountId,
     bool forceSync = false,
   }) async {}

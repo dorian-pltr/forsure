@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +9,7 @@ import '../models/account_holding.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/account_detail_service.dart';
+import '../services/cache_repository.dart';
 import '../services/portfolio_report.dart' show minorScale;
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
@@ -20,11 +23,13 @@ import 'sure_time_series_chart.dart';
 class AccountDetailHeader extends StatefulWidget {
   final Account account;
   final AccountDetailService? accountDetailService;
+  final CacheRepository? cache;
 
   const AccountDetailHeader({
     super.key,
     required this.account,
     this.accountDetailService,
+    this.cache,
   });
 
   @override
@@ -36,7 +41,11 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
       widget.accountDetailService ?? AccountDetailService();
   late final bool _ownsAccountDetailService =
       widget.accountDetailService == null;
+  late final _cache = widget.cache ?? CacheRepository.instance;
   late Account _account;
+  int _revision = 0;
+  bool _hasDetails = false;
+  String get _cacheKey => 'accounts:detail:${widget.account.id}';
   bool _isLoading = false;
   bool _detailsUnavailable = false;
   List<AccountBalance> _balances = [];
@@ -53,95 +62,134 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
     _loadDetails();
   }
 
+  @override
+  void didUpdateWidget(covariant AccountDetailHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.account.id != widget.account.id ||
+        oldWidget.account.currency != widget.account.currency) {
+      _account = widget.account;
+      _balances = [];
+      _holdings = [];
+      _weekEnd = null;
+      _hasDetails = false;
+      _loadDetails();
+    }
+  }
+
   Future<void> _loadDetails() async {
     if (_disposed) return;
-
-    // NOTE: this runs synchronously from initState(); do not touch inherited
-    // widgets (e.g. AppLocalizations.of) here. The failure message is localized
-    // at render time in build() via the _detailsUnavailable flag.
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final accessToken = await authProvider.getValidAccessToken();
-    if (_disposed) return;
-
-    if (accessToken == null) {
-      await authProvider.logout();
-      return;
-    }
-
-    _activeDetailLoads += 1;
-
-    if (mounted) {
-      setState(() {
-        _isLoading = true;
-        _detailsUnavailable = false;
-      });
-    }
+    final revision = ++_revision;
+    final generation = _cache.generation;
+    bool isCurrent() =>
+        mounted && revision == _revision && generation == _cache.generation;
+    final key = _cacheKey;
+    final accountId = widget.account.id;
+    final auth = context.read<AuthProvider>();
+    final pendingToken = auth.getValidAccessToken();
+    _activeDetailLoads++;
+    setState(() {
+      _isLoading = true;
+      _detailsUnavailable = false;
+    });
 
     try {
+      if (!_hasDetails) {
+        final snapshot = await _cache.read(key, allowExpired: true);
+        if (!isCurrent()) return;
+        final data = snapshot?.payload;
+        if (data is Map) {
+          try {
+            final account = Account.fromJson(Map<String, dynamic>.from(data['account'] as Map));
+            final balances = (data['balances'] as List)
+                .map((row) => AccountBalance.fromJson(Map<String, dynamic>.from(row as Map)))
+                .toList();
+            final holdings = (data['holdings'] as List)
+                .map((row) => AccountHolding.fromJson(Map<String, dynamic>.from(row as Map)))
+                .toList();
+            final end = DateTime.tryParse('${data['end']}');
+            if (account.id == accountId && account.currency == widget.account.currency) {
+              setState(() {
+                _account = account;
+                _weekEnd = end;
+                _balances = balances;
+                _holdings = holdings;
+                _hasDetails = true;
+              });
+            }
+          } catch (_) {
+            // Live data can replace an older or incomplete cache entry.
+          }
+        }
+      }
+
+      final token = await pendingToken;
+      if (!isCurrent()) return;
+      if (token == null) {
+        _detailsUnavailable = true;
+        return;
+      }
+
       final now = DateTime.now();
       final end = DateTime.utc(now.year, now.month, now.day);
       final start = end.subtract(const Duration(days: 6));
       final results = await Future.wait([
         _accountDetailService.getAccountDetail(
-          accessToken: accessToken,
-          accountId: widget.account.id,
+          accessToken: token,
+          accountId: accountId,
         ),
         _accountDetailService.getBalances(
-          accessToken: accessToken,
-          accountId: widget.account.id,
+          accessToken: token,
+          accountId: accountId,
           startDate: start.toIso8601String().split('T').first,
           endDate: end.toIso8601String().split('T').first,
         ),
+        if (_supportsHoldings(_account))
+          _accountDetailService.getHoldings(
+            accessToken: token,
+            accountId: accountId,
+          ),
       ]);
+      if (!isCurrent()) return;
 
       final accountResult = results[0];
       final balancesResult = results[1];
-      final resolvedAccount = accountResult['success'] == true &&
-              accountResult['account'] is Account
-          ? accountResult['account'] as Account
-          : _account;
-
-      Map<String, dynamic>? holdingsResult;
-      if (_supportsHoldings(resolvedAccount)) {
-        holdingsResult = await _accountDetailService.getHoldings(
-          accessToken: accessToken,
-          accountId: widget.account.id,
-        );
-      }
-
-      if (!mounted || _disposed) return;
-
-      if (accountResult['error'] == 'unauthorized' ||
-          balancesResult['error'] == 'unauthorized' ||
-          holdingsResult?['error'] == 'unauthorized') {
-        await authProvider.logout();
+      final holdingsResult = results.length > 2 ? results[2] : null;
+      if (results.any((result) => result['error'] == 'unauthorized')) {
+        await auth.logout();
         return;
       }
 
-      setState(() {
-        if (accountResult['success'] == true &&
-            accountResult['account'] is Account) {
-          _account = resolvedAccount;
-        }
-        if (balancesResult['success'] == true) {
-          _weekEnd = end;
-          _balances = (balancesResult['balances'] as List<dynamic>? ?? [])
-              .whereType<AccountBalance>()
-              .toList();
-        }
-        if (holdingsResult?['success'] == true) {
-          _holdings = (holdingsResult?['holdings'] as List<dynamic>? ?? [])
-              .whereType<AccountHolding>()
-              .toList();
-        }
-        if (accountResult['success'] != true &&
-            balancesResult['success'] != true) {
-          _detailsUnavailable = true;
-        }
-        _isLoading = false;
-      });
+      final resolved = accountResult['account'];
+      if (accountResult['success'] == true && resolved is Account && resolved.id == accountId) {
+        _account = resolved;
+      }
+      if (balancesResult['success'] == true) {
+        _weekEnd = end;
+        _balances = (balancesResult['balances'] as List).cast<AccountBalance>();
+      }
+      if (holdingsResult?['success'] == true) {
+        _holdings = (holdingsResult!['holdings'] as List).cast<AccountHolding>();
+      }
+      _detailsUnavailable = results.any((result) => result['success'] != true);
+      if (results.any((result) => result['success'] == true)) {
+        _hasDetails = true;
+        unawaited(_cache.write(
+          key,
+          {
+            'account': _account.toJson(),
+            'balances': _balances.map((balance) => balance.toJson()).toList(),
+            'holdings': _holdings.map((holding) => holding.toJson()).toList(),
+            'end': _weekEnd?.toIso8601String(),
+          },
+          ttl: CacheTtls.accountDetail,
+          tags: const [CacheTags.accounts, CacheTags.transactions, CacheTags.investments],
+        ));
+      }
+    } catch (_) {
+      if (isCurrent()) _detailsUnavailable = true;
     } finally {
-      _activeDetailLoads -= 1;
+      if (isCurrent()) setState(() => _isLoading = false);
+      _activeDetailLoads--;
       _closeOwnedAccountDetailServiceIfIdle();
     }
   }
@@ -246,7 +294,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                     ],
                   ),
                 ),
-                if (_isLoading)
+                if (_isLoading && !_hasDetails)
                   const SizedBox(
                     width: 18,
                     height: 18,
@@ -256,7 +304,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                   IconButton(
                     icon: const Icon(Icons.refresh),
                     tooltip: l.accountDetailRefreshTooltip,
-                    onPressed: _loadDetails,
+                    onPressed: _isLoading ? null : _loadDetails,
                   ),
               ],
             ),

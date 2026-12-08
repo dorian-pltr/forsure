@@ -73,8 +73,12 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
 
   Future<List<JsonRow>> _load({bool forceRefresh = false}) async {
     final auth = context.read<AuthProvider>();
+    final generation = _cache.generation;
+    final key = _cacheKey;
+    bool isCurrent() => mounted && generation == _cache.generation && key == _cacheKey;
     if (!forceRefresh) {
-      final snap = await _cache.read(_cacheKey);
+      final snap = await _cache.read(key);
+      if (!isCurrent()) return [];
       if (snap != null &&
           snap.isFreshAt(DateTime.now()) &&
           snap.payload is List) {
@@ -88,8 +92,9 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
       }
     }
     final token = await auth.getValidAccessToken();
+    if (!isCurrent()) return [];
     if (token == null) throw StateError('Session');
-    final api = PortfolioReader(client, token);
+    final api = PortfolioReader(client, token, cancelled: () => !isCurrent());
     final List<JsonRow> result;
     if (widget.kind == ActivityKind.connections) {
       result = await api.list('provider_connections', {}, key: 'data');
@@ -121,10 +126,11 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
       ]..sort(
           (a, b) => '${a['due_on'] ?? ''}'.compareTo('${b['due_on'] ?? ''}'));
     }
+    if (!isCurrent()) return [];
     _cachedRows = result;
     _fetchedAt = DateTime.now();
     unawaited(_cache.write(
-      _cacheKey,
+      key,
       result,
       ttl: CacheTtls.activity,
       maxAge: CacheTtls.defaultMaxAge,

@@ -1805,6 +1805,29 @@ class AppLocalizationsSv extends AppLocalizations {
   String get performancePartialReturn => 'Endast avstämda dagar';
 
   @override
+  String get activityYesterday => 'I går';
+
+  @override
+  String get performanceWeekShort => '7D';
+
+  @override
+  String get performanceYearShort => '1Å';
+
+  @override
+  String get performanceTotalInvested => 'Totalt investerat';
+
+  @override
+  String get positionFullHistoryGain => 'Resultat över tillgänglig historik';
+
+  @override
+  String positionWalletBreakdown(int count) {
+    return 'Innehav ($count portföljer)';
+  }
+
+  @override
+  String get positionAdvancedDetails => 'Avancerade uppgifter och affärer';
+
+  @override
   String get performanceRangeToday => 'Idag';
 
   @override

@@ -54,6 +54,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
   _CategoryFilter _filter = _CategoryFilter.all;
   final Set<String> _collapsedParents = {};
   bool _isRefreshing = false;
+  int _loadRevision = 0;
   DateTime? _lastLoadedAt;
 
   @override
@@ -107,11 +108,14 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     bool forceRefresh = false,
     bool pullToRefresh = false,
   }) async {
+    final revision = ++_loadRevision;
     if (pullToRefresh && mounted) setState(() => _isRefreshing = true);
     try {
-      final token = await _accessToken();
-      if (!mounted) return;
-      if (token == null) {
+      final pendingToken = _accessToken();
+      await _provider.hydrateLocal();
+      final token = await pendingToken;
+      if (!mounted || revision != _loadRevision) return;
+      if (token == null && widget.accessTokenLoader != null) {
         _provider.markUnauthorized();
         return;
       }
@@ -120,7 +124,9 @@ class BudgetsScreenState extends State<BudgetsScreen> {
         _lastLoadedAt = _provider.lastUpdatedAt ?? DateTime.now();
       }
     } finally {
-      if (pullToRefresh && mounted) setState(() => _isRefreshing = false);
+      if (mounted && revision == _loadRevision && _isRefreshing) {
+        setState(() => _isRefreshing = false);
+      }
     }
   }
 
@@ -194,16 +200,12 @@ class BudgetsScreenState extends State<BudgetsScreen> {
           isRefreshing: provider.isLoading,
           refreshingLabel: provider.hasLoadedMonth
               ? null
-              : (l.localeName.startsWith('fr') ? 'Chargement…' : 'Loading…'),
+              : l.loadingState,
           isStale: provider.showingCachedWhileOffline || provider.refreshFailed,
           errorText: provider.refreshFailed
-              ? (l.localeName.startsWith('fr')
-                  ? 'Actualisation impossible · Réessayer'
-                  : 'Refresh failed · Try Again')
+              ? l.refreshFailed
               : provider.showingCachedWhileOffline
-                  ? (l.localeName.startsWith('fr')
-                      ? 'Hors ligne · Données en cache'
-                      : 'Offline · Cached data')
+                  ? l.connectivityOffline
                   : null,
           onRetry: provider.refreshFailed || provider.showingCachedWhileOffline
               ? () => _load(forceRefresh: true)

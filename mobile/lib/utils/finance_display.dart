@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/account.dart';
+import '../models/transaction.dart';
+import 'amount_parser.dart';
 import 'money_masker.dart';
 import '../services/portfolio_report.dart';
 
@@ -12,6 +14,17 @@ String displayMoney(BuildContext context, num value, String currency) {
   // Keep the precision of fractional assets and small investment amounts.
   if (value != 0 && value.abs() < 1) format.maximumFractionDigits = 8;
   return format.format(value);
+}
+
+double? transactionDisplayAmount(Transaction transaction) {
+  try {
+    final amount = double.tryParse(transaction.amountDecimal ?? '') ??
+        AmountParser.parse(transaction.amount, locale: 'en').value;
+    if (!amount.isFinite) return null;
+    return transaction.isIncome ? amount.abs() : -amount.abs();
+  } on FormatException {
+    return null;
+  }
 }
 
 String displayMinorMoney(
@@ -26,10 +39,7 @@ String displayMinorMoney(
 }
 
 String displayBalance(BuildContext context, Account account) {
-  final cents = account.balanceCents;
-  final amount = cents == null
-      ? moneyValue(account.balance)
-      : cents / minorScale(account.currency);
+  final amount = account.balanceAmount;
   return amount == null
       ? account.balance
       : displayMoney(context, amount, account.currency);

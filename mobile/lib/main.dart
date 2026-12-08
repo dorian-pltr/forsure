@@ -20,6 +20,8 @@ import 'screens/biometric_lock_screen.dart';
 import 'screens/main_navigation_screen.dart';
 import 'screens/sso_onboarding_screen.dart';
 import 'services/api_config.dart';
+import 'services/cache_repository.dart';
+import 'services/offline_storage_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/log_service.dart';
 import 'services/preferences_service.dart';
@@ -68,48 +70,10 @@ class SureApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LogService.instance),
         ChangeNotifierProvider(create: (_) => ConnectivityService()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => ChatProvider()),
-        ChangeNotifierProvider(create: (_) => CategoriesProvider()),
-        ChangeNotifierProvider(create: (_) => MerchantsProvider()),
-        ChangeNotifierProvider(create: (_) => TagsProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(
             create: (_) => PrivacyProvider(initialHidden: moneyHidden)),
-        ChangeNotifierProxyProvider<ConnectivityService, AccountsProvider>(
-          create: (_) => AccountsProvider(),
-          update: (_, connectivityService, accountsProvider) {
-            if (accountsProvider == null) {
-              final provider = AccountsProvider();
-              provider.setConnectivityService(connectivityService);
-              return provider;
-            } else {
-              accountsProvider.setConnectivityService(connectivityService);
-              return accountsProvider;
-            }
-          },
-        ),
-        ChangeNotifierProxyProvider<ConnectivityService, TransactionsProvider>(
-          create: (_) => TransactionsProvider(),
-          update: (_, connectivityService, transactionsProvider) {
-            if (transactionsProvider == null) {
-              final provider = TransactionsProvider();
-              provider.setConnectivityService(connectivityService);
-              return provider;
-            } else {
-              transactionsProvider.setConnectivityService(connectivityService);
-              return transactionsProvider;
-            }
-          },
-        ),
-        ChangeNotifierProxyProvider<ConnectivityService,
-            TransactionSplitsProvider>(
-          create: (_) => TransactionSplitsProvider(),
-          update: (_, connectivityService, splitsProvider) {
-            final provider = splitsProvider ?? TransactionSplitsProvider();
-            provider.setConnectivityService(connectivityService);
-            return provider;
-          },
-        ),
+
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, _) => MaterialApp(
@@ -127,8 +91,52 @@ class SureApp extends StatelessWidget {
             '/home': (context) => const MainNavigationScreen(),
           },
           home: const AppWrapper(),
+          builder: (_, child) => _SessionDataProviders(child: child!),
         ),
       ),
+    );
+  }
+}
+
+class _SessionDataProviders extends StatelessWidget {
+  const _SessionDataProviders({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final identity =
+        context.select<AuthProvider, String?>((auth) => auth.cacheIdentity);
+    final cache = CacheRepository.instance;
+    cache.ensureDefaultScope(userId: identity);
+    final scope = cache.activeScope;
+    // The local store and its in-flight work stay bound to the identity that
+    // created the providers, including when a different server is selected.
+    bool sessionActive() => cache.activeScope == scope;
+    return MultiProvider(
+      key: ValueKey(scope),
+      providers: [
+        ChangeNotifierProvider(create: (_) => ChatProvider()),
+        ChangeNotifierProvider(create: (_) => CategoriesProvider()),
+        ChangeNotifierProvider(create: (_) => MerchantsProvider()),
+        ChangeNotifierProvider(create: (_) => TagsProvider()),
+        ChangeNotifierProvider(
+          create: (context) => AccountsProvider(
+            offlineStorage: OfflineStorageService(ownerScope: scope),
+          )..setConnectivityService(context.read<ConnectivityService>()),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => TransactionsProvider(
+            offlineStorage: OfflineStorageService(ownerScope: scope),
+            sessionActive: sessionActive,
+          )..setConnectivityService(context.read<ConnectivityService>()),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => TransactionSplitsProvider()
+            ..setConnectivityService(context.read<ConnectivityService>()),
+        ),
+      ],
+      child: child,
     );
   }
 }

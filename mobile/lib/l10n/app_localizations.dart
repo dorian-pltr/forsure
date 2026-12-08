@@ -3280,6 +3280,48 @@ abstract class AppLocalizations {
   /// **'Reconciled days only'**
   String get performancePartialReturn;
 
+  /// No description provided for @activityYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get activityYesterday;
+
+  /// No description provided for @performanceWeekShort.
+  ///
+  /// In en, this message translates to:
+  /// **'7D'**
+  String get performanceWeekShort;
+
+  /// No description provided for @performanceYearShort.
+  ///
+  /// In en, this message translates to:
+  /// **'1Y'**
+  String get performanceYearShort;
+
+  /// No description provided for @performanceTotalInvested.
+  ///
+  /// In en, this message translates to:
+  /// **'Total invested'**
+  String get performanceTotalInvested;
+
+  /// No description provided for @positionFullHistoryGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain over available history'**
+  String get positionFullHistoryGain;
+
+  /// No description provided for @positionWalletBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Holdings ({count} wallets)'**
+  String positionWalletBreakdown(int count);
+
+  /// No description provided for @positionAdvancedDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced details & trades'**
+  String get positionAdvancedDetails;
+
   /// No description provided for @performanceRangeToday.
   ///
   /// In en, this message translates to:

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/offline_transaction.dart';
+import '../models/account.dart';
 import '../models/transaction.dart';
 import 'offline_storage_service.dart';
 import 'transactions_service.dart';
@@ -10,7 +11,12 @@ import 'log_service.dart';
 import 'telemetry_service.dart';
 
 class SyncService with ChangeNotifier {
-  final OfflineStorageService _offlineStorage = OfflineStorageService();
+  SyncService({OfflineStorageService? offlineStorage, bool Function()? sessionActive})
+      : _offlineStorage = offlineStorage ?? OfflineStorageService(),
+        _sessionActive = sessionActive;
+
+  final OfflineStorageService _offlineStorage;
+  final bool Function()? _sessionActive;
   final TransactionsService _transactionsService = TransactionsService();
   final AccountsService _accountsService = AccountsService();
   final LogService _log = LogService.instance;
@@ -22,6 +28,10 @@ class SyncService with ChangeNotifier {
   bool get isSyncing => _isSyncing;
   String? get syncError => _syncError;
   DateTime? get lastSyncTime => _lastSyncTime;
+
+  void _checkSession() {
+    if (_sessionActive?.call() == false) throw StateError('Sync session changed');
+  }
 
   /// Sync pending deletes to server (internal method without sync lock check)
   Future<SyncResult> _syncPendingDeletesInternal(String accessToken) async {
@@ -52,6 +62,7 @@ class SyncService with ChangeNotifier {
       }
 
       for (final transaction in pendingDeletes) {
+        _checkSession();
         try {
           // Only attempt to delete on server if the transaction has a server ID
           if (transaction.id != null && transaction.id!.isNotEmpty) {
@@ -164,6 +175,7 @@ class SyncService with ChangeNotifier {
       }
 
       for (final transaction in pendingTransactions) {
+        _checkSession();
         try {
           _log.info('SyncService', 'Uploading pending transaction');
           // Upload transaction to server
@@ -335,6 +347,7 @@ class SyncService with ChangeNotifier {
 
       // Fetch all pages
       while (currentPage <= totalPages) {
+        _checkSession();
         _log.info('SyncService',
             '>>> Fetching page $currentPage of $totalPages (perPage: $perPage)');
         TelemetryService.instance.addBreadcrumb(
@@ -493,19 +506,16 @@ class SyncService with ChangeNotifier {
   /// Sync accounts from server and update local cache
   Future<SyncResult> syncAccounts(String accessToken) async {
     try {
+      _checkSession();
       final result =
-          await _accountsService.getAllAccounts(accessToken: accessToken);
+          await _accountsService.getAllAccounts(
+              accessToken: accessToken,
+              cancelled: () => _sessionActive?.call() == false);
 
       if (result['success'] == true) {
-        final accountsList = result['accounts'] as List<dynamic>? ?? [];
-
-        // Clear and update local account cache
-        await _offlineStorage.clearAccounts();
-
-        // The accounts list contains Account objects, not raw JSON
-        for (final account in accountsList) {
-          await _offlineStorage.saveAccount(account);
-        }
+        _checkSession();
+        final accountsList = (result['accounts'] as List).cast<Account>();
+        await _offlineStorage.replaceAccounts(accountsList);
 
         notifyListeners();
 

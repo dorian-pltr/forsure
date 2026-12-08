@@ -28,13 +28,18 @@ class AccountsService {
   Future<Map<String, dynamic>> getAllAccounts({
     required String accessToken,
     int perPage = maxPerPage,
+    bool Function()? cancelled,
   }) async {
+    final backend = ApiConfig.baseUrl;
     final accounts = <Account>[];
     Map<String, dynamic>? pagination;
     var page = 1;
     var totalPages = 1;
 
     while (page <= totalPages && page <= maxPages) {
+      if (cancelled?.call() == true || backend != ApiConfig.baseUrl) {
+        return {'success': false, 'error': 'superseded'};
+      }
       final result = await getAccounts(
         accessToken: accessToken,
         page: page,

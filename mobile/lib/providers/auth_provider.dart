@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/user.dart';
@@ -14,13 +15,14 @@ import '../services/log_service.dart';
 import '../services/telemetry_service.dart';
 
 class AuthProvider with ChangeNotifier {
-  final AuthService _authService = AuthService();
-  final DeviceService _deviceService = DeviceService();
+  final AuthService _authService;
+  final DeviceService _deviceService;
 
   User? _user;
   AuthTokens? _tokens;
   String? _apiKey;
   bool _isApiKeyAuth = false;
+  Future<bool>? _refreshInProgress;
   bool _isLoading = true;
   bool _isInitializing = true; // Track initial auth check separately
   String? _errorMessage;
@@ -45,7 +47,13 @@ class AuthProvider with ChangeNotifier {
   bool get isApiKeyAuth => _isApiKeyAuth;
   bool get isAuthenticated =>
       (_isApiKeyAuth && _apiKey != null) ||
-      (_tokens != null && !_tokens!.isExpired);
+      (_tokens != null && _user != null);
+  String? get cacheIdentity {
+    final apiKey = _apiKey;
+    return _isApiKeyAuth && apiKey != null
+        ? 'api-key:${sha256.convert(utf8.encode(apiKey))}'
+        : user?.id;
+  }
   String? get errorMessage => _errorMessage;
   bool get mfaRequired => _mfaRequired;
   bool get showMfaInput => _showMfaInput; // Expose MFA input state
@@ -59,7 +67,9 @@ class AuthProvider with ChangeNotifier {
   bool get ssoAllowAccountCreation => _ssoAllowAccountCreation;
   bool get ssoHasPendingInvitation => _ssoHasPendingInvitation;
 
-  AuthProvider() {
+  AuthProvider({AuthService? authService, DeviceService? deviceService})
+      : _authService = authService ?? AuthService(),
+        _deviceService = deviceService ?? DeviceService() {
     _loadStoredAuth();
   }
 
@@ -88,21 +98,6 @@ class AuthProvider with ChangeNotifier {
         _tokens = await _authService.getStoredTokens();
         _user = await _authService.getStoredUser();
 
-        // If tokens exist but are expired, try to refresh only when online
-        if (_tokens != null && _tokens!.isExpired) {
-          final results = await Connectivity().checkConnectivity();
-          final isOnline = results.any((r) =>
-              r == ConnectivityResult.mobile ||
-              r == ConnectivityResult.wifi ||
-              r == ConnectivityResult.ethernet ||
-              r == ConnectivityResult.vpn ||
-              r == ConnectivityResult.bluetooth);
-          if (isOnline) {
-            await _refreshToken();
-          } else {
-            await logout();
-          }
-        }
       }
       _updateTelemetryUser(_user);
       _addTelemetryBreadcrumb(
@@ -554,8 +549,6 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _authService.logout();
-    await CacheRepository.instance.clearAll();
     _tokens = null;
     _user = null;
     _apiKey = null;
@@ -563,33 +556,46 @@ class AuthProvider with ChangeNotifier {
     _errorMessage = null;
     _mfaRequired = false;
     ApiConfig.clearApiKeyAuth();
+    CacheRepository.instance.ensureDefaultScope();
+    final clearCache = CacheRepository.instance.clearAll();
     _safeTelemetry(() async {
       TelemetryService.instance.addBreadcrumb('auth', 'logout');
       await TelemetryService.instance.clearUser();
     });
     notifyListeners();
+    await _authService.logout();
+    await clearCache;
   }
 
-  Future<bool> _refreshToken() async {
-    if (_tokens == null) return false;
+  Future<bool> _refreshToken() => _refreshInProgress ??=
+      _performRefresh().whenComplete(() => _refreshInProgress = null);
+
+  Future<bool> _performRefresh() async {
+    final previous = _tokens;
+    if (previous == null) return false;
+    final backend = ApiConfig.baseUrl;
 
     try {
       final deviceInfo = await _deviceService.getDeviceInfo();
+      if (previous != _tokens || backend != ApiConfig.baseUrl) return false;
       final result = await _authService.refreshToken(
-        refreshToken: _tokens!.refreshToken,
+        refreshToken: previous.refreshToken,
         deviceInfo: deviceInfo,
       );
+      if (previous != _tokens || backend != ApiConfig.baseUrl) return false;
 
-      if (result['success'] == true) {
-        _tokens = result['tokens'] as AuthTokens?;
+      if (result['tokens'] case final AuthTokens refreshed) {
+        await _authService.storeRefreshedTokens(refreshed);
+        if (previous != _tokens || backend != ApiConfig.baseUrl) return false;
+        _tokens = refreshed;
         return true;
-      } else {
-        // Token refresh failed, clear auth state
-        await logout();
-        return false;
       }
+      if (result['sessionRejected'] == true) {
+        await logout();
+      }
+      return false;
     } catch (e) {
-      await logout();
+      _logAuthException('refreshToken', e);
       return false;
     }
   }

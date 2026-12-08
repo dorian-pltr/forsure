@@ -42,4 +42,16 @@ class AccountBalance {
       cashBalanceCents: JsonParsing.parseInt(json['cash_balance_cents']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'date': date.toIso8601String(),
+    'currency': currency,
+    'balance': balance,
+    'balance_cents': balanceCents,
+    'end_balance_cents': endBalanceCents,
+    'net_market_flows_cents': netMarketFlowsCents,
+    'cash_balance': cashBalance,
+    'cash_balance_cents': cashBalanceCents,
+  };
 }
