@@ -8,14 +8,25 @@
       "name": "For Sure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 24 · Companion app for self-hosted Sure",
+      "subtitle": "Build 25 · Companion app for self-hosted Sure",
       "localizedDescription": "For Sure brings accounts, transactions, budgets and investment tracking to iPhone. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.24/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.25/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
       "version": "2026.11.30",
       "versionDate": "2026-12-08",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.24/For-Sure-2026.11.30-24-unsigned.ipa",
-      "size": 15499947,
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.25/For-Sure-2026.11.30-25-unsigned.ipa",
+      "size": 15547924,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "25",
+          "marketingVersion": "2026.11.30.25",
+          "date": "2026-12-08",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.25/For-Sure-2026.11.30-25-unsigned.ipa",
+          "size": 15547924,
+          "minOSVersion": "15.0",
+          "sha256": "6040f58db7ce59f18901e4f5f40c61c1c1ed7ceb03c3280afa99256ea73f6cb7",
+          "localizedDescription": "Build 25 · 2026.11.30.25 — • Lecture hors ligne : les données déjà chargées restent consultables après réouverture, y compris les détails de fractionnement, les listes du flux de trésorerie et les courbes dont la période recoupe l’historique enregistré.\n• Sur iOS, le geste d’actualisation fait descendre un indicateur sous le titre. L’onglet actif se réactualise au retour du réseau et les erreurs de chargement proposent une relance cohérente.\n• Les données locales sont isolées par instance et par session. Les opérations en attente de l’ancienne base restent conservées sur l’appareil sans être envoyées automatiquement.\n• Les montants, devises et rendements ont été vérifiés. Les filtres d’investissement restent sur une ligne avec le texte agrandi et les messages de connexion suivent la langue de l’app."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "24",
@@ -265,9 +276,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "24",
-      "marketingVersion": "2026.11.30.24",
-      "versionDescription": "Build 24 · 2026.11.30.24 — • Investissements : la mention « Estimé » s’affiche discrètement à côté du titre « Rendement ». Les détails restent accessibles via le bouton d’information."
+      "buildVersion": "25",
+      "marketingVersion": "2026.11.30.25",
+      "versionDescription": "Build 25 · 2026.11.30.25 — • Lecture hors ligne : les données déjà chargées restent consultables après réouverture, y compris les détails de fractionnement, les listes du flux de trésorerie et les courbes dont la période recoupe l’historique enregistré.\n• Sur iOS, le geste d’actualisation fait descendre un indicateur sous le titre. L’onglet actif se réactualise au retour du réseau et les erreurs de chargement proposent une relance cohérente.\n• Les données locales sont isolées par instance et par session. Les opérations en attente de l’ancienne base restent conservées sur l’appareil sans être envoyées automatiquement.\n• Les montants, devises et rendements ont été vérifiés. Les filtres d’investissement restent sur une ligne avec le texte agrandi et les messages de connexion suivent la langue de l’app."
     }
   ],
   "news": []
