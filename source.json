@@ -8,14 +8,25 @@
       "name": "For Sure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 23 · Companion app for self-hosted Sure",
+      "subtitle": "Build 24 · Companion app for self-hosted Sure",
       "localizedDescription": "For Sure brings accounts, transactions, budgets and investment tracking to iPhone. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.23/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.24/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
       "version": "2026.11.30",
       "versionDate": "2026-12-08",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.23/For-Sure-2026.11.30-23-unsigned.ipa",
-      "size": 15497851,
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.24/For-Sure-2026.11.30-24-unsigned.ipa",
+      "size": 15499947,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "24",
+          "marketingVersion": "2026.11.30.24",
+          "date": "2026-12-08",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.24/For-Sure-2026.11.30-24-unsigned.ipa",
+          "size": 15499947,
+          "minOSVersion": "15.0",
+          "sha256": "c82435adaae4959b5ccffcde0a69010a74a9406f3051b231c256afc362660236",
+          "localizedDescription": "Build 24 · 2026.11.30.24 — • Investissements : la mention « Estimé » s’affiche discrètement à côté du titre « Rendement ». Les détails restent accessibles via le bouton d’information."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "23",
@@ -254,9 +265,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "23",
-      "marketingVersion": "2026.11.30.23",
-      "versionDescription": "Build 23 · 2026.11.30.23 — • Investissements : le rendement estimé couvre à nouveau la période choisie quand l’historique est incomplet. Les pointillés indiquent les interruptions entre les jours rapprochés."
+      "buildVersion": "24",
+      "marketingVersion": "2026.11.30.24",
+      "versionDescription": "Build 24 · 2026.11.30.24 — • Investissements : la mention « Estimé » s’affiche discrètement à côté du titre « Rendement ». Les détails restent accessibles via le bouton d’information."
     }
   ],
   "news": []
