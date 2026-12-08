@@ -134,7 +134,6 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
       key,
       result,
       ttl: CacheTtls.activity,
-      maxAge: CacheTtls.defaultMaxAge,
       tags: const [CacheTags.activity],
     ));
     return result;

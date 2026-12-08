@@ -78,6 +78,9 @@ class DashboardScreenState extends State<DashboardScreen> {
     final accessToken = await token;
     if (!mounted) return;
     await accountsProvider.fetchAccounts(accessToken: accessToken, forceSync: true);
+    if (mounted && accountsProvider.errorMessage == null) {
+      _lastAutoRefreshAt = accountsProvider.lastUpdatedAt;
+    }
     
     // Check if unauthorized
     if (mounted && accountsProvider.errorMessage == 'unauthorized') {
@@ -105,21 +108,22 @@ class DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> refreshIfStale({bool force = false}) async {
-    if (_isRefreshing) return;
+    final accountsProvider = context.read<AccountsProvider>();
+    if (_isRefreshing || accountsProvider.isLoading) return;
     if (!force && _lastAutoRefreshAt != null &&
         DateTime.now().difference(_lastAutoRefreshAt!) <= _staleAfter) {
       return;
     }
-    _lastAutoRefreshAt = DateTime.now();
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final accountsProvider =
-        Provider.of<AccountsProvider>(context, listen: false);
+    final authProvider = context.read<AuthProvider>();
     final accessToken = await authProvider.getValidAccessToken();
     if (!mounted || accessToken == null) return;
     await accountsProvider.fetchAccounts(
       accessToken: accessToken,
       forceSync: true,
     );
+    if (mounted && accountsProvider.errorMessage == null) {
+      _lastAutoRefreshAt = accountsProvider.lastUpdatedAt;
+    }
   }
 
   Future<void> _handleRefresh({bool fromPull = false}) async {
@@ -144,6 +148,9 @@ class DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
       await accounts.fetchAccounts(accessToken: token, forceSync: true);
       failed = transactions.error != null || accounts.errorMessage != null;
+      if (mounted && accounts.errorMessage == null) {
+        _lastAutoRefreshAt = accounts.lastUpdatedAt;
+      }
     } catch (_) {
       failed = true;
     } finally {

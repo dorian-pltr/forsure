@@ -76,7 +76,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
     }
   }
 
-  Future<void> _loadDetails() async {
+  Future<void> _loadDetails({bool forceRefresh = false}) async {
     if (_disposed) return;
     final revision = ++_revision;
     final generation = _cache.generation;
@@ -85,7 +85,8 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
     final key = _cacheKey;
     final accountId = widget.account.id;
     final auth = context.read<AuthProvider>();
-    final pendingToken = auth.getValidAccessToken();
+    final now = DateTime.now();
+    final end = DateTime.utc(now.year, now.month, now.day);
     _activeDetailLoads++;
     setState(() {
       _isLoading = true;
@@ -97,7 +98,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
         final snapshot = await _cache.read(key, allowExpired: true);
         if (!isCurrent()) return;
         final data = snapshot?.payload;
-        if (data is Map) {
+        if (snapshot != null && data is Map) {
           try {
             final account = Account.fromJson(Map<String, dynamic>.from(data['account'] as Map));
             final balances = (data['balances'] as List)
@@ -106,15 +107,19 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
             final holdings = (data['holdings'] as List)
                 .map((row) => AccountHolding.fromJson(Map<String, dynamic>.from(row as Map)))
                 .toList();
-            final end = DateTime.tryParse('${data['end']}');
+            final cachedEnd = DateTime.tryParse('${data['end']}');
             if (account.id == accountId && account.currency == widget.account.currency) {
               setState(() {
                 _account = account;
-                _weekEnd = end;
+                _weekEnd = cachedEnd;
                 _balances = balances;
                 _holdings = holdings;
                 _hasDetails = true;
               });
+              if (!forceRefresh && cachedEnd == end && data['complete'] == true &&
+                  snapshot.isFreshAt(now, currentTtl: CacheTtls.accountDetail)) {
+                return;
+              }
             }
           } catch (_) {
             // Live data can replace an older or incomplete cache entry.
@@ -122,15 +127,13 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
         }
       }
 
-      final token = await pendingToken;
+      final token = await auth.getValidAccessToken();
       if (!isCurrent()) return;
       if (token == null) {
         _detailsUnavailable = true;
         return;
       }
 
-      final now = DateTime.now();
-      final end = DateTime.utc(now.year, now.month, now.day);
       final start = end.subtract(const Duration(days: 6));
       final results = await Future.wait([
         _accountDetailService.getAccountDetail(
@@ -180,6 +183,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
             'balances': _balances.map((balance) => balance.toJson()).toList(),
             'holdings': _holdings.map((holding) => holding.toJson()).toList(),
             'end': _weekEnd?.toIso8601String(),
+            'complete': !_detailsUnavailable,
           },
           ttl: CacheTtls.accountDetail,
           tags: const [CacheTags.accounts, CacheTags.transactions, CacheTags.investments],
@@ -304,7 +308,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                   IconButton(
                     icon: const Icon(Icons.refresh),
                     tooltip: l.accountDetailRefreshTooltip,
-                    onPressed: _isLoading ? null : _loadDetails,
+                    onPressed: _isLoading ? null : () => _loadDetails(forceRefresh: true),
                   ),
               ],
             ),

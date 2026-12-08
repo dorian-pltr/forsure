@@ -60,6 +60,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   bool _pullRefreshing = false;
   Future<void>? _refreshTask;
   bool _isPositionsLoading = false;
+  bool _positionsLoadedFromCache = false;
   bool _hasPositionsError = false;
   bool _forceHistoryRefresh = false;
   Future<PortfolioReport>? _history;
@@ -83,8 +84,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   @override
   void initState() {
     super.initState();
-    _positions = _loadPositions();
-    _hydratePositionsFromDisk();
+    _positions = _loadPositions(reuseFreshCache: true);
     _loadTargets();
     _cache.addInvalidationListener(_onCacheInvalidated);
   }
@@ -149,7 +149,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       _positionsCacheKey,
       encoded,
       ttl: CacheTtls.investmentsPositions,
-      maxAge: CacheTtls.defaultMaxAge,
       tags: const [CacheTags.investments, CacheTags.accounts],
     );
   }
@@ -162,11 +161,27 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     return token;
   }
 
-  Future<List<InvestmentAccount>> _loadPositions() async {
+  Future<List<InvestmentAccount>> _loadPositions({
+    bool reuseFreshCache = false,
+  }) async {
     _isPositionsLoading = true;
+    _positionsLoadedFromCache = false;
     _hasPositionsError = false;
     final generation = _cache.generation;
     try {
+      if (reuseFreshCache) {
+        await _hydratePositionsFromDisk();
+        if (!mounted || generation != _cache.generation) {
+          throw StateError('Superseded');
+        }
+        final cached = _cachedPositions;
+        final fetchedAt = _lastPositionsAt;
+        if (cached != null && fetchedAt != null &&
+            DateTime.now().difference(fetchedAt) <= _staleAfter) {
+          _positionsLoadedFromCache = true;
+          return cached;
+        }
+      }
       final result = await _service.positions(await _token());
       if (!mounted || generation != _cache.generation) return result;
       final previous = _cachedPositions;
@@ -216,7 +231,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     if (_isPositionsLoading) {
       try {
         final accounts = await _positions;
-        if (mounted && accounts.isNotEmpty && _view != _View.allocation) {
+        if (!_positionsLoadedFromCache && mounted && accounts.isNotEmpty &&
+            _view != _View.allocation) {
           final history = _history ?? _loadHistory(accounts);
           setState(() {
             _history = history;
@@ -226,7 +242,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       } catch (_) {
         // The current load already reports its error in the layout.
       }
-      return;
+      if (!mounted || !_positionsLoadedFromCache) return;
     }
     _isRefreshing = true;
     final next = _loadPositions();
@@ -1993,12 +2009,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       for (var y = year - 1; y >= year - 5; y--) y: '$y'
     };
     final theme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.only(top: 8),
-      decoration: BoxDecoration(
-        border: Border(
-            top: BorderSide(color: palette.borderSecondary)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(top: SureSpacing.md),
       child: Row(
         children: [
           Expanded(

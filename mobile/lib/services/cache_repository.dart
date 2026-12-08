@@ -18,19 +18,19 @@ class CacheTags {
 
 /// Standard TTLs by domain.
 class CacheTtls {
-  static const balanceSheet = Duration(minutes: 2);
-  static const accounts = Duration(minutes: 2);
-  static const transactions = Duration(minutes: 2);
-  static const accountDetail = Duration(minutes: 2);
-  static const investmentsPositions = Duration(minutes: 5);
+  static const balanceSheet = Duration(minutes: 5);
+  static const accounts = Duration(minutes: 5);
+  static const transactions = Duration(minutes: 5);
+  static const accountDetail = Duration(minutes: 5);
+  static const investmentsPositions = Duration(minutes: 15);
   static const investmentsReport = Duration(minutes: 15);
-  static const budgets = Duration(minutes: 5);
-  static const cashFlow = Duration(minutes: 10);
+  static const budgets = Duration(minutes: 30);
+  static const cashFlow = Duration(minutes: 30);
   static const activity = Duration(minutes: 5);
   static const references = Duration(hours: 6);
 
-  static const defaultMaxAge = Duration(days: 7);
-  static const longMaxAge = Duration(days: 30);
+  static const defaultMaxAge = Duration(days: 30);
+  static const _previousDefaultMaxAge = Duration(days: 7);
 }
 
 enum CacheFreshness { fresh, stale, expired }
@@ -52,15 +52,16 @@ class CacheSnapshot {
   final Duration maxAge;
   final List<String> tags;
 
-  CacheFreshness freshnessAt(DateTime now) {
+  CacheFreshness freshnessAt(DateTime now, {Duration? currentTtl}) {
     if (fetchedAt.millisecondsSinceEpoch <= 0) return CacheFreshness.stale;
     final age = now.difference(fetchedAt);
-    if (age <= ttl) return CacheFreshness.fresh;
-    if (age <= maxAge) return CacheFreshness.stale;
-    return CacheFreshness.expired;
+    if (age > maxAge) return CacheFreshness.expired;
+    if (age <= (currentTtl ?? ttl)) return CacheFreshness.fresh;
+    return CacheFreshness.stale;
   }
 
-  bool isFreshAt(DateTime now) => freshnessAt(now) == CacheFreshness.fresh;
+  bool isFreshAt(DateTime now, {Duration? currentTtl}) =>
+      freshnessAt(now, currentTtl: currentTtl) == CacheFreshness.fresh;
 }
 
 /// Abstract persistence backend so unit tests can run without sqflite FFI.
@@ -223,12 +224,17 @@ class CacheRepository {
       final tags = (jsonDecode(row['tags'] as String) as List<dynamic>)
           .map((e) => e.toString())
           .toList();
+      final savedMaxAge = Duration(milliseconds: row['max_age_ms'] as int);
+      // Earlier builds persisted the seven-day default in each SQLite row.
+      final maxAge = savedMaxAge == CacheTtls._previousDefaultMaxAge
+          ? CacheTtls.defaultMaxAge
+          : savedMaxAge;
       final snapshot = CacheSnapshot(
         key: key,
         payload: decoded,
         fetchedAt: DateTime.fromMillisecondsSinceEpoch(row['fetched_at'] as int),
         ttl: Duration(milliseconds: row['ttl_ms'] as int),
-        maxAge: Duration(milliseconds: row['max_age_ms'] as int),
+        maxAge: maxAge,
         tags: tags,
       );
       _memory[fullKey] = snapshot;
@@ -306,7 +312,7 @@ class CacheRepository {
     if (!forceRefresh) {
       final cached = await read(key);
       checkScope();
-      if (cached != null && cached.isFreshAt(_clock())) {
+      if (cached != null && cached.isFreshAt(_clock(), currentTtl: ttl)) {
         return decode(cached.payload);
       }
     }

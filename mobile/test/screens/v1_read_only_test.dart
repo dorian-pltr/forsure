@@ -26,9 +26,13 @@ import 'package:sure_mobile/widgets/sure_status.dart';
 
 class _DelayedAuth extends AuthProvider {
   final access = Completer<String?>();
+  int requests = 0;
 
   @override
-  Future<String?> getValidAccessToken() => access.future;
+  Future<String?> getValidAccessToken() {
+    requests++;
+    return access.future;
+  }
 }
 
 class _EmptyInvestments extends InvestmentsService {
@@ -225,6 +229,47 @@ void main() {
     auth.access.complete(null);
     await tester.pumpAndSettle();
     expect(find.text('Solde sur 7 jours'), findsOneWidget);
+  });
+
+  testWidgets('a fresh account detail is reused until a manual refresh',
+      (tester) async {
+    final now = DateTime.now();
+    final end = DateTime.utc(now.year, now.month, now.day);
+    final account = Account(
+      id: 'demo-account',
+      name: 'Épargne démo',
+      balance: '¥12,000',
+      balanceCents: 12000,
+      currency: 'JPY',
+      accountType: 'depository',
+    );
+    final cache = CacheRepository(
+      persistence: MemoryCachePersistence(),
+      clock: () => now.subtract(const Duration(minutes: 4)),
+    );
+    await cache.write(
+      'accounts:detail:demo-account',
+      {
+        'account': account.toJson(),
+        'balances': [],
+        'holdings': [],
+        'end': end.toIso8601String(),
+        'complete': true,
+      },
+      ttl: const Duration(minutes: 2),
+    );
+    final auth = _DelayedAuth();
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(_app(auth,
+        Scaffold(body: AccountDetailHeader(account: account, cache: cache))));
+    await tester.pumpAndSettle();
+    expect(auth.requests, 0);
+
+    await tester.tap(find.byTooltip('Actualiser les détails du compte'));
+    await tester.pump();
+    expect(auth.requests, 1);
+    auth.access.complete(null);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('an empty instance shows a localized investment empty state',

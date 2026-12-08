@@ -5,11 +5,10 @@ import 'dart:convert';
 import '../widgets/sure_status.dart';
 import '../widgets/sure_app_bar_title.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/account.dart';
+import '../models/offline_transaction.dart';
 import '../models/transaction.dart';
 import '../utils/reportable_transaction.dart';
 import '../providers/accounts_provider.dart';
@@ -18,12 +17,10 @@ import '../providers/privacy_provider.dart';
 import '../services/budgets_service.dart';
 import '../services/cache_repository.dart';
 import '../services/transactions_service.dart';
-import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
-import '../theme/sure_tokens.dart';
-import '../utils/money_masker.dart';
-import '../widgets/money_text.dart';
 import '../widgets/sure_button.dart';
+import '../widgets/transaction_list_rows.dart';
+import 'transaction_edit_screen.dart';
 
 /// Transactions behind one budget line: the category (and, for a parent, its
 /// subcategories) within the budget's date range, newest first, paged from
@@ -65,6 +62,7 @@ class _BudgetCategoryTransactionsScreenState
   final List<Transaction> _transactions = [];
   int _page = 0;
   int _totalPages = 1;
+  Future<void>? _pageLoad;
   bool _loading = false;
   bool _pullRefreshing = false;
   bool _failed = false;
@@ -72,10 +70,10 @@ class _BudgetCategoryTransactionsScreenState
   DateTime? _fetchedAt;
 
   String get _cacheKey => 'budgets:category:${jsonEncode([
-    BudgetsService.formatApiDate(widget.startDate),
-    BudgetsService.formatApiDate(widget.endDate),
-    widget.categoryIds.toList()..sort(),
-  ])}';
+            BudgetsService.formatApiDate(widget.startDate),
+            BudgetsService.formatApiDate(widget.endDate),
+            widget.categoryIds.toList()..sort(),
+          ])}';
 
   /// Whether the request that failed was a reload from page one, so its retry
   /// repeats it instead of appending the next page to stale rows.
@@ -98,10 +96,21 @@ class _BudgetCategoryTransactionsScreenState
   }
 
   Future<void> _loadPage({bool reset = false}) async {
-    if (_loading) return;
+    if (_pageLoad != null) return;
+    final load = _fetchPage(reset: reset);
+    _pageLoad = load;
+    try {
+      await load;
+    } finally {
+      _pageLoad = null;
+    }
+  }
+
+  Future<void> _fetchPage({required bool reset}) async {
     final generation = _cache.generation;
     final key = _cacheKey;
-    bool isCurrent() => mounted && generation == _cache.generation && key == _cacheKey;
+    bool isCurrent() =>
+        mounted && generation == _cache.generation && key == _cacheKey;
     setState(() {
       _loading = true;
       _failed = false;
@@ -115,7 +124,8 @@ class _BudgetCategoryTransactionsScreenState
       if (data is Map) {
         try {
           final rows = (data['transactions'] as List)
-              .map((row) => Transaction.fromJson(Map<String, dynamic>.from(row as Map)))
+              .map((row) =>
+                  Transaction.fromJson(Map<String, dynamic>.from(row as Map)))
               .toList();
           final page = data['page'] as int;
           final pages = data['pages'] as int;
@@ -157,8 +167,8 @@ class _BudgetCategoryTransactionsScreenState
       _loading = false;
       if (result['success'] == true) {
         if (reset) _transactions.clear();
-        _transactions.addAll(
-            (result['transactions'] as List<Transaction>).where(countsInCashFlow));
+        _transactions.addAll((result['transactions'] as List<Transaction>)
+            .where(countsInCashFlow));
         _page = nextPage;
         final pagination = result['pagination'];
         _totalPages = pagination is Map
@@ -193,61 +203,31 @@ class _BudgetCategoryTransactionsScreenState
     }
   }
 
+  Future<void> _openTransaction(Transaction transaction, String id) async {
+    final generation = _cache.generation;
+    final updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => TransactionEditScreen(
+          transaction:
+              OfflineTransaction.fromTransaction(transaction, localId: id),
+        ),
+      ),
+    );
+    if (updated != true) return;
+    await _pageLoad;
+    if (mounted && generation == _cache.generation) {
+      await _loadPage(reset: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final palette = SureColors.of(context).palette;
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
-
-    final Widget sliver;
-    if (_transactions.isEmpty) {
-      sliver = SliverFillRemaining(
-        hasScrollBody: false,
-        child: _pullRefreshing
-            ? const SizedBox.shrink()
-            : _loading
-                ? const SureLoading()
-                : _failed
-                    ? SureStatus.loadError(
-                        onRetry: () => _loadPage(reset: true))
-                    : SureStatus(
-                        title: l.budgetCategoryTransactionsEmpty(
-                            widget.periodLabel),
-                        icon: Icons.receipt_long_outlined,
-                      ),
-      );
-    } else {
-      sliver = SliverList.separated(
-        itemCount: _transactions.length +
-            (_hasMore || (_failed && !_failedWasReset) ? 1 : 0),
-        separatorBuilder: (_, __) =>
-            Divider(height: 1, color: palette.borderSecondary),
-        itemBuilder: (context, index) {
-          if (index >= _transactions.length) {
-            return Padding(
-              padding: const EdgeInsets.all(SureSpacing.xl),
-              child: Center(
-                child: SureButton(
-                  label: _failed && !_failedWasReset
-                      ? l.commonTryAgain
-                      : l.budgetCategoryTransactionsLoadMore,
-                  onPressed: _loading || (_failed && _failedWasReset)
-                      ? null
-                      : _loadPage,
-                  loading: _loading && !_pullRefreshing,
-                  variant: SureButtonVariant.outline,
-                  size: SureButtonSize.sm,
-                ),
-              ),
-            );
-          }
-          return _TransactionTile(
-            transaction: _transactions[index],
-            hideAmounts: hideAmounts,
-          );
-        },
-      );
-    }
+    final accounts = context.watch<AccountsProvider?>()?.accounts ?? const [];
+    final accountNames = {
+      for (final account in accounts) account.id: account.name
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -261,75 +241,80 @@ class _BudgetCategoryTransactionsScreenState
           onRetry: () => _loadPage(reset: true),
         ),
       ),
-      body: SureRefreshScrollView(onRefresh: _pullToRefresh, slivers: [sliver]),
-    );
-  }
-}
-
-class _TransactionTile extends StatelessWidget {
-  const _TransactionTile({
-    required this.transaction,
-    required this.hideAmounts,
-  });
-
-  final Transaction transaction;
-  final bool hideAmounts;
-
-  Account? _account(BuildContext context) {
-    try {
-      final accounts = context.read<AccountsProvider>().accounts;
-      for (final account in accounts) {
-        if (account.id == transaction.accountId) return account;
-      }
-    } on ProviderNotFoundException {
-      // Account names are optional context; the tile still renders.
-    }
-    return null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = SureColors.of(context).palette;
-    final textTheme = Theme.of(context).textTheme;
-    final locale = Localizations.localeOf(context).toString();
-    final isIncome = transaction.isIncome;
-    final trend = isIncome ? MoneyTrend.inflow : MoneyTrend.outflow;
-    final magnitude =
-        transaction.amount.replaceFirst(RegExp('^[-\u2212+]'), '');
-    final amount = '${isIncome ? '+' : '-'}$magnitude';
-
-    final date = DateTime.tryParse(transaction.date);
-    final subtitleParts = <String>[
-      if (date != null) DateFormat.yMMMd(locale).format(date),
-      if (_account(context)?.name case final String name) name,
-      if (transaction.categoryName case final String category) category,
-    ];
-
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: SureSpacing.xl,
-        vertical: SureSpacing.xs,
-      ),
-      title: Text(
-        transaction.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: textTheme.bodyLarge?.copyWith(
-          fontWeight: SureTokens.weightMedium,
-        ),
-      ),
-      subtitle: Text(
-        subtitleParts.join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: textTheme.bodySmall?.copyWith(color: palette.textSecondary),
-      ),
-      trailing: MoneyText(
-        MoneyMasker.mask(amount, hidden: hideAmounts),
-        trend: trend,
-        style: textTheme.bodyLarge?.copyWith(
-          fontWeight: SureTokens.weightMedium,
-        ),
+      body: SureRefreshScrollView(
+        onRefresh: _pullToRefresh,
+        slivers: [
+          if (_transactions.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _pullRefreshing
+                  ? const SizedBox.shrink()
+                  : _loading
+                      ? const SureLoading()
+                      : _failed
+                          ? SureStatus.loadError(
+                              onRetry: () => _loadPage(reset: true),
+                            )
+                          : SureStatus(
+                              title: l.budgetCategoryTransactionsEmpty(
+                                  widget.periodLabel),
+                              icon: Icons.receipt_long_outlined,
+                            ),
+            )
+          else ...[
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                SureSpacing.xl,
+                SureSpacing.md,
+                SureSpacing.xl,
+                0,
+              ),
+              sliver: TransactionDayGroups(
+                transactions: _transactions,
+                rowBuilder: (context, transaction) {
+                  final id = transaction.id;
+                  final category = transaction.categoryName;
+                  final subtitle = [
+                    accountNames[transaction.accountId] ??
+                        l.recentTransactionsUnknownAccount,
+                    if (category != null &&
+                        category.isNotEmpty &&
+                        category != widget.title)
+                      category,
+                  ].join(' · ');
+                  return TransactionListRow(
+                    transaction: transaction,
+                    subtitle: subtitle,
+                    hideAmounts: hideAmounts,
+                    onTap: id == null || id.isEmpty
+                        ? null
+                        : () => _openTransaction(transaction, id),
+                  );
+                },
+              ),
+            ),
+            if (_hasMore || (_failed && !_failedWasReset))
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(SureSpacing.xl),
+                  child: Center(
+                    child: SureButton(
+                      label: _failed && !_failedWasReset
+                          ? l.commonTryAgain
+                          : l.budgetCategoryTransactionsLoadMore,
+                      onPressed: _loading || (_failed && _failedWasReset)
+                          ? null
+                          : _loadPage,
+                      loading: _loading && !_pullRefreshing,
+                      variant: SureButtonVariant.outline,
+                      size: SureButtonSize.sm,
+                    ),
+                  ),
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: SureSpacing.xl)),
+          ],
+        ],
       ),
     );
   }

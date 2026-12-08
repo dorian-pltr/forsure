@@ -37,7 +37,7 @@ void main() {
         'budgets:month:2026-12',
         {'total': 2400},
         ttl: const Duration(minutes: 5),
-        maxAge: const Duration(days: 7),
+        maxAge: const Duration(days: 2),
         tags: const [CacheTags.budgets],
       );
 
@@ -60,12 +60,33 @@ void main() {
       expect(staleSnap!.freshnessAt(now), CacheFreshness.stale);
 
       // Advance past hard TTL -> hidden unless allowExpired is true (offline)
-      now = now.add(const Duration(days: 8));
+      now = now.add(const Duration(days: 3));
       expect(await coldRepo.read('budgets:month:2026-12'), isNull);
       final offlineSnap =
           await coldRepo.read('budgets:month:2026-12', allowExpired: true);
       expect(offlineSnap, isNotNull);
       expect(offlineSnap!.freshnessAt(now), CacheFreshness.expired);
+    });
+
+    test('keeps new and previous default snapshots readable for 30 days', () async {
+      await repo.write('new', 100, ttl: CacheTtls.accounts);
+      await repo.write('legacy', 200,
+          ttl: const Duration(minutes: 2), maxAge: const Duration(days: 7));
+      final coldRepo = CacheRepository(persistence: persistence, clock: () => now);
+      coldRepo.setScope(baseUrl: 'https://sure.example.com', userId: 'user-1');
+
+      now = now.add(const Duration(minutes: 4));
+      final legacy = (await coldRepo.read('legacy'))!;
+      expect(legacy.isFreshAt(now, currentTtl: CacheTtls.accounts), isTrue);
+      expect(legacy.freshnessAt(now), CacheFreshness.stale);
+
+      now = now.add(const Duration(days: 29));
+      expect((await coldRepo.read('new'))?.payload, 100);
+      expect((await coldRepo.read('legacy'))?.payload, 200);
+      now = now.add(const Duration(days: 2));
+      expect(await coldRepo.read('new'), isNull);
+      expect(await coldRepo.read('legacy'), isNull);
+      expect((await coldRepo.read('legacy', allowExpired: true))?.payload, 200);
     });
 
     test('deduplicates concurrent in-flight fetches for the same key',

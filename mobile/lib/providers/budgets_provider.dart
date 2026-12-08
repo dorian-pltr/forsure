@@ -244,7 +244,7 @@ class BudgetsProvider with ChangeNotifier {
     if (!forceRefresh && _cache.containsKey(key)) {
       final fetchedAt = _fetchedAt[key];
       final isFresh = diskSnap != null
-          ? diskSnap.isFreshAt(_clock())
+          ? diskSnap.isFreshAt(_clock(), currentTtl: CacheTtls.budgets)
           : (fetchedAt == null ||
               _clock().difference(fetchedAt) <= CacheTtls.budgets);
       if (isFresh) {
@@ -520,7 +520,6 @@ class BudgetsProvider with ChangeNotifier {
       _diskKey(monthKey),
       data.toJson(),
       ttl: CacheTtls.budgets,
-      maxAge: CacheTtls.longMaxAge,
       tags: const [CacheTags.budgets, CacheTags.transactions],
     );
   }
