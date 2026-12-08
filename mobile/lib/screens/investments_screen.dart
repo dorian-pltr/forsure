@@ -1728,12 +1728,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           }
           final theme = Theme.of(context).textTheme;
           final incomplete = missingHistory || r.days.length < expected || partial;
+          final hasPartialResult = r.gain == null && r.hasEstimatedReturn;
+          final result = hasPartialResult ? r.partialReturn : r;
+          final hasResult = r.gain != null || hasPartialResult;
           return SureCard(
               margin: const EdgeInsets.only(top: SureSpacing.md),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (incomplete || r.gain != null || r.hasEstimatedReturn) ...[
+                    if (incomplete || hasResult) ...[
                       Row(
                         children: [
                           Expanded(
@@ -1742,27 +1745,28 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               runSpacing: SureSpacing.xs,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                if (r.gain != null || r.hasEstimatedReturn)
+                                if (hasResult) ...[
                                   _returnWidget(
-                                    r, c, hidden,
-                                    allowEstimated: r.gain == null,
+                                    result, c, hidden,
                                     style: theme.titleSmall,
                                     textAlign: TextAlign.start,
                                     pill: true,
                                     isLoading: isLoading,
                                     skeletonWidth: 116,
                                   ),
-                                if (r.gain == null && r.hasEstimatedReturn)
                                   Semantics(
-                                    label: l.performancePartialReturn,
+                                    label: hasPartialResult
+                                        ? l.performancePartialReturn
+                                        : null,
                                     child: Text(
-                                      _shortRange(r.partialReturn.days.first.date,
-                                          r.partialReturn.days.last.date),
+                                      _shortRange(result.days.first.date,
+                                          result.days.last.date),
                                       style: theme.labelSmall?.copyWith(
                                         color: palette.textSecondary,
                                       ),
                                     ),
                                   ),
+                                ],
                               ],
                             ),
                           ),
@@ -1793,7 +1797,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                         Text(l.performanceCoverage(r.days.length, expected)),
                                       Text('${_date(first)} – ${_date(last)} · $c',
                                           style: theme.bodySmall),
-                                      if (r.gain == null && r.hasEstimatedReturn)
+                                      if (hasPartialResult)
                                         Text('${l.performancePartialReturn} · ${_shortRange(r.partialReturn.days.first.date, r.partialReturn.days.last.date)}',
                                             style: theme.bodySmall),
                                       if (verified != null && verified.day.date != last)

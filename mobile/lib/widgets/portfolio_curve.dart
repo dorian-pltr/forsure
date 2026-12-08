@@ -40,7 +40,7 @@ class PortfolioCurve extends StatelessWidget {
     return SureTimeSeriesChart(
       label: rate ? l.chartReturn : (valueLabel ?? l.chartMarketValue),
       plotKey: const ValueKey('portfolio-plot'),
-      zeroBaseline: rate,
+      colorBySign: rate,
       openingLabel: includeOpening
           ? l.performanceOpening(DateFormat.yMMMd(locale).format(first.date))
           : null,
