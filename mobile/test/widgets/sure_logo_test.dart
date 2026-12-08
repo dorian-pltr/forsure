@@ -20,7 +20,7 @@ void main() {
       final logo = tester.widget<Image>(find.byType(Image));
       final image = logo.image as ResizeImage;
       expect((image.imageProvider as AssetImage).assetName, asset);
-      expect(logo.semanticLabel, 'For Sure');
+      expect(logo.semanticLabel, 'ForSure');
       expect(logo.width, 40);
       expect(logo.height, 40);
     }

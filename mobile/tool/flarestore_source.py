@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge an unsigned For Sure release into the FlareStore catalog and print it."""
+"""Merge an unsigned ForSure release into the FlareStore catalog and print it."""
 
 import argparse
 import datetime
@@ -96,11 +96,12 @@ def main():
     app["versionDate"] = latest["date"]
     app["versionDescription"] = latest["localizedDescription"]
     if latest is entry:
-        if info.get("CFBundleDisplayName") == "For Sure":
-            source["name"] = app["name"] = "For Sure"
-            source["description"] = "Unsigned iOS releases of For Sure, an independent companion for self-hosted Sure."
+        display_name = info.get("CFBundleDisplayName")
+        if display_name in {"For Sure", "ForSure"}:
+            source["name"] = app["name"] = display_name
+            source["description"] = f"Unsigned iOS releases of {display_name}, an independent companion for self-hosted Sure."
             app["localizedDescription"] = (
-                "For Sure brings accounts, transactions, budgets and investment tracking "
+                f"{display_name} brings accounts, transactions, budgets and investment tracking "
                 "to iPhone. Connect to your own Sure server and sign the IPA before installing."
             )
             icon_path = (

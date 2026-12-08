@@ -1,4 +1,4 @@
-name: For Sure iOS
+name: ForSure iOS
 
 on:
   push:
@@ -37,10 +37,10 @@ jobs:
   ios:
     needs: test
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       SURE_BUILD_VERSION: '2026.11.30'
-      SURE_BUILD_NUMBER: '26'
+      SURE_BUILD_NUMBER: '27'
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:

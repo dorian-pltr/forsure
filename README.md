@@ -1,11 +1,11 @@
-# For Sure
+# ForSure
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="mobile/assets/icon/app_icon_dark.png">
-  <img src="mobile/assets/icon/app_icon.png" width="144" height="144" alt="For Sure">
+  <img src="mobile/assets/icon/app_icon.png" width="144" height="144" alt="ForSure">
 </picture>
 
-For Sure is an iOS companion for self-hosted [Sure](https://github.com/we-promise/sure).
+ForSure is an iOS companion for self-hosted [Sure](https://github.com/we-promise/sure).
 This independent fork builds on Sure and Maybe Finance and is distributed under
 the [AGPLv3](LICENSE). The Flutter app adds a
 dedicated Invest tab with positions grouped by security or wallet, weighted cost
@@ -16,7 +16,7 @@ transfers, Budget shows bill matches, and More shows connection status.
 Connect it to your own Sure server. The optional JSON views shipped with this
 fork add dated balances, quote provenance and payment evidence.
 
-For Sure releases use the upstream version plus a build suffix. For example,
+ForSure releases use the upstream version plus a build suffix. For example,
 `2026.11.30.4` is upstream `2026.11.30`, iOS build `4`. The source lists the
 current build first and retains earlier releases for installation. Maintainers
 write its user-facing changelog in `mobile/release-notes/VERSION.BUILD.txt`, then merge the verified release into the catalog with
@@ -25,7 +25,7 @@ and replace `source.json` after checking the result.
 
 Add the [FlareStore source](https://raw.githubusercontent.com/dorian-pltr/sure/ios-community/source.json)
 from the Repositories section in FlareStore. The [GitHub releases](https://github.com/dorian-pltr/sure/releases)
-also provide the unsigned IPA for signing with your own certificate. For Sure
+also provide the unsigned IPA for signing with your own certificate. ForSure
 continues the former Sure Community app under the same bundle identifier and
 FlareStore source. Each release tag contains its corresponding source.
 

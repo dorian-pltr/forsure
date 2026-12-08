@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
 
-  "appTitle": "For Sure",
+  "appTitle": "ForSure",
   "@appTitle": { "description": "Application title shown in the OS task switcher." },
 
   "commonCancel": "Cancel",
@@ -1506,7 +1506,7 @@
   "sessionReconnect": "Reconnect",
   "providerAuthUnavailable": "Sign-in methods unavailable",
   "backendConfigPageReachable": "Sign-in page reachable. The mobile API could not be verified.",
-  "settingsFlareStoreUpdate": "Refresh the For Sure source in FlareStore to install version {version}.",
+  "settingsFlareStoreUpdate": "Refresh the ForSure source in FlareStore to install version {version}.",
   "@settingsFlareStoreUpdate": {"placeholders": {"version": {"type": "String"}}},
   "dataRefreshing": "Refreshing…",
   "dataFetchedNow": "Just fetched",

@@ -1,6 +1,6 @@
 {
   "@@locale": "sv",
-  "appTitle": "For Sure",
+  "appTitle": "ForSure",
   "commonCancel": "Avbryt",
   "commonSave": "Spara",
   "commonTryAgain": "Försök igen",
@@ -516,7 +516,7 @@
   "sessionReconnect": "Logga in igen",
   "providerAuthUnavailable": "Inloggningsmetoder är inte tillgängliga",
   "backendConfigPageReachable": "Inloggningssidan är tillgänglig. Mobil-API:t kunde inte verifieras.",
-  "settingsFlareStoreUpdate": "Uppdatera källan For Sure i FlareStore för att installera version {version}.",
+  "settingsFlareStoreUpdate": "Uppdatera källan ForSure i FlareStore för att installera version {version}.",
   "dataRefreshing": "Uppdaterar…",
   "dataFetchedNow": "Hämtades nyss",
   "dataFetchedMinutes": "Hämtades för {minutes} min sedan",

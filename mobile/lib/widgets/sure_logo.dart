@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Displays the same For Sure artwork as the launcher in each theme.
+/// Displays the same ForSure artwork as the launcher in each theme.
 class SureLogo extends StatelessWidget {
   const SureLogo({super.key, this.size = 36});
 
@@ -18,7 +18,7 @@ class SureLogo extends StatelessWidget {
         width: size,
         height: size,
         cacheWidth: pixelSize,
-        semanticLabel: 'For Sure',
+        semanticLabel: 'ForSure',
       ),
     );
   }
