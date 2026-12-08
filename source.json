@@ -8,14 +8,25 @@
       "name": "For Sure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 22 · Companion app for self-hosted Sure",
+      "subtitle": "Build 23 · Companion app for self-hosted Sure",
       "localizedDescription": "For Sure brings accounts, transactions, budgets and investment tracking to iPhone. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.22/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.23/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
       "version": "2026.11.30",
       "versionDate": "2026-12-08",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.22/For-Sure-2026.11.30-22-unsigned.ipa",
-      "size": 15497450,
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.23/For-Sure-2026.11.30-23-unsigned.ipa",
+      "size": 15497851,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "23",
+          "marketingVersion": "2026.11.30.23",
+          "date": "2026-12-08",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.23/For-Sure-2026.11.30-23-unsigned.ipa",
+          "size": 15497851,
+          "minOSVersion": "15.0",
+          "sha256": "128b45f2982ef9ef8d2af3fe2bfc42a340a95a6e67b663588a18ba13ad6ca4f1",
+          "localizedDescription": "Build 23 · 2026.11.30.23 — • Investissements : le rendement estimé couvre à nouveau la période choisie quand l’historique est incomplet. Les pointillés indiquent les interruptions entre les jours rapprochés."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "22",
@@ -243,9 +254,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "22",
-      "marketingVersion": "2026.11.30.22",
-      "versionDescription": "Build 22 · 2026.11.30.22 — • Investissements et comptes : les courbes de valeur et de solde sont bleues. Le rendement reste vert en cas de gain et rouge en cas de perte.\n• Investissements : le résultat affiche les dates réellement utilisées pour son calcul.\n• Graphiques : les années apparaissent aux bornes quand la période chevauche deux années."
+      "buildVersion": "23",
+      "marketingVersion": "2026.11.30.23",
+      "versionDescription": "Build 23 · 2026.11.30.23 — • Investissements : le rendement estimé couvre à nouveau la période choisie quand l’historique est incomplet. Les pointillés indiquent les interruptions entre les jours rapprochés."
     }
   ],
   "news": []
