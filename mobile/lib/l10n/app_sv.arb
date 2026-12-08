@@ -445,7 +445,7 @@
   "chartMarketValue": "Marknadsvärde",
   "chartNetCapital": "Nettokapital",
   "chartReturn": "Avkastning",
-  "chartEstimatedReturn": "Uppskattad avkastning",
+  "chartEstimate": "Uppskattad",
   "chartTotal": "Totalt",
   "returnUnavailable": "Avkastning saknas",
   "bankAccountType": "Bankkonto",

@@ -2986,11 +2986,11 @@ abstract class AppLocalizations {
   /// **'Return'**
   String get chartReturn;
 
-  /// No description provided for @chartEstimatedReturn.
+  /// No description provided for @chartEstimate.
   ///
   /// In en, this message translates to:
-  /// **'Estimated return'**
-  String get chartEstimatedReturn;
+  /// **'Estimated'**
+  String get chartEstimate;
 
   /// No description provided for @chartTotal.
   ///

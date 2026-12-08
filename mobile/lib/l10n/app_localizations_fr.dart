@@ -1651,7 +1651,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chartReturn => 'Rendement';
 
   @override
-  String get chartEstimatedReturn => 'Rendement estimé';
+  String get chartEstimate => 'Estimé';
 
   @override
   String get chartTotal => 'Total';

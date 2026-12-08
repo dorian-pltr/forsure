@@ -47,11 +47,8 @@ class PortfolioCurve extends StatelessWidget {
         : NumberFormat.simpleCurrency(locale: locale, name: currency);
 
     return SureTimeSeriesChart(
-      label: estimatedRange != null
-          ? l.chartEstimatedReturn
-          : rate
-              ? l.chartReturn
-              : (valueLabel ?? l.chartMarketValue),
+      label: rate ? l.chartReturn : (valueLabel ?? l.chartMarketValue),
+      headerNote: estimatedRange == null ? null : l.chartEstimate,
       plotKey: const ValueKey('portfolio-plot'),
       start: requestedStart != null && requestedStart.isBefore(firstPoint)
           ? requestedStart

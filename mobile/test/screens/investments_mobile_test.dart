@@ -312,7 +312,11 @@ void main() {
     await capture(tester, 'historique-partiel-390');
     final estimated = tester.widget<SureTimeSeriesChart>(
         find.byType(SureTimeSeriesChart));
-    expect(estimated.label, 'Rendement estimé');
+    final chart = find.byType(SureTimeSeriesChart);
+    Text chartText(String text) => tester.widget<Text>(
+        find.descendant(of: chart, matching: find.text(text)));
+    expect(chartText('Estimé').style!.fontSize,
+        lessThan(chartText('Rendement').style!.fontSize!));
     expect(estimated.showEstimatedGaps, isTrue);
     expect(estimated.points.skip(1).map((point) => point.date), [
       service.date.add(const Duration(days: 2)),
