@@ -40,6 +40,13 @@
   "chatSuggestionExpenses": "What are my biggest expenses lately?",
   "@chatSuggestionExpenses": { "description": "Suggested chat prompt on the empty assistant screen." },
 
+  "performanceCachedData": "Cached data",
+  "loginFailed": "Unable to sign in. Check your credentials and try again.",
+  "loginCodeInvalid": "Incorrect authentication code. Try again.",
+  "loginNetworkFailed": "Cannot reach the server. Check your connection and server address.",
+  "loginServerResponseInvalid": "The server returned an unexpected response. Check its address.",
+  "loginSsoFailed": "Sign-in with the identity provider failed. Try again.",
+  "backendConfigSaveUnavailable": "Unable to save the address. Try again.",
   "loginEmailLabel": "Email",
   "@loginEmailLabel": { "description": "Label for the email text field on the login screen." },
 

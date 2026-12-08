@@ -1,0 +1,4 @@
+• Lecture hors ligne : les données déjà chargées restent consultables après réouverture, y compris les détails de fractionnement, les listes du flux de trésorerie et les courbes dont la période recoupe l’historique enregistré.
+• Sur iOS, le geste d’actualisation fait descendre un indicateur sous le titre. L’onglet actif se réactualise au retour du réseau et les erreurs de chargement proposent une relance cohérente.
+• Les données locales sont isolées par instance et par session. Les opérations en attente de l’ancienne base restent conservées sur l’appareil sans être envoyées automatiquement.
+• Les montants, devises et rendements ont été vérifiés. Les filtres d’investissement restent sur une ligne avec le texte agrandi et les messages de connexion suivent la langue de l’app.

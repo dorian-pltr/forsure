@@ -64,6 +64,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   bool _forceHistoryRefresh = false;
   Future<PortfolioReport>? _history;
   final _recentReports = <(DateTime?, DateTime), PortfolioReport>{};
+  final _overlappingReports = <(DateTime?, DateTime)>{};
   final _reportLoadedAt = <(DateTime?, DateTime), DateTime>{};
   final _expandedWallets = <String>{};
   int _revision = 0;
@@ -173,6 +174,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           InvestmentsService.reportScope(previous) != InvestmentsService.reportScope(result)) {
         _revision++;
         _recentReports.clear();
+        _overlappingReports.clear();
         _reportLoadedAt.clear();
         _history = null;
       }
@@ -189,9 +191,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     }
   }
 
-  Future<void> refreshIfStale() async {
+  Future<void> refreshIfStale({bool force = false}) async {
     if (_isRefreshing) return;
-    if (_lastPositionsAt == null ||
+    if (force || _lastPositionsAt == null ||
         DateTime.now().difference(_lastPositionsAt!) > _staleAfter) {
       await _refresh();
     }
@@ -488,16 +490,20 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         painter.dispose();
         return fits;
       });
-      if (fits)
+      if (fits) {
         return SureSegmentedControl<_View>(
             selected: _view, segments: tabs, onChanged: choose);
-      return Wrap(spacing: 6, children: [
-        for (final tab in tabs)
-          SureChip(
-              label: tab.label,
-              selected: tab.value == _view,
-              onSelected: (_) => choose(tab.value))
-      ]);
+      }
+      return Wrap(
+        spacing: SureSpacing.sm,
+        children: [
+          for (final tab in tabs)
+            SureChip(
+                label: tab.label,
+                selected: tab.value == _view,
+                onSelected: (_) => choose(tab.value))
+        ],
+      );
     });
   }
 
@@ -532,13 +538,19 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   void _rememberReport((DateTime?, DateTime) range, PortfolioReport report,
-      DateTime fetchedAt) {
+      DateTime fetchedAt, {bool overlap = false}) {
     if (!_recentReports.containsKey(range) && _recentReports.length >= 6) {
       final oldest = _recentReports.keys.first;
       _recentReports.remove(oldest);
       _reportLoadedAt.remove(oldest);
+      _overlappingReports.remove(oldest);
     }
     _recentReports[range] = report;
+    if (overlap) {
+      _overlappingReports.add(range);
+    } else {
+      _overlappingReports.remove(range);
+    }
     _reportLoadedAt[range] = fetchedAt;
   }
 
@@ -553,6 +565,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final inMemory = _recentReports[range];
     final loadedAt = _reportLoadedAt[range];
     if (!forceRefresh && inMemory != null && loadedAt != null &&
+        !_overlappingReports.contains(range) &&
         DateTime.now().difference(loadedAt) <= CacheTtls.investmentsReport) {
       return inMemory;
     }
@@ -564,6 +577,14 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             _rememberReport(range, disk.report, disk.snapshot.fetchedAt));
         if (!forceRefresh && disk.snapshot.isFreshAt(DateTime.now())) {
           return disk.report;
+        }
+      } else {
+        final overlap =
+            await _service.readCachedOverlap(wallets, range.$1, range.$2);
+        if (!isCurrent()) throw StateError('Superseded');
+        if (overlap != null) {
+          setState(() => _rememberReport(range, overlap.report,
+              overlap.snapshot.fetchedAt, overlap: true));
         }
       }
     }
@@ -708,9 +729,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     return Padding(
         padding: const EdgeInsets.fromLTRB(
             SureSpacing.xl, 0, SureSpacing.xl, SureSpacing.xs),
-        child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Wrap(spacing: SureSpacing.md, runSpacing: SureSpacing.sm, children: [
+        child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(spacing: SureSpacing.sm, children: [
               if (_view != _View.performance)
                 filter(Icons.layers_outlined, _byWallet,
                     {false: l.bySecurity, true: l.byWallet}, _group),
@@ -1683,6 +1704,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         value: _includeCash,
         onChanged: _setIncludeCash,
       ),
+      if (_overlappingReports.contains(range))
+        Text(l.performanceCachedData,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: palette.textSecondary)),
       if (status != null) status,
       if (report != null)
       for (final c in (scope == null

@@ -133,8 +133,11 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
       context,
       listen: false,
     );
-    final accessToken = await authProvider.getValidAccessToken();
-    if (!mounted) return;
+    final id = _id!;
+    final token = authProvider.getValidAccessToken();
+    await splitsProvider.readCachedSplit(id);
+    final accessToken = await token;
+    if (!mounted || id != _id) return;
     if (accessToken == null) {
       // No session: show the retry banner rather than a spinner.
       setState(() => _loaded = true);
@@ -142,7 +145,7 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
     }
     await splitsProvider.loadSplit(
       accessToken: accessToken,
-      transactionId: _id!,
+      transactionId: id,
     );
     if (mounted) setState(() => _loaded = true);
   }

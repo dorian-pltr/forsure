@@ -132,7 +132,7 @@ class _SessionDataProviders extends StatelessWidget {
           )..setConnectivityService(context.read<ConnectivityService>()),
         ),
         ChangeNotifierProvider(
-          create: (context) => TransactionSplitsProvider()
+          create: (context) => TransactionSplitsProvider(cache: cache)
             ..setConnectivityService(context.read<ConnectivityService>()),
         ),
       ],

@@ -83,6 +83,13 @@ void main() {
     expect(restored?.report.byCurrency('JPY').gain, 100);
     expect(await offline.readCachedReport(wallets, start, end.add(const Duration(days: 1))), isNull);
     expect(await offline.readCachedReport([wallets.first], start, end), isNull);
+    final overlap = await offline.readCachedOverlap(wallets,
+        start.add(const Duration(days: 1)), end.add(const Duration(days: 1)));
+    expect(overlap?.report.byCurrency('USD').days.single.date, DateTime.utc(2026, 2, 2));
+    expect(overlap?.report.byCurrency('JPY').gain, 100);
+    expect(await offline.readCachedOverlap([wallets.first], start, end), isNull);
+    expect(await offline.readCachedOverlap(wallets,
+        end.add(const Duration(days: 1)), end.add(const Duration(days: 10))), isNull);
   });
 
   test('combines the same ticker across accounts and keeps currencies separate',

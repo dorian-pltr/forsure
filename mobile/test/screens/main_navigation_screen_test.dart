@@ -39,13 +39,23 @@ class _Auth extends AuthProvider {
   }
 
   @override
-  Future<String?> getValidAccessToken() async => null;
+  Future<String?> getValidAccessToken() async => token;
+
+  String? token;
 
   @override
   Future<void> logout() async {}
 }
 
 class _DemoAccounts extends AccountsProvider {
+  int fetches = 0;
+
+  @override
+  Future<bool> fetchAccounts({String? accessToken, bool forceSync = false}) async {
+    fetches++;
+    return true;
+  }
+
   @override
   List<Account> get accounts => [
         Account(
@@ -76,14 +86,20 @@ class _DemoAccounts extends AccountsProvider {
 
 class _OnlineConnectivity extends ChangeNotifier
     implements ConnectivityService {
+  bool _online = true;
   @override
-  bool get isOnline => true;
+  bool get isOnline => _online;
 
   @override
-  bool get isOffline => false;
+  bool get isOffline => !_online;
+
+  void setOnline(bool online) {
+    _online = online;
+    notifyListeners();
+  }
 
   @override
-  Future<bool> checkConnectivity() async => true;
+  Future<bool> checkConnectivity() async => _online;
 }
 
 void main() {
@@ -108,6 +124,8 @@ void main() {
       await loadPreviewFonts(tester);
       final auth = _Auth();
       addTearDown(auth.dispose);
+      final accounts = _DemoAccounts();
+      final connectivity = _OnlineConnectivity();
       await tester.pumpWidget(
         MultiProvider(
           providers: [
@@ -117,11 +135,11 @@ void main() {
                 create: (_) => CategoriesProvider()),
             ChangeNotifierProvider<AuthProvider>.value(value: auth),
             ChangeNotifierProvider<AccountsProvider>(
-                create: (_) => _DemoAccounts()),
+                create: (_) => accounts),
             ChangeNotifierProvider<TransactionsProvider>(
                 create: (_) => TransactionsProvider()),
             ChangeNotifierProvider<ConnectivityService>(
-                create: (_) => _OnlineConnectivity()),
+                create: (_) => connectivity),
             ChangeNotifierProvider<ThemeProvider>(
                 create: (_) => ThemeProvider()),
             ChangeNotifierProvider<PrivacyProvider>(
@@ -139,6 +157,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final initialLoads = accounts.fetches;
+      auth.token = 'read-test-only';
+      connectivity.setOnline(false);
+      connectivity.setOnline(true);
+      await tester.pumpAndSettle();
+      expect(accounts.fetches, initialLoads + 1);
+      auth.token = null;
+
 
       final tabs = tester.widget<SureIosTabBar>(find.byType(SureIosTabBar));
       final feed = find.byType(CustomScrollView).first;

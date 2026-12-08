@@ -50,6 +50,32 @@ class AppLocalizationsFr extends AppLocalizations {
       'Quels sont mes principaux postes de dépense récemment ?';
 
   @override
+  String get performanceCachedData => 'Données en cache';
+
+  @override
+  String get loginFailed =>
+      'Impossible de se connecter. Vérifie tes identifiants et réessaie.';
+
+  @override
+  String get loginCodeInvalid => 'Code d’authentification incorrect. Réessaie.';
+
+  @override
+  String get loginNetworkFailed =>
+      'Serveur inaccessible. Vérifie la connexion et l’adresse du serveur.';
+
+  @override
+  String get loginServerResponseInvalid =>
+      'Le serveur a renvoyé une réponse inattendue. Vérifie son adresse.';
+
+  @override
+  String get loginSsoFailed =>
+      'La connexion avec le fournisseur d’identité a échoué. Réessaie.';
+
+  @override
+  String get backendConfigSaveUnavailable =>
+      'Impossible d’enregistrer l’adresse. Réessaie.';
+
+  @override
   String get loginEmailLabel => 'E-mail';
 
   @override

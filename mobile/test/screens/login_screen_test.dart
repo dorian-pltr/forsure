@@ -11,8 +11,10 @@ import 'package:sure_mobile/theme/sure_theme.dart';
 
 class _FakeAuthProvider extends AuthProvider {
   final List<SsoProvider>? providers;
+  @override
+  final String? errorMessage;
 
-  _FakeAuthProvider(this.providers);
+  _FakeAuthProvider(this.providers, {this.errorMessage});
 
   @override
   Future<List<SsoProvider>?> fetchSsoProviders() async => providers;
@@ -23,13 +25,14 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
   });
 
-  Future<void> pumpLogin(WidgetTester tester, List<SsoProvider>? providers) {
+  Future<void> pumpLogin(WidgetTester tester, List<SsoProvider>? providers,
+      {String? error, Locale locale = const Locale('en')}) {
     return tester.pumpWidget(
       ChangeNotifierProvider<AuthProvider>(
-        create: (_) => _FakeAuthProvider(providers),
+        create: (_) => _FakeAuthProvider(providers, errorMessage: error),
         child: MaterialApp(
           theme: SureTheme.light,
-          locale: const Locale('en'),
+          locale: locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [
             AppLocalizations.delegate,
@@ -42,6 +45,16 @@ void main() {
       ),
     );
   }
+
+  testWidgets('keeps the login form in French when the server sends prose',
+      (tester) async {
+    const raw = 'Upstream proxy returned a diagnostic in English';
+    await pumpLogin(tester, const [], error: raw, locale: const Locale('fr'));
+    await tester.pumpAndSettle();
+    expect(find.text(raw), findsNothing);
+    expect(find.text('Impossible de se connecter. Vérifie tes identifiants et réessaie.'),
+        findsOneWidget);
+  });
 
   testWidgets('renders one button per configured SSO provider', (tester) async {
     await pumpLogin(tester, const [

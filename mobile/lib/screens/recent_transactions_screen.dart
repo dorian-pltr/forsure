@@ -154,9 +154,9 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     if (mounted) setState(() => _initialLoading = false);
   }
 
-  Future<void> refreshIfStale() async {
+  Future<void> refreshIfStale({bool force = false}) async {
     if (_isRefreshing) return;
-    if (_lastLoadedAt == null ||
+    if (force || _lastLoadedAt == null ||
         DateTime.now().difference(_lastLoadedAt!) > _staleAfter) {
       await _refreshTransactions();
     }

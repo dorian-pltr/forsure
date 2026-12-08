@@ -16,6 +16,7 @@ import 'package:sure_mobile/screens/cash_flow_category_transactions_screen.dart'
 import 'package:sure_mobile/screens/cash_flow_screen.dart'
     show AccessTokenLoader;
 import 'package:sure_mobile/services/transactions_service.dart';
+import 'package:sure_mobile/services/cache_repository.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
 
 import '../support/fake_categories_service.dart';
@@ -71,6 +72,7 @@ void main() {
   Widget harness(
     TransactionsService service, {
     FakeCategoriesService? categories,
+    CacheRepository? cache,
     AccessTokenLoader? loader,
     Future<void> Function(BuildContext context)? onUnauthorized,
   }) {
@@ -84,6 +86,7 @@ void main() {
           category: category,
           range: range,
           service: service,
+          cache: cache ?? CacheRepository(persistence: MemoryCachePersistence()),
           categoriesService: categories ?? FakeCategoriesService(),
           accessTokenLoader: loader ?? (_) async => 'token',
           onUnauthorized: onUnauthorized,
@@ -91,6 +94,29 @@ void main() {
       ),
     );
   }
+
+  testWidgets('a cold category shows saved rows while reconnecting', (tester) async {
+    final store = MemoryCachePersistence();
+    final live = TransactionsService(client: MockClient((_) async =>
+        http.Response(_page(['Saved expense'], page: 1, pages: 1), 200)));
+    final savedCache = CacheRepository(persistence: store)
+      ..setScope(baseUrl: 'https://cash-flow.example.test', userId: 'owner-a');
+    await tester.pumpWidget(harness(live, cache: savedCache));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved expense'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    final token = Completer<String?>();
+    final restored = CacheRepository(persistence: store)
+      ..setScope(baseUrl: 'https://cash-flow.example.test', userId: 'owner-a');
+    await tester.pumpWidget(harness(live, cache: restored, loader: (_) => token.future));
+    await tester.pump();
+    expect(find.text('Saved expense'), findsOneWidget);
+    token.complete(null);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved expense'), findsOneWidget);
+    expect(find.text('Refresh failed'), findsOneWidget);
+  });
 
   testWidgets('drops a page that was in flight when the list was refreshed',
       (tester) async {

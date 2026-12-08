@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/cache_repository.dart';
+import '../services/connectivity_service.dart';
 import '../theme/sure_colors.dart';
 import '../widgets/sure_logo.dart';
 import '../widgets/sure_ios_tab_bar.dart';
@@ -37,6 +38,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   bool _settingsOpen = false;
   bool _floatingTabs = false;
   DateTime? _pausedAt;
+  ConnectivityService? _connectivity;
+  bool _wasOffline = false;
+  bool _reconnectPending = false;
 
   @override
   void initState() {
@@ -47,7 +51,31 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final connectivity = context.read<ConnectivityService?>();
+    if (identical(connectivity, _connectivity)) return;
+    _connectivity?.removeListener(_connectionChanged);
+    _connectivity = connectivity;
+    _wasOffline = connectivity?.isOffline ?? false;
+    connectivity?.addListener(_connectionChanged);
+  }
+
+  void _connectionChanged() {
+    final offline = _connectivity?.isOffline ?? false;
+    final restored = _wasOffline && !offline;
+    _wasOffline = offline;
+    if (!restored) return;
+    if (_pausedAt != null) {
+      _reconnectPending = true;
+    } else {
+      _refreshActiveTabIfStale(force: true);
+    }
+  }
+
+  @override
   void dispose() {
+    _connectivity?.removeListener(_connectionChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -60,24 +88,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     } else if (state == AppLifecycleState.resumed) {
       final paused = _pausedAt;
       _pausedAt = null;
-      if (paused != null &&
-          DateTime.now().difference(paused) >= const Duration(seconds: 60)) {
-        _refreshActiveTabIfStale();
+      final reconnected = _reconnectPending && !(_connectivity?.isOffline ?? false);
+      _reconnectPending = false;
+      if (reconnected || (paused != null &&
+          DateTime.now().difference(paused) >= const Duration(seconds: 60))) {
+        _refreshActiveTabIfStale(force: reconnected);
       }
     }
   }
 
-  void _refreshActiveTabIfStale() {
+  void _refreshActiveTabIfStale({bool force = false}) {
+    if (_settingsOpen || ModalRoute.of(context)?.isCurrent == false) return;
     final tab = _selectedTab ?? _Tab.home;
     switch (tab) {
       case _Tab.home:
-        _dashboardKey.currentState?.refreshIfStale();
+        _dashboardKey.currentState?.refreshIfStale(force: force);
       case _Tab.transactions:
-        _transactionsKey.currentState?.refreshIfStale();
+        _transactionsKey.currentState?.refreshIfStale(force: force);
       case _Tab.invest:
-        _investmentsKey.currentState?.refreshIfStale();
+        _investmentsKey.currentState?.refreshIfStale(force: force);
       case _Tab.budgets:
-        _budgetsKey.currentState?.refreshIfStale();
+        _budgetsKey.currentState?.refreshIfStale(force: force);
       case _Tab.more:
       case _Tab.intro:
       case _Tab.assistant:

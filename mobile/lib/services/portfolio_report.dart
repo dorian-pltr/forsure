@@ -112,6 +112,34 @@ class PortfolioReport {
     });
   }
 
+  /// Reuses a window already downloaded for the same set of portfolios. The
+  /// calculations run on the intersection, including the opening holding day.
+  static Future<PortfolioReport> fromCachedWindow(
+      List<InvestmentAccount> accounts, DateTime? start, DateTime end,
+      DateTime? cachedStart, DateTime cachedEnd, Map<String, dynamic> snapshot) {
+    return _build(accounts, start, end, (path, filters) async {
+      final source = {
+        if (filters['portfolio_view'] case final view?) 'portfolio_view': view,
+        if (filters['account_id'] case final account?) 'account_id': account,
+        if (filters['status'] case final status?) 'status': status,
+        if (cachedStart != null)
+          'start_date': isoDay(path == 'holdings'
+              ? cachedStart.subtract(const Duration(days: 1))
+              : cachedStart),
+        'end_date': isoDay(cachedEnd),
+      };
+      final rows = (snapshot[_listKey(path, source)] as List).cast<JsonRow>();
+      if (path == 'transfers') return rows.toList();
+      final first = filters['start_date'];
+      final last = filters['end_date']!;
+      return rows.where((row) {
+        final date = row['date'];
+        return date is String && (first == null || date.compareTo(first) >= 0) &&
+            date.compareTo(last) <= 0;
+      }).toList();
+    });
+  }
+
   static Future<PortfolioReport> _build(
       List<InvestmentAccount> accounts, DateTime? start, DateTime end,
       Future<List<JsonRow>> Function(String, Map<String, String>) list) async {
