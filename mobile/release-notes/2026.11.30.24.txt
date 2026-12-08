@@ -1,0 +1,1 @@
+• Investissements : la mention « Estimé » s’affiche discrètement à côté du titre « Rendement ». Les détails restent accessibles via le bouton d’information.
