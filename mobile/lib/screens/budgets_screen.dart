@@ -168,14 +168,13 @@ class BudgetsScreenState extends State<BudgetsScreen> {
 
   static String _periodLabel(BuildContext context, DateTime month, Budget? b) {
     final locale = AppLocalizations.of(context).localeName;
-    if (b == null) return DateFormat.yMMMM(locale).format(month);
-    final first = b.startDate, last = b.endDate;
+    final first = b?.startDate ?? month;
+    final last = b?.endDate;
     final monthEnd = DateTime(first.year, first.month + 1, 0);
-    if (first.day == 1 &&
-        last.year == monthEnd.year &&
-        last.month == monthEnd.month &&
-        last.day == monthEnd.day) {
-      return DateFormat.yMMMM(locale).format(first);
+    if (last == null ||
+        (first.day == 1 && DateUtils.isSameDay(last, monthEnd))) {
+      final label = DateFormat.yMMMM(locale).format(first);
+      return '${label[0].toUpperCase()}${label.substring(1)}';
     }
     final format = DateFormat.yMMMd(locale);
     return '${format.format(first)} – ${format.format(last)}';
