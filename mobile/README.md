@@ -50,7 +50,10 @@ cd ..
 dart run flutter_launcher_icons
 ```
 
-Generate the iOS and Android launch icons from `assets/icon/app_icon.png` and `assets/icon/app_icon_dark.png`. The generator derives the tinted iOS variant from the dark artwork. Run this before a local iOS build.
+The generator takes the light and dark iOS artwork from the 1024-pixel files in
+`ios/Runner/Assets.xcassets/AppIcon.appiconset`. It derives the tinted iOS icon
+from the dark artwork and generates the Android and web icons from
+`assets/icon/app_icon.png`. Run this before a local iOS build.
 
 ### 4. Configure API Endpoint
 
