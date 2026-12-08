@@ -676,6 +676,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     return '${format.format(start)} – ${format.format(end)}';
   }
 
+  String _signedMoney(double amount, String currency, bool hidden) =>
+      '${!hidden && amount > 0 ? "+" : ""}${_money(amount, currency, hidden)}';
+
+  String _signedRatio(double ratio, bool hidden) =>
+      '${!hidden && ratio > 0 ? "+" : ""}${_ratio(ratio, hidden)}';
+
   Widget _returnWidget(
     PeriodReturn? r,
     String c,
@@ -692,13 +698,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final gain = r?.gain ?? (allowEstimated ? r?.estimatedGain : null);
     final twr = r?.twr ?? (allowEstimated ? r?.estimatedTwr : null);
     final amountVal = gain == null ? null : gain / minorScale(c);
-    final amountStr = amountVal == null
-        ? null
-        : '${!hidden && gain! > 0 ? "+" : ""}${_money(amountVal, c, hidden)}';
+    final amountStr =
+        amountVal == null ? null : _signedMoney(amountVal, c, hidden);
     final percentVal = twr;
-    final percentStr = percentVal == null
-        ? null
-        : '${!hidden && percentVal > 0 ? "+" : ""}${_ratio(percentVal, hidden)}';
+    final percentStr =
+        percentVal == null ? null : _signedRatio(percentVal, hidden);
     return SureReturnText(
       amount: amountVal,
       amountText: amountStr,
@@ -921,7 +925,14 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               const SizedBox(height: 4),
               Text(_money(complete ? subtotal : null, e.key, hidden),
                   style: SureMoney.tabular(
-                      Theme.of(context).textTheme.headlineMedium))
+                      Theme.of(context).textTheme.headlineMedium)),
+              if ((!isLoading && !_pullRefreshing) ||
+                  report != null ||
+                  _period == 4) ...[
+                const SizedBox(height: SureSpacing.xs),
+                _positionTotalReturn(e.key, e.value, complete ? subtotal : null,
+                    report, l, hidden),
+              ],
             ])));
         final returns = {
           for (final p in e.value)
@@ -956,6 +967,75 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     return assets;
   }
 
+  Widget _positionTotalReturn(
+      String currency,
+      List<MapEntry<PositionKey, PositionGroup>> positions,
+      double? subtotal,
+      PortfolioReport? report,
+      AppLocalizations l,
+      bool hidden) {
+    if (_period == 4) {
+      final cost =
+          PositionGroup.sumComplete(positions.map((p) => p.value.cost));
+      return subtotal != null && cost != null
+          ? _unrealizedReturn(subtotal - cost, cost, currency, hidden,
+              textAlign: TextAlign.start)
+          : _returnWidget(null, currency, hidden,
+              textAlign: TextAlign.start, emptyText: l.returnUnavailable);
+    }
+
+    final hasHistory = subtotal != null &&
+        report != null &&
+        positions.every((p) => p.value.lots.every((lot) =>
+            report
+                .positionWallets[(lot.wallet.account.id, p.key)]?.isNotEmpty ??
+            false));
+    // Include sold positions in the period result and exclude wallet cash.
+    final full = hasHistory
+        ? combineSeriesUnion([
+            for (final entry in report.securities.entries)
+              if (entry.key.currency == currency) ...entry.value,
+          ])
+        : null;
+    final exact = full?.gain != null || full?.twr != null;
+    final result = exact ? full : full?.partialReturn;
+    final (start, end) = _range();
+    final limited = result != null &&
+        (result.gain != null || result.twr != null) &&
+        (!exact ||
+            (start != null && result.days.first.date.isAfter(start)) ||
+            result.days.last.date.isBefore(end));
+
+    return Wrap(
+      spacing: SureSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _returnWidget(result, currency, hidden,
+            textAlign: TextAlign.start,
+            prefix: !exact && !hidden ? '~' : null,
+            emptyText: l.returnUnavailable),
+        if (limited)
+          Text(_shortRange(result.days.first.date, result.days.last.date),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: SureColors.of(context).palette.textSecondary)),
+      ],
+    );
+  }
+
+  Widget _unrealizedReturn(
+      double gain, double cost, String currency, bool hidden,
+      {TextAlign textAlign = TextAlign.end}) {
+    final ratio = cost > 0 ? gain / cost : null;
+    return SureReturnText(
+      amount: gain,
+      amountText: _signedMoney(gain, currency, hidden),
+      percent: ratio,
+      percentText: ratio == null ? null : _signedRatio(ratio, hidden),
+      hidden: hidden,
+      textAlign: textAlign,
+    );
+  }
+
   Widget _positionTile(MapEntry<PositionKey, PositionGroup> entry,
       AppLocalizations l, bool hidden, PortfolioReport? report,
       {InvestmentAccount? wallet,
@@ -973,9 +1053,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final cost = g.cost;
     final unrealizedVal =
         _period == 4 && value != null && cost != null ? value - cost : null;
-    final unrealizedPct = unrealizedVal != null && cost != null && cost > 0
-        ? unrealizedVal / cost
-        : null;
     final symbol =
         g.lots.first.holding.ticker?.replaceFirst('CRYPTO:', '') ?? g.name;
     final hasStrict = r != null && (r.gain != null || r.twr != null);
@@ -1025,17 +1102,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         textAlign: TextAlign.end,
                         style: SureMoney.tabular(theme.titleMedium)),
                     if (unrealizedVal != null)
-                      SureReturnText(
-                        amount: unrealizedVal,
-                        amountText:
-                            '${!hidden && unrealizedVal > 0 ? "+" : ""}${_money(unrealizedVal, c, hidden)}',
-                        percent: unrealizedPct,
-                        percentText: unrealizedPct == null
-                            ? null
-                            : '${!hidden && unrealizedPct > 0 ? "+" : ""}${_ratio(unrealizedPct, hidden)}',
-                        hidden: hidden,
-                        style: theme.labelMedium,
-                      )
+                      _unrealizedReturn(unrealizedVal, cost!, c, hidden)
                     else if (hasStrict || useEstimated)
                       _returnWidget(
                         r,

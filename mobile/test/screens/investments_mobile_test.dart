@@ -23,6 +23,8 @@ import 'package:sure_mobile/services/portfolio_report.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
 import 'package:sure_mobile/widgets/cash_flow_donut_chart.dart';
 import 'package:sure_mobile/widgets/portfolio_curve.dart';
+import 'package:sure_mobile/widgets/sure_card.dart';
+import 'package:sure_mobile/widgets/sure_return_text.dart';
 import 'package:sure_mobile/widgets/sure_time_series_chart.dart';
 
 class _Auth extends AuthProvider {
@@ -66,7 +68,7 @@ class _Fixtures extends InvestmentsService {
                   securityName: asset.$2,
                   date: date,
                   quantity: '10',
-                  averageCost: asset.$1 == 'ALP' ? '95' : '51',
+                  averageCost: asset.$1 == 'ALP' ? '95' : '50',
                   priceDate: date,
                   price: (asset.$3 / 10).toString(),
                   amount: asset.$3.toString(),
@@ -91,6 +93,9 @@ class _Fixtures extends InvestmentsService {
     report.securities[(currency: 'EUR', security: 'NOVA')] = [
       days([51000, 51800, 50200, 51300, 51000, 50000])
     ];
+    for (final entry in report.securities.entries) {
+      report.positionWallets[('demo', entry.key)] = entry.value.single;
+    }
     report.wallets[(account: 'demo', currency: 'EUR')] = [
       ...days([146000, 148150, 147030, 147080]),
       ReturnDay(date.add(const Duration(days: 3)), 147080, 150900,
@@ -473,6 +478,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ALP'), findsOneWidget);
       expect(find.text('NOVA'), findsOneWidget);
+      final totalCard = find.ancestor(
+          of: find.text('Valeur des positions · EUR'),
+          matching: find.byType(SureCard));
+      final totalReturn =
+          find.descendant(of: totalCard, matching: find.byType(SureReturnText));
+      final gain = tester.widget<SureReturnText>(totalReturn);
+      expect(gain.amount, 60);
+      expect(gain.percent, closeTo(60 / 1460, 1e-10));
+      expect(gain.hidden, isFalse);
+      await privacy.toggle();
+      await tester.pumpAndSettle();
+      expect(tester.widget<SureReturnText>(totalReturn).hidden, isTrue);
+      await privacy.toggle();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await capture(tester, 'positions-${width.toInt()}');
       Future<void> choice(String current, String next) async {
@@ -492,6 +511,11 @@ void main() {
       expect(find.text('NOVA'), findsOneWidget);
       await choice('Par portefeuille', 'Par titre');
       await choice('Valeur', 'Rendement');
+      await choice('1 mois', 'Tout');
+      final unrealized = tester.widget<SureReturnText>(totalReturn);
+      expect(unrealized.amount, 70);
+      expect(unrealized.percent, closeTo(70 / 1450, 1e-10));
+      await choice('Tout', '1 mois');
       await choice('1 mois', '3 mois');
       await choice('3 mois', 'Dates libres');
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
