@@ -1645,7 +1645,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chartReturn => 'Avkastning';
 
   @override
-  String get chartEstimatedReturn => 'Uppskattad avkastning';
+  String get chartEstimate => 'Uppskattad';
 
   @override
   String get chartTotal => 'Totalt';

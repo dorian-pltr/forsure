@@ -23,6 +23,7 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.colorBySign = false,
     this.showEstimatedGaps = false,
     this.compact = false,
+    this.headerNote,
     this.headerAction,
     this.summary,
     this.openingLabel,
@@ -38,6 +39,7 @@ class SureTimeSeriesChart extends StatefulWidget {
   final bool colorBySign;
   final bool showEstimatedGaps;
   final bool compact;
+  final String? headerNote;
   final Widget? headerAction;
 
   /// A short note for a series that represents one observation.
@@ -84,6 +86,15 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
       ),
     );
     final dateStyle = theme.bodySmall?.copyWith(color: palette.textSecondary);
+    final title = Text(widget.label, style: theme.labelLarge);
+    final headerNote = widget.headerNote;
+    final header = headerNote == null
+        ? title
+        : Wrap(
+            spacing: SureSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [title, Text(headerNote, style: dateStyle)],
+          );
     final low = points.map((point) => point.value).reduce(math.min);
     final high = points.map((point) => point.value).reduce(math.max);
 
@@ -109,18 +120,18 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
               if (selected >= 0 || points.length == 1)
                 Text(widget.formatValue(value), style: valueStyle)
               else
-                Text(widget.label, style: theme.labelLarge),
+                header,
               Text(dateAt(active), style: dateStyle),
             ],
           )
         else ...[
           if (widget.headerAction case final Widget action)
             Row(children: [
-              Expanded(child: Text(widget.label, style: theme.labelLarge)),
+              Expanded(child: header),
               action,
             ])
           else
-            Text(widget.label, style: theme.labelLarge),
+            header,
           Text(widget.formatValue(value), style: valueStyle),
           Text(dateAt(active), style: dateStyle),
         ],
@@ -145,7 +156,9 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
             }
 
             return Semantics(
-              label: widget.label,
+              label: headerNote == null
+                  ? widget.label
+                  : '${widget.label} · $headerNote',
               value: spoken(active),
               increasedValue:
                   active + 1 < points.length ? spoken(active + 1) : null,

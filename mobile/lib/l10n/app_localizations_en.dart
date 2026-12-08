@@ -1629,7 +1629,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chartReturn => 'Return';
 
   @override
-  String get chartEstimatedReturn => 'Estimated return';
+  String get chartEstimate => 'Estimated';
 
   @override
   String get chartTotal => 'Total';
