@@ -8,14 +8,25 @@
       "name": "For Sure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 20 · Companion app for self-hosted Sure",
+      "subtitle": "Build 21 · Companion app for self-hosted Sure",
       "localizedDescription": "For Sure brings accounts, transactions, budgets and investment tracking to iPhone. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.20/mobile/assets/icon/app_icon.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.21/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
       "version": "2026.11.30",
-      "versionDate": "2026-12-07",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.20/For-Sure-2026.11.30-20-unsigned.ipa",
-      "size": 15347003,
+      "versionDate": "2026-12-08",
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.21/For-Sure-2026.11.30-21-unsigned.ipa",
+      "size": 15497473,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "21",
+          "marketingVersion": "2026.11.30.21",
+          "date": "2026-12-08",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.21/For-Sure-2026.11.30-21-unsigned.ipa",
+          "size": 15497473,
+          "minOSVersion": "15.0",
+          "sha256": "10ad8d65883d76835ed08001c3886b237c1e23b5573d34377bca5a35ff74116c",
+          "localizedDescription": "Build 21 · 2026.11.30.21 — • Budget : un plafond consommé affiche « Atteint », et une dépense sans enveloppe affiche « Hors budget ». Les mentions de budget partagé ont été retirées des lignes.\n• Comptes : les opérations sont plus compactes, l’en-tête est localisé et le solde des sept derniers jours se parcourt au doigt.\n• Graphiques : les comptes et les investissements utilisent les mêmes courbes interactives, avec du vert pour une hausse et du rouge pour une baisse. Les camemberts des flux réagissent aussi au toucher.\n• Investissements : les dates du rendement sont plus compactes et les détails de rapprochement sont accessibles via le bouton d’information.\n• iOS : le lettrage For Sure a été agrandi dans les icônes claire, sombre et teintée."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "20",
@@ -221,9 +232,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "20",
-      "marketingVersion": "2026.11.30.20",
-      "versionDescription": "Build 20 · 2026.11.30.20 — • Sure Community devient For Sure. Les icônes claire, sombre et teintée, l’écran de connexion et la fiche FlareStore adoptent la nouvelle identité.\n• Budget : une limite atteinte est distinguée d’une limite proche. Les catégories à budget partagé utilisent l’enveloppe du groupe, avec l’alerte sur le parent.\n• Investissements : les comptes dont l’historique est incomplet sont identifiés, et les rendements s’affichent selon les données disponibles.\n• Activité et flux de trésorerie : les transferts confirmés restent identifiables pendant le rafraîchissement et ne gonflent pas les entrées ou sorties."
+      "buildVersion": "21",
+      "marketingVersion": "2026.11.30.21",
+      "versionDescription": "Build 21 · 2026.11.30.21 — • Budget : un plafond consommé affiche « Atteint », et une dépense sans enveloppe affiche « Hors budget ». Les mentions de budget partagé ont été retirées des lignes.\n• Comptes : les opérations sont plus compactes, l’en-tête est localisé et le solde des sept derniers jours se parcourt au doigt.\n• Graphiques : les comptes et les investissements utilisent les mêmes courbes interactives, avec du vert pour une hausse et du rouge pour une baisse. Les camemberts des flux réagissent aussi au toucher.\n• Investissements : les dates du rendement sont plus compactes et les détails de rapprochement sont accessibles via le bouton d’information.\n• iOS : le lettrage For Sure a été agrandi dans les icônes claire, sombre et teintée."
     }
   ],
   "news": []
