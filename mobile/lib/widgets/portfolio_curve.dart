@@ -9,6 +9,8 @@ class PortfolioCurve extends StatelessWidget {
   const PortfolioCurve({
     super.key,
     this.valueLabel,
+    this.estimatedRange,
+    this.headerAction,
     required this.points,
     required this.rate,
     required this.currency,
@@ -17,6 +19,8 @@ class PortfolioCurve extends StatelessWidget {
   });
 
   final String? valueLabel;
+  final (DateTime?, DateTime)? estimatedRange;
+  final Widget? headerAction;
   final List<ReturnPoint> points;
   final bool rate;
   final String currency, locale;
@@ -33,13 +37,30 @@ class PortfolioCurve extends StatelessWidget {
     }
     final first = verified.first.day;
     final includeOpening = !rate || first.open > 0;
+    final openingDate = first.date.subtract(const Duration(days: 1));
+    final firstPoint = includeOpening ? openingDate : first.date;
+    final lastPoint = verified.last.day.date;
+    final requestedStart = estimatedRange?.$1;
+    final requestedEnd = estimatedRange?.$2;
     final format = rate
         ? NumberFormat.decimalPercentPattern(locale: locale, decimalDigits: 2)
         : NumberFormat.simpleCurrency(locale: locale, name: currency);
 
     return SureTimeSeriesChart(
-      label: rate ? l.chartReturn : (valueLabel ?? l.chartMarketValue),
+      label: estimatedRange != null
+          ? l.chartEstimatedReturn
+          : rate
+              ? l.chartReturn
+              : (valueLabel ?? l.chartMarketValue),
       plotKey: const ValueKey('portfolio-plot'),
+      start: requestedStart != null && requestedStart.isBefore(firstPoint)
+          ? requestedStart
+          : firstPoint,
+      end: requestedEnd != null && requestedEnd.isAfter(lastPoint)
+          ? requestedEnd
+          : lastPoint,
+      headerAction: headerAction,
+      showEstimatedGaps: estimatedRange != null,
       colorBySign: rate,
       openingLabel: includeOpening
           ? l.performanceOpening(DateFormat.yMMMd(locale).format(first.date))
@@ -50,7 +71,7 @@ class PortfolioCurve extends StatelessWidget {
       points: [
         if (includeOpening)
           (
-            date: first.date.subtract(const Duration(days: 1)),
+            date: openingDate,
             value: rate ? 0.0 : first.open / scale,
           ),
         for (final p in verified)

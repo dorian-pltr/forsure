@@ -481,6 +481,7 @@
   "chartMarketValue": "Valeur de marché",
   "chartNetCapital": "Capital net",
   "chartReturn": "Rendement",
+  "chartEstimatedReturn": "Rendement estimé",
   "chartTotal": "Total",
   "returnUnavailable": "Performance indisponible",
   "bankAccountType": "Compte bancaire",

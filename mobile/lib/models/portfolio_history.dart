@@ -80,6 +80,26 @@ class PeriodReturn {
       gain == null ? null : points.last.capital! - days.first.open;
   double? get twr => points.lastOrNull?.rate;
 
+  /// Link usable daily returns across breaks in coverage for the estimated
+  /// chart. An omitted day has no point and contributes no factor.
+  List<ReturnPoint> estimateCurve() {
+    final estimate = <ReturnPoint>[];
+    var factor = 1.0;
+    for (final day in days) {
+      final openingCapital = day.open + day.deposits;
+      final closingCapital = day.close + day.withdrawals;
+      if (!day.verified || openingCapital <= 0 || closingCapital < 0) {
+        continue;
+      }
+
+      final nextFactor = factor * (closingCapital / openingCapital);
+      if (!nextFactor.isFinite) continue;
+      factor = nextFactor;
+      estimate.add(ReturnPoint(day, null, factor - 1));
+    }
+    return estimate;
+  }
+
   /// Last uninterrupted run of reconciled days, with its own opening base.
   PeriodReturn get latestVerifiedRun {
     var end = days.length;

@@ -21,6 +21,7 @@ import 'package:sure_mobile/services/portfolio_report.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
 import 'package:sure_mobile/widgets/cash_flow_donut_chart.dart';
 import 'package:sure_mobile/widgets/portfolio_curve.dart';
+import 'package:sure_mobile/widgets/sure_time_series_chart.dart';
 
 class _Auth extends AuthProvider {
   @override
@@ -34,7 +35,9 @@ class _Auth extends AuthProvider {
 }
 
 class _Fixtures extends InvestmentsService {
-  final date = DateTime.utc(2026, 10, 5);
+  _Fixtures({DateTime? date}) : date = date ?? DateTime.utc(2026, 10, 5);
+
+  final DateTime date;
   @override
   Future<List<InvestmentAccount>> positions(String token) async {
     return [
@@ -105,6 +108,9 @@ class _RetryFixture extends _Fixtures {
 }
 
 class _PartialFixtures extends _Fixtures {
+  _PartialFixtures()
+      : super(date: dayOf(DateTime.now()).subtract(const Duration(days: 30)));
+
   @override
   Future<List<InvestmentAccount>> positions(String token) async => [
         ...await super.positions(token),
@@ -300,9 +306,22 @@ void main() {
     await tester.ensureVisible(find.text('Rendement').first);
     await tester.tap(find.text('Rendement').first);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('3M'));
+    await tester.tap(find.text('3M'));
+    await tester.pumpAndSettle();
     await capture(tester, 'historique-partiel-390');
-    expect(find.byKey(const ValueKey('portfolio-plot')), findsNothing);
-    expect(find.text('1 jour vérifié'), findsOneWidget);
+    final estimated = tester.widget<SureTimeSeriesChart>(
+        find.byType(SureTimeSeriesChart));
+    expect(estimated.label, 'Rendement estimé');
+    expect(estimated.showEstimatedGaps, isTrue);
+    expect(estimated.points.skip(1).map((point) => point.date), [
+      service.date.add(const Duration(days: 2)),
+      service.date.add(const Duration(days: 4)),
+    ]);
+    expect(estimated.end!.difference(estimated.start!).inDays,
+        inInclusiveRange(89, 92));
+    expect(find.byKey(const ValueKey('portfolio-plot')), findsOneWidget);
+    expect(find.text('1 jour vérifié'), findsNothing);
     expect(find.textContaining('Jours rapprochés uniquement'), findsNothing);
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();

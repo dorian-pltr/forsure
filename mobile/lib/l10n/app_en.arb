@@ -1414,6 +1414,7 @@
   "chartMarketValue": "Market value",
   "chartNetCapital": "Net capital",
   "chartReturn": "Return",
+  "chartEstimatedReturn": "Estimated return",
   "chartTotal": "Total",
   "returnUnavailable": "Return unavailable",
   "bankAccountType": "Bank Account",
