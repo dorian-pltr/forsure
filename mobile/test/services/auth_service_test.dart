@@ -15,6 +15,23 @@ void main() {
     ApiConfig.setBaseUrl(ApiConfig.defaultBaseUrl);
   });
 
+  test('only a Sure refresh rejection invalidates the stored session', () async {
+    final service = AuthService();
+    for (final (error, rejected) in [
+      ('Invalid refresh token', true),
+      ('Proxy authentication required', false),
+    ]) {
+      final response = await _withServer(
+        '/api/v1/auth/refresh',
+        401,
+        {'error': error},
+        () => service.refreshToken(refreshToken: 'fixture', deviceInfo: {}),
+      );
+      expect(response['success'], isFalse);
+      expect(response['sessionRejected'] == true, rejected);
+    }
+  });
+
   test('login handles string errors payloads without throwing', () async {
     final result = await _loginWithResponse({
       'errors': 'Invalid login payload',

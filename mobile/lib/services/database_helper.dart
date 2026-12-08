@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
@@ -7,16 +9,28 @@ import 'log_service.dart';
 import 'telemetry_service.dart';
 
 class DatabaseHelper {
-  static final DatabaseHelper instance = DatabaseHelper._init();
-  static Database? _database;
-  static final Map<String, Map<String, dynamic>> _memoryTransactions = {};
-  static final Map<String, Map<String, dynamic>> _memoryAccounts = {};
-  static final Map<String, Map<String, dynamic>> _memoryApiCache = {};
-  static bool _webStorageLogged = false;
-  static bool _fallbackToMemory = false;
+  static final DatabaseHelper instance = DatabaseHelper._init('sure_offline.db');
+  static final _ownerDatabases = <String, DatabaseHelper>{};
+
+  /// Older unscoped account and transaction rows have no verifiable owner.
+  /// Keep their database intact and start a separate store for each identity.
+  factory DatabaseHelper.forOwner(String scope) {
+    final digest = sha256.convert(utf8.encode(scope)).toString();
+    return _ownerDatabases.putIfAbsent(
+        digest, () => DatabaseHelper._init('sure_offline_$digest.db'));
+  }
+
+  final String _fileName;
+  Database? _database;
+  Future<Database>? _opening;
+  final Map<String, Map<String, dynamic>> _memoryTransactions = {};
+  final Map<String, Map<String, dynamic>> _memoryAccounts = {};
+  final Map<String, Map<String, dynamic>> _memoryApiCache = {};
+  bool _webStorageLogged = false;
+  bool _fallbackToMemory = false;
   final LogService _log = LogService.instance;
 
-  DatabaseHelper._init();
+  DatabaseHelper._init(this._fileName);
 
   bool get _useInMemoryStore => kIsWeb || _fallbackToMemory;
 
@@ -48,7 +62,7 @@ class DatabaseHelper {
     if (_database != null) return _database!;
 
     try {
-      _database = await _initDB('sure_offline.db');
+      _database = await (_opening ??= _initDB(_fileName));
       return _database!;
     } catch (e, stackTrace) {
       if (_isMissingDatabaseFactory(e)) {
@@ -71,6 +85,8 @@ class DatabaseHelper {
         ),
       );
       rethrow;
+    } finally {
+      _opening = null;
     }
   }
 
@@ -602,6 +618,23 @@ class DatabaseHelper {
     }
 
     await batch.commit(noResult: true);
+  }
+
+  Future<void> replaceAccounts(List<Map<String, dynamic>> accounts) async {
+    if (_useInMemoryStore) {
+      _memoryAccounts.clear();
+      await insertAccounts(accounts);
+      return;
+    }
+    final db = await database;
+    await db.transaction((transaction) async {
+      await transaction.delete('accounts');
+      final batch = transaction.batch();
+      for (final account in accounts) {
+        batch.insert('accounts', account);
+      }
+      await batch.commit(noResult: true);
+    });
   }
 
   Future<List<Map<String, dynamic>>> getAccounts() async {

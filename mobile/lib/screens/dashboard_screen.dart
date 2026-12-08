@@ -70,17 +70,14 @@ class DashboardScreenState extends State<DashboardScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final accountsProvider = Provider.of<AccountsProvider>(context, listen: false);
     
-    final accessToken = await authProvider.getValidAccessToken();
-    if (accessToken == null) {
-      // Token is invalid, redirect to login
-      await authProvider.logout();
-      return;
-    }
-
-    await accountsProvider.fetchAccounts(accessToken: accessToken);
+    final token = authProvider.getValidAccessToken();
+    await accountsProvider.hydrateLocal();
+    final accessToken = await token;
+    if (!mounted) return;
+    await accountsProvider.fetchAccounts(accessToken: accessToken, forceSync: true);
     
     // Check if unauthorized
-    if (accountsProvider.errorMessage == 'unauthorized') {
+    if (mounted && accountsProvider.errorMessage == 'unauthorized') {
       await authProvider.logout();
     }
   }
@@ -206,7 +203,8 @@ class DashboardScreenState extends State<DashboardScreen> {
           // Show error state
           if (accountsProvider.accounts.isEmpty && accountsProvider.errorMessage != null &&
               accountsProvider.errorMessage != 'unauthorized') {
-            return SureStatus(title:l.dashboardErrorLoadingAccounts, detail:accountsProvider.errorMessage,onRetry:_handleRefresh);
+            return SureStatus(
+                title: l.dashboardErrorLoadingAccounts, onRetry: _loadAccounts);
           }
           if (accountsProvider.accounts.isEmpty) {
             return SureStatus(icon:Icons.account_balance_wallet_outlined,title:l.dashboardNoAccounts,detail:l.dashboardNoAccountsSubtitle,onRetry:_handleRefresh,actionLabel:l.commonRefresh);

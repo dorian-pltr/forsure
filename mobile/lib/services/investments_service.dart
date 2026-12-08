@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
@@ -7,6 +9,8 @@ import '../models/account_holding.dart';
 import '../utils/amount_parser.dart';
 import 'account_detail_service.dart';
 import 'accounts_service.dart';
+import 'cache_repository.dart';
+import '../models/portfolio_history.dart';
 
 class InvestmentLoadException implements Exception {
   const InvestmentLoadException({this.unauthorized = false});
@@ -34,12 +38,14 @@ class InvestmentWeight {
 typedef _PositionValue = ({String ticker, String? name, double value});
 
 class InvestmentsService {
-  InvestmentsService({http.Client? client})
+  InvestmentsService({http.Client? client, CacheRepository? cache})
       : _client = client ?? http.Client(),
-        _ownsClient = client == null;
+        _ownsClient = client == null,
+        _cache = cache ?? CacheRepository.instance;
 
   final http.Client _client;
   final bool _ownsClient;
+  final CacheRepository _cache;
   late final _accounts = AccountsService(client: _client);
   late final _details = AccountDetailService(client: _client);
 
@@ -48,7 +54,11 @@ class InvestmentsService {
   }
 
   Future<List<InvestmentAccount>> positions(String token) async {
-    final result = await _accounts.getAllAccounts(accessToken: token);
+    final generation = _cache.generation;
+    bool cancelled() => generation != _cache.generation;
+    final result = await _accounts.getAllAccounts(
+        accessToken: token, cancelled: cancelled);
+    if (cancelled()) throw StateError('Superseded');
     _requireSuccess(result);
 
     final accounts = (result['accounts'] as List<Account>).where((account) {
@@ -137,13 +147,54 @@ class InvestmentsService {
       ..sort((a, b) => b.percent.compareTo(a.percent));
   }
 
+  static String reportScope(List<InvestmentAccount> wallets) {
+    final accounts = wallets.map((wallet) {
+      final account = wallet.account;
+      return jsonEncode([account.id, account.currency, account.accountType]);
+    }).toList()
+      ..sort();
+    return jsonEncode(accounts);
+  }
+
+  String _reportKey(List<InvestmentAccount> wallets, DateTime? start, DateTime end) =>
+      'investments:report:v1:${jsonEncode([
+        if (start != null) isoDay(start) else null,
+        isoDay(end),
+        reportScope(wallets),
+      ])}';
+
+  Future<({PortfolioReport report, CacheSnapshot snapshot})?> readCachedReport(
+      List<InvestmentAccount> wallets, DateTime? start, DateTime end) async {
+    final generation = _cache.generation;
+    final snapshot = await _cache.read(_reportKey(wallets, start, end), allowExpired: true);
+    if (snapshot == null || snapshot.payload is! Map) return null;
+    try {
+      final report = await PortfolioReport.fromSnapshot(
+          wallets, start, end, Map<String, dynamic>.from(snapshot.payload as Map));
+      if (generation != _cache.generation) return null;
+      return (report: report, snapshot: snapshot);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<PortfolioReport> report(List<InvestmentAccount> wallets, String token,
-          DateTime? start, DateTime end, {bool Function()? cancelled}) =>
-      PortfolioReport.load(
-          PortfolioReader(_client, token, cancelled: cancelled),
-          wallets,
-          start,
-          end);
+      DateTime? start, DateTime end, {bool Function()? cancelled}) async {
+    final generation = _cache.generation;
+    bool superseded() => generation != _cache.generation || cancelled?.call() == true;
+    final snapshot = <String, Object?>{};
+    final report = await PortfolioReport.load(
+        PortfolioReader(_client, token, cancelled: superseded), wallets, start, end,
+        snapshot: snapshot);
+    if (!superseded()) {
+      await _cache.write(
+          _reportKey(wallets, start, end),
+          snapshot,
+          ttl: CacheTtls.investmentsReport,
+          tags: const [CacheTags.investments, CacheTags.accounts, CacheTags.transactions]);
+    }
+    return report;
+  }
 
   void _requireSuccess(Map<String, dynamic> response) {
     if (response['success'] != true) {

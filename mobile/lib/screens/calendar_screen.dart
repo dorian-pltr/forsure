@@ -9,10 +9,12 @@ import '../models/transaction.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/transaction_splits_provider.dart';
 import '../services/transactions_service.dart';
+import '../services/cache_repository.dart';
+import '../widgets/sure_app_bar_title.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/log_service.dart';
-import '../utils/amount_parser.dart';
+import '../widgets/money_text.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/money_masker.dart';
 import '../utils/finance_display.dart';
@@ -35,9 +37,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
   Account? _selectedAccount;
   DateTime _currentMonth = DateTime.now();
-  Map<String, double> _dailyChanges = {};
+  Map<String, double?> _dailyChanges = {};
   bool _isLoading = false;
   bool _hasHistory = false;
+  bool _historyFailed = false;
+  DateTime? _historyUpdatedAt;
+  String? _displayedHistoryKey;
   int _loadRevision = 0;
   String _accountType = 'asset'; // 'asset' or 'liability'
   DateTime? _selectedDate; // Track selected date for tap interaction
@@ -93,16 +98,50 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final start = DateTime(_currentMonth.year, _currentMonth.month);
     final end = DateTime(start.year, start.month + 1, 0);
     final iso = DateFormat('yyyy-MM-dd', 'en');
+    final cache = CacheRepository.instance;
+    final key = 'activity:calendar:${account.id}:${iso.format(start)}';
+    final generation = cache.generation;
+    bool isCurrent() =>
+        mounted && revision == _loadRevision && generation == cache.generation;
     setState(() {
       _isLoading = true;
-      _hasHistory = false;
-      _dailyChanges = {};
-      _transactions = [];
+      _historyFailed = false;
+      if (_displayedHistoryKey != key) {
+        _hasHistory = false;
+        _historyUpdatedAt = null;
+        _dailyChanges = {};
+        _transactions = [];
+      }
+      _displayedHistoryKey = key;
     });
+    void displayRows(List<Transaction> rows, DateTime fetchedAt) {
+      _transactions = rows;
+      _hasHistory = true;
+      _historyUpdatedAt = fetchedAt;
+      _calculateDailyChanges(rows);
+    }
 
     try {
-      final token = await context.read<AuthProvider>().getValidAccessToken();
-      if (token == null || !mounted || revision != _loadRevision) return;
+      final pendingToken = context.read<AuthProvider>().getValidAccessToken();
+      if (!_hasHistory) {
+        final snapshot = await cache.read(key, allowExpired: true);
+        if (!isCurrent()) return;
+        if (snapshot?.payload case final List rows) {
+          try {
+            displayRows(rows.map((row) =>
+                Transaction.fromJson(Map<String, dynamic>.from(row as Map))).toList(),
+                snapshot!.fetchedAt);
+          } catch (_) {
+            // A live request can replace an unreadable snapshot.
+          }
+        }
+      }
+      final token = await pendingToken;
+      if (!isCurrent()) return;
+      if (token == null) {
+        _historyFailed = true;
+        return;
+      }
       final service = TransactionsService(client: _client);
       final rows = <Transaction>[];
       var page = 1;
@@ -116,7 +155,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
           page: page,
           perPage: 100,
         );
-        if (!mounted || revision != _loadRevision || response['success'] != true) {
+        if (!isCurrent()) return;
+        if (response['success'] != true) {
+          _historyFailed = true;
           return;
         }
         rows.addAll(response['transactions'] as List<Transaction>);
@@ -126,20 +167,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
             : page;
         page++;
       } while (page <= lastPage);
-      _transactions = rows;
-      _hasHistory = true;
-      _calculateDailyChanges(rows);
+      displayRows(rows, DateTime.now());
+      await cache.write(key, rows.map((row) => row.toJson()).toList(),
+          ttl: CacheTtls.activity, tags: const [CacheTags.transactions]);
     } catch (e) {
+      if (isCurrent()) _historyFailed = true;
       _log.warning('CalendarScreen', 'History request failed with ${e.runtimeType}');
     } finally {
-      if (mounted && revision == _loadRevision) {
+      if (isCurrent()) {
         setState(() => _isLoading = false);
       }
     }
   }
 
   void _calculateDailyChanges(List<Transaction> transactions) {
-    final changes = <String, double>{};
+    final changes = <String, double?>{};
 
     _log.debug('CalendarScreen',
         'Starting to calculate daily changes for ${transactions.length} transactions');
@@ -161,11 +203,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
         final date = DateTime.parse(transaction.date);
         final dateKey = DateFormat('yyyy-MM-dd').format(date);
 
-        final raw = double.tryParse(transaction.amountDecimal ?? '') ??
-            AmountParser.parse(transaction.amount, locale: 'en').value;
-        final amount = transaction.isIncome ? raw.abs() : -raw.abs();
-
-        changes[dateKey] = (changes[dateKey] ?? 0.0) + amount;
+        final amount = transactionDisplayAmount(transaction);
+        if (amount == null || transaction.currency != _selectedAccount?.currency) {
+          changes[dateKey] = null;
+        } else if (!changes.containsKey(dateKey) || changes[dateKey] != null) {
+          changes[dateKey] = (changes[dateKey] ?? 0.0) + amount;
+        }
       } catch (e) {
         final sanitizedError = LogService.sanitize(e.toString());
         final errorSummary = sanitizedError.length > 120
@@ -283,29 +326,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Widget _buildTransactionTile(Transaction transaction, bool hideAmounts) {
-    // Parse amount to determine if positive or negative
-    var isNegative = false;
-    try {
-      isNegative = AmountParser.parse(transaction.amount).value < 0;
-    } on FormatException {
-      // Keep the dialog renderable if the server returns a malformed amount.
-    }
-
-    // For asset accounts, flip the sign interpretation
-    if (_selectedAccount?.isAsset == true ||
-        _selectedAccount?.isLiability == true) {
-      isNegative = !isNegative;
-    }
-
-    final isExpense = isNegative;
-    final iconData = isExpense ? Icons.remove_circle : Icons.add_circle;
-    final iconColor = isExpense ? Colors.red : Colors.green;
-    final amountColor = isExpense ? Colors.red.shade700 : Colors.green.shade700;
+    final amount = transactionDisplayAmount(transaction);
+    final trend = SureMoney.trendForAmount(amount);
+    final iconData = switch (trend) {
+      MoneyTrend.outflow => Icons.remove_circle,
+      MoneyTrend.inflow => Icons.add_circle,
+      MoneyTrend.neutral => Icons.receipt_long_outlined,
+    };
+    final amountColor = SureMoney.color(context, trend);
 
     return ListTile(
       leading: Icon(
         iconData,
-        color: iconColor,
+        color: amountColor,
         size: 28,
       ),
       title: Text(
@@ -327,7 +360,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
           : null,
       trailing: Text(
         MoneyMasker.mask(
-          transaction.amount,
+          amount == null ? '—' : displayMoney(context, amount, transaction.currency),
           hidden: hideAmounts,
         ),
         style: TextStyle(
@@ -343,7 +376,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final yearMonth = DateFormat('yyyy-MM').format(_currentMonth);
 
     _dailyChanges.forEach((date, change) {
-      if (date.startsWith(yearMonth)) {
+      if (date.startsWith(yearMonth) && change != null) {
         total += change;
       }
     });
@@ -361,10 +394,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ? _selectedAccount?.id
         : null;
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
+    final hasNativeTotal = _hasHistory && _transactions.every(
+        (row) => row.currency == _selectedAccount?.currency) &&
+        _dailyChanges.values.every((change) => change != null);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.calendarShortTitle),
+        title: SureAppBarTitle(
+          title: l.calendarShortTitle,
+          updatedAt: _historyUpdatedAt,
+          isRefreshing: _isLoading,
+          errorText: _historyFailed ? l.refreshFailed : null,
+          onRetry: _historyFailed ? _loadTransactionsForAccount : null,
+        ),
       ),
       body: Column(
         children: [
@@ -519,15 +561,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
                 Text(
                   MoneyMasker.mask(
-                    _hasHistory ? _formatCurrency(_getTotalForMonth()) : '—',
+                    hasNativeTotal ? _formatCurrency(_getTotalForMonth()) : '—',
                     hidden: hideAmounts,
                   ),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: !_hasHistory
+                        color: !hasNativeTotal
                             ? colorScheme.onSurfaceVariant
-                            : _getTotalForMonth() >= 0
-                                ? Colors.green
-                                : Colors.red,
+                            : SureMoney.color(context,
+                                SureMoney.trendForAmount(_getTotalForMonth())),
                         fontWeight: FontWeight.bold,
                       ),
                 ),
@@ -537,7 +578,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
           // Calendar
           Expanded(
-            child: _isLoading
+            child: _isLoading && !_hasHistory
                 ? const SureLoading()
                 : _buildCalendar(colorScheme, hideAmounts),
           ),
@@ -611,7 +652,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     final date = DateTime(
                         _currentMonth.year, _currentMonth.month, dayNumber);
                     final dateKey = DateFormat('yyyy-MM-dd').format(date);
-                    final change = _dailyChanges[dateKey] ?? 0.0;
+                    final change = _dailyChanges[dateKey];
                     final hasChange = _dailyChanges.containsKey(dateKey);
 
                     return Expanded(
@@ -634,7 +675,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
-  Widget _buildDayCell(DateTime date, int day, double change, bool hasChange,
+  Widget _buildDayCell(DateTime date, int day, double? change, bool hasChange,
       ColorScheme colorScheme, bool hideAmounts) {
     Color? backgroundColor;
     Color? textColor;
@@ -645,14 +686,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
         _selectedDate!.month == date.month &&
         _selectedDate!.day == date.day;
 
-    if (hasChange) {
-      if (change > 0) {
-        backgroundColor = Colors.green.withValues(alpha: 0.2);
-        textColor = Colors.green.shade700;
-      } else if (change < 0) {
-        backgroundColor = Colors.red.withValues(alpha: 0.2);
-        textColor = Colors.red.shade700;
-      }
+    if (change != null && change != 0) {
+      textColor = SureMoney.color(context, SureMoney.trendForAmount(change));
+      backgroundColor = textColor.withValues(alpha: 0.12);
     }
 
     return GestureDetector(
@@ -689,7 +725,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       MoneyMasker.mask(
-                        _formatAmount(change),
+                        change == null ? '—' : _formatAmount(change),
                         hidden: hideAmounts,
                       ),
                       style: TextStyle(

@@ -113,23 +113,17 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
     final transactionsProvider =
         Provider.of<TransactionsProvider>(context, listen: false);
 
-    final accessToken = await authProvider.getValidAccessToken();
-    if (accessToken == null) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:
-                Text(AppLocalizations.of(context).transactionsListAuthFailed),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-      return;
+    final token = authProvider.getValidAccessToken();
+    if (authProvider.isAuthenticated) {
+      await transactionsProvider.fetchTransactions(
+          accessToken: null, accountId: widget.account.id);
     }
-
+    final accessToken = await token;
+    if (!mounted || accessToken == null) return;
     await transactionsProvider.fetchTransactions(
       accessToken: accessToken,
       accountId: widget.account.id,
+      forceSync: true,
     );
     if (!mounted) return;
 
@@ -141,7 +135,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
       accessToken: accessToken,
       transactionIds: [
         for (final t in transactionsProvider.offlineTransactions)
-          if (t.splitParent == true && t.id != null) t.id!,
+          if (t.accountId == widget.account.id && t.splitParent == true && t.id != null)
+            t.id!,
       ],
     ));
   }

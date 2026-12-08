@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
+import '../utils/amount_parser.dart';
 import '../utils/json_parsing.dart';
+import '../utils/split_math.dart';
 
 class Account {
   final String id;
@@ -75,6 +79,8 @@ class Account {
         'name': name,
         'balance': balance,
         'balance_cents': balanceCents,
+        'cash_balance': cashBalance,
+        'cash_balance_cents': cashBalanceCents,
         'currency': currency,
         'classification': classification,
         'account_type': accountType,
@@ -91,13 +97,18 @@ class Account {
   bool get isAsset => classification == 'asset';
   bool get isLiability => classification == 'liability';
 
-  double get balanceAsDouble {
+  double get balanceAsDouble => balanceAmount ?? 0;
+
+  double? get balanceAmount {
+    final units = balanceCents;
+    if (units != null) {
+      return units / math.pow(10, SplitMath.currencyDecimals(currency));
+    }
     try {
-      // Remove commas and any other non-numeric characters except dots and minus signs
-      final cleanedBalance = balance.replaceAll(RegExp(r'[^\d.-]'), '');
-      return double.parse(cleanedBalance);
-    } catch (e) {
-      return 0.0;
+      final amount = AmountParser.parse(balance, locale: 'en').value;
+      return amount.isFinite ? amount : null;
+    } on FormatException {
+      return null;
     }
   }
 

@@ -57,6 +57,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   DateTime? _lastPositionsAt;
   bool _isRefreshing = false;
   bool _isPositionsLoading = false;
+  bool _hasPositionsError = false;
+  bool _forceHistoryRefresh = false;
   bool _isHistoryLoading = false;
   bool _hasHistoryError = false;
   Future<PortfolioReport>? _history;
@@ -122,7 +124,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             return InvestmentAccount(account, positions);
           })
           .toList();
-      if (decoded.isNotEmpty && _cachedPositions == null) {
+      if (_cachedPositions == null) {
         setState(() {
           _cachedPositions = decoded;
           _lastPositionsAt = snap.fetchedAt;
@@ -160,12 +162,26 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Future<List<InvestmentAccount>> _loadPositions() async {
     _isPositionsLoading = true;
+    _hasPositionsError = false;
+    final generation = _cache.generation;
     try {
       final result = await _service.positions(await _token());
+      if (!mounted || generation != _cache.generation) return result;
+      final previous = _cachedPositions;
+      if (previous != null &&
+          InvestmentsService.reportScope(previous) != InvestmentsService.reportScope(result)) {
+        _revision++;
+        _recentReports.clear();
+        _reportLoadedAt.clear();
+        _history = null;
+      }
       _cachedPositions = result;
       _lastPositionsAt = DateTime.now();
       unawaited(_persistPositionsToDisk(result));
       return result;
+    } catch (_) {
+      if (mounted && generation == _cache.generation) _hasPositionsError = true;
+      rethrow;
     } finally {
       _isPositionsLoading = false;
       if (mounted) setState(() {});
@@ -181,13 +197,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   Future<void> _refresh() async {
-    if (_isRefreshing) return;
+    if (_isRefreshing || _isPositionsLoading) return;
     _isRefreshing = true;
     final next = _loadPositions();
     setState(() {
       _revision++;
-      _recentReports.clear();
-      _reportLoadedAt.clear();
+      _forceHistoryRefresh = true;
       _hasHistoryError = false;
       _positions = next;
       _history = null;
@@ -315,23 +330,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           updatedAt: _reportLoadedAt[_range()] ?? _lastPositionsAt,
           isRefreshing:
               _isRefreshing || _isPositionsLoading || _isHistoryLoading,
-          refreshingLabel:
-              (_isHistoryLoading && !_isRefreshing && !_isPositionsLoading)
-                  ? (l.localeName.startsWith('fr')
-                      ? 'Chargement…'
-                      : 'Loading…')
+          errorText: _hasPositionsError || _hasHistoryError ? l.refreshFailed : null,
+          onRetry: _hasPositionsError
+              ? _refresh
+              : _hasHistoryError
+                  ? _retryHistory
                   : null,
-          errorText: _hasHistoryError
-              ? (l.localeName.startsWith('fr')
-                  ? 'Actualisation impossible · Réessayer'
-                  : 'Refresh failed · Try Again')
-              : null,
-          onRetry: _hasHistoryError
-              ? () => setState(() {
-                    _hasHistoryError = false;
-                    _history = null;
-                  })
-              : null,
         ),
         actions: widget.appBarActions ??
             [
@@ -381,17 +385,14 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             final isPeriodLoading =
                                 snap.connectionState != ConnectionState.done &&
                                     cachedForRange == null;
-                            final report = cachedForRange ?? snap.data;
-                            final status = snap.hasError &&
-                                    report == null &&
+                            final report = cachedForRange;
+                            final status = snap.connectionState == ConnectionState.done &&
+                                    snap.hasError && report == null &&
                                     _view != _View.positions
                                 ? _error(
                                     l,
                                     snap.error,
-                                    () => setState(() {
-                                          _hasHistoryError = false;
-                                          _history = null;
-                                        }))
+                                    _retryHistory)
                                 : isPeriodLoading &&
                                         report == null &&
                                         _view != _View.positions &&
@@ -411,7 +412,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                             accounts, l, hidden, report,
                                             isLoading: isPeriodLoading &&
                                                 !_isRefreshing)
-                                      else if (report != null)
+                                      else
                                         ..._performanceView(
                                             accounts, l, hidden, report,
                                             isLoading: isPeriodLoading &&
@@ -485,51 +486,73 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     };
   }
 
+  void _retryHistory() {
+    setState(() {
+      _revision++;
+      _forceHistoryRefresh = true;
+      _hasHistoryError = false;
+      _history = null;
+    });
+  }
+
+  void _rememberReport((DateTime?, DateTime) range, PortfolioReport report,
+      DateTime fetchedAt) {
+    if (!_recentReports.containsKey(range) && _recentReports.length >= 6) {
+      final oldest = _recentReports.keys.first;
+      _recentReports.remove(oldest);
+      _reportLoadedAt.remove(oldest);
+    }
+    _recentReports[range] = report;
+    _reportLoadedAt[range] = fetchedAt;
+  }
+
   Future<PortfolioReport> _loadHistory(List<InvestmentAccount> wallets) async {
     final range = _range();
-    final cached = _recentReports[range];
-    if (cached != null) return cached;
+    final forceRefresh = _forceHistoryRefresh;
+    _forceHistoryRefresh = false;
     final revision = _revision;
-    if (!_isHistoryLoading || _hasHistoryError) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            revision == _revision &&
-            (!_isHistoryLoading || _hasHistoryError)) {
-          setState(() {
-            _isHistoryLoading = true;
-            _hasHistoryError = false;
-          });
-        }
-      });
+    final generation = _cache.generation;
+    bool isCurrent() =>
+        mounted && revision == _revision && generation == _cache.generation;
+    final inMemory = _recentReports[range];
+    final loadedAt = _reportLoadedAt[range];
+    if (!forceRefresh && inMemory != null && loadedAt != null &&
+        DateTime.now().difference(loadedAt) <= CacheTtls.investmentsReport) {
+      return inMemory;
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (isCurrent()) {
+        setState(() {
+          _isHistoryLoading = true;
+          _hasHistoryError = false;
+        });
+      }
+    });
     try {
-      final report = await _service.report(
-          wallets, await _token(), range.$1, range.$2,
-          cancelled: () => !mounted || revision != _revision);
-      if (mounted && revision == _revision) {
-        if (_recentReports.length >= 6) {
-          final oldest = _recentReports.keys.first;
-          _recentReports.remove(oldest);
-          _reportLoadedAt.remove(oldest);
+      if (inMemory == null) {
+        final disk = await _service.readCachedReport(wallets, range.$1, range.$2);
+        if (!isCurrent()) throw StateError('Superseded');
+        if (disk != null) {
+          setState(() => _rememberReport(range, disk.report, disk.snapshot.fetchedAt));
+          if (!forceRefresh && disk.snapshot.isFreshAt(DateTime.now())) {
+            return disk.report;
+          }
         }
-        _recentReports[range] = report;
-        _reportLoadedAt[range] = DateTime.now();
+      }
+      final token = await _token();
+      if (!isCurrent()) throw StateError('Superseded');
+      final report = await _service.report(
+          wallets, token, range.$1, range.$2, cancelled: () => !isCurrent());
+      if (isCurrent()) {
+        _rememberReport(range, report, DateTime.now());
         _hasHistoryError = false;
       }
       return report;
     } catch (_) {
-      if (mounted && revision == _revision) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && revision == _revision && !_hasHistoryError) {
-            setState(() => _hasHistoryError = true);
-          }
-        });
-      }
+      if (isCurrent()) _hasHistoryError = true;
       rethrow;
     } finally {
-      if (mounted && revision == _revision) {
-        setState(() => _isHistoryLoading = false);
-      }
+      if (isCurrent()) setState(() => _isHistoryLoading = false);
     }
   }
 
@@ -601,7 +624,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     PeriodReturn? r,
     String c,
     bool hidden, {
-    double? positionValue,
     bool allowEstimated = false,
     String? prefix,
     TextStyle? style,
@@ -613,18 +635,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }) {
     final gain = r?.gain ?? (allowEstimated ? r?.estimatedGain : null);
     final twr = r?.twr ?? (allowEstimated ? r?.estimatedTwr : null);
-    final hideContradictoryMicroTwr = positionValue != null &&
-        positionValue < 5.0 &&
-        gain != null &&
-        twr != null &&
-        gain != 0 &&
-        twr != 0 &&
-        (gain < 0) != (twr < 0);
     final amountVal = gain == null ? null : gain / minorScale(c);
     final amountStr = amountVal == null
         ? null
         : '${!hidden && gain! > 0 ? "+" : ""}${_money(amountVal, c, hidden)}';
-    final percentVal = (twr != null && !hideContradictoryMicroTwr) ? twr : null;
+    final percentVal = twr;
     final percentStr = percentVal == null
         ? null
         : '${!hidden && percentVal > 0 ? "+" : ""}${_ratio(percentVal, hidden)}';
@@ -686,7 +701,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     _period,
                     {
                       6: l.performanceRangeToday,
-                      7: l.localeName.startsWith('fr') ? '7J' : '7D',
+                      7: l.performanceWeekShort,
                       0: l.oneMonth,
                       1: l.threeMonths,
                       2: l.investmentsYearToDate,
@@ -970,7 +985,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         r,
                         c,
                         hidden,
-                        positionValue: value,
                         allowEstimated: useEstimated,
                         prefix: useEstimated ? '~' : null,
                         style: theme.labelMedium,
@@ -1075,7 +1089,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final lastPriceStr = _apiPrice(g.lots.first.holding.price, c, hidden);
     final totalQtyStr = q == null ? '—' : quantity(q.toString());
     final palette = SureColors.of(sheetContext).palette;
-    final isFr = l.localeName.startsWith('fr');
 
     Widget kpiTile(String label, String val) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1179,10 +1192,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       children: [
                         Text(
                           _period == 4
-                              ? (isFr
-                                  ? 'Gain total (réalisé inclus) :'
-                                  : 'All-time gain (incl. realized):')
-                              : '${l.periodGain} :',
+                              ? l.positionFullHistoryGain
+                              : l.periodGain,
                           style: theme.bodySmall
                               ?.copyWith(color: palette.textSecondary),
                         ),
@@ -1218,16 +1229,14 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                         child: kpiTile(
-                            isFr ? 'Total investi' : 'Total invested',
+                            l.performanceTotalInvested,
                             _money(cost, c, hidden))),
                   ]),
                   const SizedBox(height: 16),
                   // Compact wallet distribution
                   SureListGroup(
                     header: g.lots.length > 1
-                        ? (isFr
-                            ? 'Répartition (${g.lots.length} portefeuilles)'
-                            : 'Holdings (${g.lots.length} wallets)')
+                        ? l.positionWalletBreakdown(g.lots.length)
                         : g.lots.first.wallet.account.name,
                     children: [
                       for (final p in g.lots)
@@ -1268,9 +1277,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       tilePadding: const EdgeInsets.symmetric(horizontal: 4),
                       childrenPadding: const EdgeInsets.only(bottom: 8),
                       title: Text(
-                        isFr
-                            ? 'Détails avancés & opérations'
-                            : 'Advanced details & trades',
+                        l.positionAdvancedDetails,
                         style: theme.labelLarge
                             ?.copyWith(color: palette.textSecondary),
                       ),
@@ -1555,7 +1562,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   List<Widget> _performanceView(List<InvestmentAccount> wallets,
-      AppLocalizations l, bool hidden, PortfolioReport report,
+      AppLocalizations l, bool hidden, PortfolioReport? report,
       {bool isLoading = false}) {
     final types = wallets.map((w) => w.account.accountType).toSet();
     final type = types.contains(_performanceType) ? _performanceType : null;
@@ -1566,6 +1573,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         visible.where((w) => w.account.id == _performanceWallet).firstOrNull;
     final investedOnly = !_includeCash;
     List<ReturnDay> walletSeries(WalletKey key) {
+      if (report == null) return [];
       if (investedOnly) {
         final invested = report.cryptoInvested[key];
         return invested ?? <ReturnDay>[];
@@ -1573,22 +1581,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       return report.wallets[key] ?? <ReturnDay>[];
     }
     final range = _range();
-    final year = DateTime.now().year;
     final palette = SureColors.of(context).palette;
-    final isFr = l.localeName.startsWith('fr');
-    final quickPeriods = <(int, String)>[
-      (6, l.performanceRangeToday),
-      (7, isFr ? '7J' : '7D'),
-      (0, '1M'),
-      (1, '3M'),
-      (2, l.performanceRangeYtd),
-      (3, isFr ? '1A' : '1Y'),
-      (4, l.allTime),
-    ];
-    final extraPeriods = {
-      5: l.customDates,
-      for (var y = year - 1; y >= year - 5; y--) y: '$y'
-    };
     return [
       // Single compact filter bar (wallet selector + type chips)
       SingleChildScrollView(
@@ -1671,6 +1664,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         value: _includeCash,
         onChanged: _setIncludeCash,
       ),
+      if (report != null)
       for (final c in (scope == null
           ? visible.map((w) => w.account.currency).toSet()
           : {scope.account.currency}))
@@ -1885,81 +1879,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     else
                       Text('••••', style: theme.headlineMedium),
                     const SizedBox(height: 10),
-                    // Compact Trade Republic / Apple Stocks range bar under the chart
-                    Container(
-                      padding: const EdgeInsets.only(top: 8),
-                      decoration: BoxDecoration(
-                        border: Border(
-                            top: BorderSide(color: palette.borderSecondary)),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  for (final p in quickPeriods)
-                                    Padding(
-                                      padding: const EdgeInsetsDirectional.only(
-                                          end: 2),
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(8),
-                                        onTap: () => _selectPeriod(p.$1),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 6),
-                                          decoration: BoxDecoration(
-                                            color: _period == p.$1
-                                                ? palette.surfaceInset
-                                                : Colors.transparent,
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
-                                          child: Text(
-                                            p.$2,
-                                            style: theme.labelMedium?.copyWith(
-                                              fontWeight: _period == p.$1
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                              color: _period == p.$1
-                                                  ? palette.textPrimary
-                                                  : palette.textSecondary,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          PopupMenuButton<int>(
-                            tooltip: l.navMore,
-                            onSelected: _selectPeriod,
-                            itemBuilder: (_) => [
-                              for (final p in extraPeriods.entries)
-                                CheckedPopupMenuItem<int>(
-                                  checked: p.key == _period,
-                                  value: p.key,
-                                  child: Text(p.value),
-                                )
-                            ],
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 6),
-                              child: Icon(
-                                Icons.date_range_outlined,
-                                size: 17,
-                                color: extraPeriods.containsKey(_period)
-                                    ? palette.textPrimary
-                                    : palette.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                     if (cashAtClose != null) ...[
                       const SizedBox(height: 8),
                       Text(l.cashAtClose(_date(last), cash(cashAtClose)),
@@ -2006,7 +1925,101 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     ],
                   ]));
         }),
+      _performancePeriods(l),
     ];
+  }
+
+  Widget _performancePeriods(AppLocalizations l) {
+    final year = DateTime.now().year;
+    final palette = SureColors.of(context).palette;
+    final quickPeriods = <(int, String)>[
+      (6, l.performanceRangeToday),
+      (7, l.performanceWeekShort),
+      (0, '1M'),
+      (1, '3M'),
+      (2, l.performanceRangeYtd),
+      (3, l.performanceYearShort),
+      (4, l.allTime),
+    ];
+    final extraPeriods = {
+      5: l.customDates,
+      for (var y = year - 1; y >= year - 5; y--) y: '$y'
+    };
+    final theme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.only(top: 8),
+      decoration: BoxDecoration(
+        border: Border(
+            top: BorderSide(color: palette.borderSecondary)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final p in quickPeriods)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                          end: 2),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _selectPeriod(p.$1),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: _period == p.$1
+                                ? palette.surfaceInset
+                                : Colors.transparent,
+                            borderRadius:
+                                BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            p.$2,
+                            style: theme.labelMedium?.copyWith(
+                              fontWeight: _period == p.$1
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: _period == p.$1
+                                  ? palette.textPrimary
+                                  : palette.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          PopupMenuButton<int>(
+            tooltip: l.navMore,
+            onSelected: _selectPeriod,
+            itemBuilder: (_) => [
+              for (final p in extraPeriods.entries)
+                CheckedPopupMenuItem<int>(
+                  checked: p.key == _period,
+                  value: p.key,
+                  child: Text(p.value),
+                )
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 6, vertical: 6),
+              child: Icon(
+                Icons.date_range_outlined,
+                size: 17,
+                color: extraPeriods.containsKey(_period)
+                    ? palette.textPrimary
+                    : palette.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _error(AppLocalizations l, Object? error, VoidCallback retry) {

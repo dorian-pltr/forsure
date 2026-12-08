@@ -14,6 +14,7 @@ class TagsProvider with ChangeNotifier {
 
   List<TransactionTag> _tags = [];
   bool _isLoading = false;
+  bool _isDisposed = false;
   String? _error;
   bool _hasFetched = false;
   DateTime? _lastFetchedAt;
@@ -27,7 +28,9 @@ class TagsProvider with ChangeNotifier {
     required String accessToken,
     bool forceRefresh = false,
   }) async {
-    if (_isLoading) return;
+    if (_isLoading || _isDisposed) return;
+    final generation = _cache.generation;
+    bool isCurrent() => !_isDisposed && generation == _cache.generation;
     if (!forceRefresh &&
         _hasFetched &&
         _lastFetchedAt != null &&
@@ -37,6 +40,7 @@ class TagsProvider with ChangeNotifier {
 
     if (_tags.isEmpty) {
       final snap = await _cache.read(_cacheKey, allowExpired: true);
+      if (!isCurrent()) return;
       if (snap?.payload is List) {
         _tags = (snap!.payload as List)
             .whereType<Map>()
@@ -58,6 +62,7 @@ class TagsProvider with ChangeNotifier {
     try {
       final result = await _tagsService.getTags(accessToken: accessToken);
 
+      if (!isCurrent()) return;
       if (result['success'] == true) {
         _tags = (result['tags'] as List? ?? const []).cast<TransactionTag>();
         _hasFetched = true;
@@ -77,13 +82,14 @@ class TagsProvider with ChangeNotifier {
         _log.error('TagsProvider', 'Failed to fetch tags: ${result['error']}');
       }
     } catch (e) {
+      if (!isCurrent()) return;
       if (_tags.isEmpty) {
         _error = 'Failed to load tags';
       }
       _log.error('TagsProvider', 'Exception fetching tags: $e');
     } finally {
       _isLoading = false;
-      notifyListeners();
+      if (!_isDisposed) notifyListeners();
     }
   }
 
@@ -94,4 +100,10 @@ class TagsProvider with ChangeNotifier {
     _error = null;
     notifyListeners();
   }
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
 }

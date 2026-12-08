@@ -14,6 +14,7 @@ class CategoriesProvider with ChangeNotifier {
 
   List<models.Category> _categories = [];
   bool _isLoading = false;
+  bool _isDisposed = false;
   String? _error;
   bool _hasFetched = false;
   DateTime? _lastFetchedAt;
@@ -24,7 +25,9 @@ class CategoriesProvider with ChangeNotifier {
   bool get hasFetched => _hasFetched;
 
   Future<void> fetchCategories({required String accessToken}) async {
-    if (_isLoading) return;
+    if (_isLoading || _isDisposed) return;
+    final generation = _cache.generation;
+    bool isCurrent() => !_isDisposed && generation == _cache.generation;
     if (_hasFetched &&
         _lastFetchedAt != null &&
         DateTime.now().difference(_lastFetchedAt!) <= CacheTtls.references) {
@@ -33,6 +36,7 @@ class CategoriesProvider with ChangeNotifier {
 
     if (_categories.isEmpty) {
       final snap = await _cache.read(_cacheKey, allowExpired: true);
+      if (!isCurrent()) return;
       if (snap?.payload is List) {
         _categories = (snap!.payload as List)
             .whereType<Map>()
@@ -56,6 +60,7 @@ class CategoriesProvider with ChangeNotifier {
         accessToken: accessToken,
       );
 
+      if (!isCurrent()) return;
       if (result['success'] == true) {
         _categories = result['categories'] as List<models.Category>;
         _hasFetched = true;
@@ -75,13 +80,14 @@ class CategoriesProvider with ChangeNotifier {
         _log.error('CategoriesProvider', 'Failed to fetch categories: ${result['error']}');
       }
     } catch (e) {
+      if (!isCurrent()) return;
       if (_categories.isEmpty) {
         _error = 'Failed to load categories';
       }
       _log.error('CategoriesProvider', 'Exception fetching categories: $e');
     } finally {
       _isLoading = false;
-      notifyListeners();
+      if (!_isDisposed) notifyListeners();
     }
   }
 
@@ -92,4 +98,10 @@ class CategoriesProvider with ChangeNotifier {
     _error = null;
     notifyListeners();
   }
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
 }

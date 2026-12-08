@@ -7,7 +7,12 @@ import 'database_helper.dart';
 import 'log_service.dart';
 
 class OfflineStorageService {
-  final DatabaseHelper _dbHelper = DatabaseHelper.instance;
+  OfflineStorageService({String? ownerScope})
+      : _dbHelper = ownerScope == null
+            ? DatabaseHelper.instance
+            : DatabaseHelper.forOwner(ownerScope);
+
+  final DatabaseHelper _dbHelper;
   final Uuid _uuid = const Uuid();
   final LogService _log = LogService.instance;
 
@@ -328,6 +333,9 @@ class OfflineStorageService {
   Future<void> saveAccounts(List<Account> accounts) async {
     await _dbHelper.insertAccounts(accounts.map(_cachedAccount).toList());
   }
+
+  Future<void> replaceAccounts(List<Account> accounts) =>
+      _dbHelper.replaceAccounts(accounts.map(_cachedAccount).toList());
 
   Future<List<Account>> getAccounts() async {
     final accountMaps = await _dbHelper.getAccounts();

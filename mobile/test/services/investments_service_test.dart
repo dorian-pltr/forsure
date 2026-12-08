@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:sure_mobile/models/account.dart';
 import 'package:sure_mobile/models/account_holding.dart';
 import 'package:sure_mobile/services/api_config.dart';
+import 'package:sure_mobile/services/cache_repository.dart';
 import 'package:sure_mobile/services/investments_service.dart';
 
 Account _account(String id,
@@ -41,6 +42,48 @@ http.Response _json(Object body) => http.Response(
 void main() {
   setUp(() => ApiConfig.setBaseUrl('https://sure.example.test'));
   tearDown(() => ApiConfig.setBaseUrl(ApiConfig.defaultBaseUrl));
+
+  test('reopens a complete portfolio report offline for the same range only', () async {
+    final persistence = MemoryCachePersistence();
+    final cache = CacheRepository(persistence: persistence);
+    final wallets = [
+      InvestmentAccount(_account('retirement', currency: 'USD'), []),
+      InvestmentAccount(_account('savings', currency: 'JPY'), []),
+    ];
+    final start = DateTime.utc(2026, 2, 1);
+    final end = DateTime.utc(2026, 2, 3);
+    final service = InvestmentsService(
+        cache: cache,
+        client: MockClient((request) async {
+          final path = request.url.pathSegments.last;
+          final account = request.url.queryParameters['account_id'];
+          final currency = account == 'retirement' ? 'USD' : 'JPY';
+          return _json({
+            path: [
+              if (path == 'balances') {
+                'date': '2026-02-02',
+                'currency': currency,
+                'start_balance_cents': 1000,
+                'end_balance_cents': 1100,
+                'net_market_flows_cents': 100,
+                'start_non_cash_balance_cents': 0,
+                'end_non_cash_balance_cents': 0,
+              },
+            ],
+            'pagination': {'total_pages': 1},
+          });
+        }));
+    final live = await service.report(wallets, 'fake', start, end);
+    final offline = InvestmentsService(
+        cache: CacheRepository(persistence: persistence),
+        client: MockClient((request) async => throw StateError('offline')));
+    final restored = await offline.readCachedReport(wallets.reversed.toList(), start, end);
+    expect(restored?.report.wallets.keys.toSet(), live.wallets.keys.toSet());
+    expect(restored?.report.byCurrency('USD').twr, closeTo(0.1, 1e-10));
+    expect(restored?.report.byCurrency('JPY').gain, 100);
+    expect(await offline.readCachedReport(wallets, start, end.add(const Duration(days: 1))), isNull);
+    expect(await offline.readCachedReport([wallets.first], start, end), isNull);
+  });
 
   test('combines the same ticker across accounts and keeps currencies separate',
       () {

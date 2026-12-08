@@ -44,8 +44,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    final user = context.read<AuthProvider>().user;
-    CacheRepository.instance.ensureDefaultScope(userId: user?.id);
+    final identity = context.read<AuthProvider>().cacheIdentity;
+    CacheRepository.instance.ensureDefaultScope(userId: identity);
   }
 
   @override
@@ -227,16 +227,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                             isRefreshing: accounts.isLoading,
                             refreshingLabel: accounts.isInitializing &&
                                     accounts.accounts.isEmpty
-                                ? (l.localeName.startsWith('fr')
-                                    ? 'Chargement…'
-                                    : 'Loading…')
+                                ? l.loadingState
                                 : null,
                             isStale: accounts.isBalanceSheetStale,
                             errorText: (accounts.isBalanceSheetStale || accounts.errorMessage != null) &&
                                     accounts.accounts.isNotEmpty
-                                ? (l.localeName.startsWith('fr')
-                                    ? 'Actualisation impossible · Réessayer'
-                                    : 'Refresh failed · Try Again')
+                                ? l.refreshFailed
                                 : null,
                             onRetry: (accounts.isBalanceSheetStale || accounts.errorMessage != null) &&
                                     accounts.accounts.isNotEmpty

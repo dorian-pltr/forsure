@@ -6,12 +6,12 @@ import 'package:upgrader/upgrader.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/auth_provider.dart';
 import '../providers/categories_provider.dart';
+import '../providers/transactions_provider.dart';
 import '../providers/merchants_provider.dart';
 import '../providers/tags_provider.dart';
 import '../providers/transaction_splits_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/privacy_provider.dart';
-import '../services/offline_storage_service.dart';
 import '../services/log_service.dart';
 import '../services/biometric_service.dart';
 import '../services/preferences_service.dart';
@@ -271,7 +271,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirmed == true && context.mounted) {
       setState(() => _activeDestructiveAction = _clearAction);
       try {
-        final offlineStorage = OfflineStorageService();
+        final offlineStorage = context.read<TransactionsProvider>().offlineStorage;
         final log = LogService.instance;
 
         log.info('Settings', 'Clearing all local data...');
@@ -369,7 +369,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!context.mounted) return;
 
       if (result['success'] == true) {
-        await OfflineStorageService().clearAllData();
+        await context.read<TransactionsProvider>().offlineStorage.clearAllData();
         if (context.mounted) {
           Provider.of<CategoriesProvider>(context, listen: false).clear();
           Provider.of<MerchantsProvider>(context, listen: false).clear();

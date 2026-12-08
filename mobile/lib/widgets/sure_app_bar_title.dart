@@ -19,6 +19,7 @@ class SureAppBarTitle extends StatelessWidget {
     this.isStale = false,
     this.errorText,
     this.onRetry,
+    this.contextLabel,
     this.crossAxisAlignment = CrossAxisAlignment.start,
   });
 
@@ -29,6 +30,7 @@ class SureAppBarTitle extends StatelessWidget {
   final bool isStale;
   final String? errorText;
   final VoidCallback? onRetry;
+  final String? contextLabel;
   final CrossAxisAlignment crossAxisAlignment;
 
   static String? formatFreshness(
@@ -40,7 +42,7 @@ class SureAppBarTitle extends StatelessWidget {
   }) {
     final l = AppLocalizations.of(context);
     if (isRefreshing) return refreshingLabel ?? l.dataRefreshing;
-    if (updatedAt == null) return null;
+    if (updatedAt == null || updatedAt.millisecondsSinceEpoch <= 0) return null;
 
     final current = (now ?? DateTime.now()).toLocal();
     final displayDate = updatedAt.toLocal();
@@ -60,7 +62,7 @@ class SureAppBarTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasError =
         errorText != null && errorText!.isNotEmpty && !isRefreshing;
-    final subtitle = hasError
+    final status = hasError
         ? errorText
         : formatFreshness(
             context,
@@ -68,7 +70,9 @@ class SureAppBarTitle extends StatelessWidget {
             isRefreshing: isRefreshing,
             refreshingLabel: refreshingLabel,
           );
-    if (subtitle == null) {
+    final subtitle = [if (contextLabel != null) contextLabel, if (status != null) status]
+        .join(' · ');
+    if (subtitle.isEmpty) {
       return Text(title);
     }
     final palette = SureColors.of(context).palette;
@@ -127,12 +131,15 @@ class SureAppBarTitle extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         if (hasError && onRetry != null)
-          InkWell(
-            onTap: onRetry,
-            borderRadius: BorderRadius.circular(4),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 1),
-              child: subtitleRow,
+          Tooltip(
+            message: AppLocalizations.of(context).commonTryAgain,
+            child: InkWell(
+              onTap: onRetry,
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: subtitleRow,
+              ),
             ),
           )
         else

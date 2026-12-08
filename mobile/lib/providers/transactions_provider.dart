@@ -14,12 +14,21 @@ class TransactionsProvider with ChangeNotifier {
   TransactionsProvider({
     OfflineStorageService? offlineStorage,
     SyncService? syncService,
+    bool Function()? sessionActive,
   })  : _offlineStorage = offlineStorage ?? OfflineStorageService(),
-        _syncService = syncService ?? SyncService();
+        _sessionActive = sessionActive {
+    _syncService = syncService ??
+        SyncService(
+            offlineStorage: _offlineStorage,
+            sessionActive: () => _hasActiveSession);
+  }
 
   final TransactionsService _transactionsService = TransactionsService();
   final OfflineStorageService _offlineStorage;
-  final SyncService _syncService;
+  late final SyncService _syncService;
+  final bool Function()? _sessionActive;
+  int _loadGeneration = 0;
+  bool get _hasActiveSession => !_isDisposed && (_sessionActive?.call() ?? true);
   final LogService _log = LogService.instance;
 
   List<OfflineTransaction> _transactions = [];
@@ -27,7 +36,7 @@ class TransactionsProvider with ChangeNotifier {
   String? _error;
   ConnectivityService? _connectivityService;
   String? _lastAccessToken;
-  String? _currentAccountId; // Track current account for filtering
+  String? _currentAccountId; // Scope of the next background download.
   bool _isAutoSyncing = false;
   bool _isListenerAttached = false;
   bool _isDisposed = false;
@@ -65,6 +74,7 @@ class TransactionsProvider with ChangeNotifier {
       .length;
 
   SyncService get syncService => _syncService;
+  OfflineStorageService get offlineStorage => _offlineStorage;
 
   void setConnectivityService(ConnectivityService service) {
     _connectivityService = service;
@@ -75,7 +85,7 @@ class TransactionsProvider with ChangeNotifier {
   }
 
   void _onConnectivityChanged() {
-    if (_isDisposed) return;
+    if (!_hasActiveSession) return;
 
     // Auto-sync when connectivity is restored
     if (_connectivityService?.isOnline == true &&
@@ -112,11 +122,14 @@ class TransactionsProvider with ChangeNotifier {
 
   /// Fetch transactions (offline-first approach)
   Future<void> fetchTransactions({
-    required String accessToken,
+    required String? accessToken,
     String? accountId,
     bool forceSync = false,
   }) async {
-    _lastAccessToken = accessToken; // Store for auto-sync
+    if (!_hasActiveSession) return;
+    final generation = ++_loadGeneration;
+    bool isCurrent() => _hasActiveSession && generation == _loadGeneration;
+    if (accessToken != null) _lastAccessToken = accessToken;
     _currentAccountId = accountId; // Track current account
     _isLoading = true;
     _error = null;
@@ -124,9 +137,8 @@ class TransactionsProvider with ChangeNotifier {
 
     try {
       // Always load from local storage first
-      final localTransactions = await _offlineStorage.getTransactions(
-        accountId: accountId,
-      );
+      final localTransactions = await _offlineStorage.getTransactions();
+      if (!isCurrent()) return;
 
       _log.debug(
         'TransactionsProvider',
@@ -144,8 +156,11 @@ class TransactionsProvider with ChangeNotifier {
       final needsResync = accountId == null
           ? _accountsNeedingResync.isNotEmpty
           : _accountsNeedingResync.contains(accountId);
-      if (isOnline &&
-          (forceSync || needsResync || localTransactions.isEmpty)) {
+      final hasCachedRows = accountId == null
+          ? localTransactions.isNotEmpty
+          : localTransactions.any((row) => row.accountId == accountId);
+      if (isOnline && accessToken != null &&
+          (forceSync || needsResync || !hasCachedRows)) {
         _log.debug(
           'TransactionsProvider',
           'Syncing transactions from server${accountId != null ? " with account filter" : ""}',
@@ -154,6 +169,7 @@ class TransactionsProvider with ChangeNotifier {
           accessToken: accessToken,
           accountId: accountId,
         );
+        if (!isCurrent()) return;
 
         if (result.success) {
           _log.info('TransactionsProvider',
@@ -165,9 +181,8 @@ class TransactionsProvider with ChangeNotifier {
             _accountsNeedingResync.remove(accountId);
           }
           // Reload from local storage after sync
-          final updatedTransactions = await _offlineStorage.getTransactions(
-            accountId: accountId,
-          );
+          final updatedTransactions = await _offlineStorage.getTransactions();
+          if (!isCurrent()) return;
           _log.debug('TransactionsProvider',
               'After sync, loaded ${updatedTransactions.length} transactions from local storage');
           _transactions = updatedTransactions;
@@ -179,14 +194,17 @@ class TransactionsProvider with ChangeNotifier {
         }
       }
     } catch (e) {
+      if (!isCurrent()) return;
       _log.error(
         'TransactionsProvider',
         'fetchTransactions failed with ${e.runtimeType}',
       );
       _error = 'Something went wrong. Please try again.';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (isCurrent()) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -493,9 +511,7 @@ class TransactionsProvider with ChangeNotifier {
         await _offlineStorage.markTransactionForDeletion(transactionId);
 
         // Reload from storage to update UI with pending delete status
-        final updatedTransactions = await _offlineStorage.getTransactions(
-          accountId: _currentAccountId,
-        );
+        final updatedTransactions = await _offlineStorage.getTransactions();
         _transactions = updatedTransactions;
         notifyListeners();
         return true;
@@ -548,9 +564,7 @@ class TransactionsProvider with ChangeNotifier {
         }
 
         // Reload from storage to update UI with pending delete status
-        final updatedTransactions = await _offlineStorage.getTransactions(
-          accountId: _currentAccountId,
-        );
+        final updatedTransactions = await _offlineStorage.getTransactions();
         _transactions = updatedTransactions;
         notifyListeners();
         return true;
@@ -582,9 +596,7 @@ class TransactionsProvider with ChangeNotifier {
 
       if (success) {
         // Reload from storage to update UI
-        final updatedTransactions = await _offlineStorage.getTransactions(
-          accountId: _currentAccountId,
-        );
+        final updatedTransactions = await _offlineStorage.getTransactions();
         _transactions = updatedTransactions;
         _error = null;
         notifyListeners();
@@ -653,6 +665,11 @@ class TransactionsProvider with ChangeNotifier {
   void clearError() {
     _error = null;
     notifyListeners();
+  }
+
+  @override
+  void notifyListeners() {
+    if (_hasActiveSession) super.notifyListeners();
   }
 
   @override

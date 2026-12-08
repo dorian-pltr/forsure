@@ -5,18 +5,21 @@ import 'api_config.dart';
 typedef JsonRow = Map<String, dynamic>;
 
 class PortfolioReader {
-  PortfolioReader(this.client, this.token, {this.cancelled});
+  PortfolioReader(this.client, String token, {this.cancelled})
+      : _baseUrl = ApiConfig.baseUrl,
+        _headers = ApiConfig.getAuthHeaders(token);
   final bool Function()? cancelled;
   final http.Client client;
-  final String token;
+  final String _baseUrl;
+  final Map<String, String> _headers;
 
   Future<JsonRow> get(String path, Map<String, String> query) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/api/v1/$path')
+    final url = Uri.parse('$_baseUrl/api/v1/$path')
         .replace(queryParameters: query);
     Future<http.Response> request() {
       if (cancelled?.call() == true) throw StateError('Superseded');
       return client
-          .get(url, headers: ApiConfig.getAuthHeaders(token))
+          .get(url, headers: _headers)
           .timeout(const Duration(seconds: 30));
     }
 

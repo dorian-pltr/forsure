@@ -292,10 +292,14 @@ class AuthService {
           .timeout(const Duration(seconds: 30));
 
       final responseData = jsonDecode(response.body);
+      if (response.statusCode == 401 &&
+          responseData is Map &&
+          responseData['error'] == 'Invalid refresh token') {
+        return {'success': false, 'sessionRejected': true};
+      }
 
       if (response.statusCode == 200) {
         final tokens = AuthTokens.fromJson(responseData);
-        await _saveTokens(tokens);
 
         return {
           'success': true,
@@ -697,6 +701,8 @@ class AuthService {
       return null;
     }
   }
+
+  Future<void> storeRefreshedTokens(AuthTokens tokens) => _saveTokens(tokens);
 
   Future<User?> getStoredUser() async {
     final userJson = await _storage.read(key: _userKey);

@@ -1789,6 +1789,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get performancePartialReturn => 'Reconciled days only';
 
   @override
+  String get activityYesterday => 'Yesterday';
+
+  @override
+  String get performanceWeekShort => '7D';
+
+  @override
+  String get performanceYearShort => '1Y';
+
+  @override
+  String get performanceTotalInvested => 'Total invested';
+
+  @override
+  String get positionFullHistoryGain => 'Gain over available history';
+
+  @override
+  String positionWalletBreakdown(int count) {
+    return 'Holdings ($count wallets)';
+  }
+
+  @override
+  String get positionAdvancedDetails => 'Advanced details & trades';
+
+  @override
   String get performanceRangeToday => 'Today';
 
   @override

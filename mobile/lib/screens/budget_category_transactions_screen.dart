@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import '../widgets/sure_status.dart';
+import '../widgets/sure_app_bar_title.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +15,7 @@ import '../providers/accounts_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/budgets_service.dart';
+import '../services/cache_repository.dart';
 import '../services/transactions_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
@@ -61,6 +66,14 @@ class _BudgetCategoryTransactionsScreenState
   int _totalPages = 1;
   bool _loading = false;
   bool _failed = false;
+  final _cache = CacheRepository.instance;
+  DateTime? _fetchedAt;
+
+  String get _cacheKey => 'budgets:category:${jsonEncode([
+    BudgetsService.formatApiDate(widget.startDate),
+    BudgetsService.formatApiDate(widget.endDate),
+    widget.categoryIds.toList()..sort(),
+  ])}';
 
   /// Whether the request that failed was a reload from page one, so its retry
   /// repeats it instead of appending the next page to stale rows.
@@ -84,13 +97,40 @@ class _BudgetCategoryTransactionsScreenState
 
   Future<void> _loadPage({bool reset = false}) async {
     if (_loading) return;
+    final generation = _cache.generation;
+    final key = _cacheKey;
+    bool isCurrent() => mounted && generation == _cache.generation && key == _cacheKey;
     setState(() {
       _loading = true;
       _failed = false;
     });
 
-    final token = await _accessToken();
-    if (!mounted) return;
+    final pendingToken = _accessToken();
+    if (reset && _page == 0) {
+      final snapshot = await _cache.read(key, allowExpired: true);
+      if (!isCurrent()) return;
+      final data = snapshot?.payload;
+      if (data is Map) {
+        try {
+          final rows = (data['transactions'] as List)
+              .map((row) => Transaction.fromJson(Map<String, dynamic>.from(row as Map)))
+              .toList();
+          final page = data['page'] as int;
+          final pages = data['pages'] as int;
+          setState(() {
+            _transactions.addAll(rows);
+            _page = page;
+            _totalPages = pages;
+            _fetchedAt = snapshot?.fetchedAt;
+          });
+        } catch (_) {
+          // A live request can replace an unreadable snapshot.
+        }
+      }
+    }
+
+    final token = await pendingToken;
+    if (!isCurrent()) return;
     if (token == null) {
       setState(() {
         _loading = false;
@@ -109,7 +149,7 @@ class _BudgetCategoryTransactionsScreenState
       page: nextPage,
       perPage: _perPage,
     );
-    if (!mounted) return;
+    if (!isCurrent()) return;
 
     setState(() {
       _loading = false;
@@ -122,11 +162,21 @@ class _BudgetCategoryTransactionsScreenState
         _totalPages = pagination is Map
             ? (pagination['total_pages'] as num?)?.toInt() ?? nextPage
             : nextPage;
+        _fetchedAt = DateTime.now();
       } else {
         _failed = true;
         _failedWasReset = reset;
       }
     });
+    if (result['success'] == true) {
+      unawaited(_cache.write(
+          key, {
+            'transactions': _transactions.map((row) => row.toJson()).toList(),
+            'page': _page,
+            'pages': _totalPages,
+          }, ttl: CacheTtls.transactions,
+          tags: const [CacheTags.budgets, CacheTags.transactions]));
+    }
   }
 
   @override
@@ -177,18 +227,13 @@ class _BudgetCategoryTransactionsScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.title),
-            Text(
-              widget.periodLabel,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: palette.textSecondary),
-            ),
-          ],
+        title: SureAppBarTitle(
+          title: widget.title,
+          contextLabel: widget.periodLabel,
+          isRefreshing: _loading && _transactions.isNotEmpty,
+          updatedAt: _fetchedAt,
+          errorText: _failed && _transactions.isNotEmpty ? l.refreshFailed : null,
+          onRetry: _failed ? () => _loadPage(reset: _failedWasReset) : null,
         ),
       ),
       body: RefreshIndicator(
