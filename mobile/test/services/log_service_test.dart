@@ -126,9 +126,11 @@ void main() {
         isNot(contains('user@example.com')));
 
     final exported = LogService.instance.exportLogs();
-    expect(exported, isNot(contains('Coffee')));
-    expect(exported, isNot(contains('9.99')));
-    expect(exported, isNot(contains('user@example.com')));
+    expect(
+      exported,
+      endsWith('Saved transaction transactionName=[redacted] '
+          'amount=[redacted] email=[redacted]\n'),
+    );
   });
 
   test('all log levels store sanitized messages', () {
