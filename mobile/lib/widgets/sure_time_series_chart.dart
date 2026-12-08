@@ -20,7 +20,7 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.plotKey,
     this.start,
     this.end,
-    this.zeroBaseline = false,
+    this.colorBySign = false,
     this.compact = false,
     this.summary,
     this.openingLabel,
@@ -31,7 +31,10 @@ class SureTimeSeriesChart extends StatefulWidget {
   final String Function(double) formatValue;
   final Key? plotKey;
   final DateTime? start, end;
-  final bool zeroBaseline, compact;
+
+  /// Use gain and loss colors for signed results. Values use the info color.
+  final bool colorBySign;
+  final bool compact;
 
   /// A short note for a series that represents one observation.
   final String? summary;
@@ -65,15 +68,15 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
     final start = widget.start ?? points.first.date;
     final end = widget.end ?? points.last.date;
     final days = math.max(1, _day(end) - _day(start));
-    final baseline = widget.zeroBaseline ? 0.0 : points.first.value;
-    final trend = _trend(value - baseline);
-    final chartColor = SureMoney.color(context, trend);
+    final chartColor = widget.colorBySign
+        ? SureMoney.color(context, _trend(value))
+        : palette.info;
     final stamp = DateFormat.yMMMd(locale);
-    final tick = DateFormat.MMMd(locale);
+    final tick = start.year == end.year ? DateFormat.MMMd(locale) : stamp;
     final valueStyle = SureMoney.tabular(
       (widget.compact ? theme.titleSmall : theme.headlineMedium)?.copyWith(
         fontWeight: FontWeight.w600,
-        color: widget.zeroBaseline ? chartColor : null,
+        color: widget.colorBySign ? chartColor : null,
       ),
     );
     final dateStyle = theme.bodySmall?.copyWith(color: palette.textSecondary);
@@ -175,10 +178,13 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
           if (!widget.compact)
             Text(widget.formatValue(low), style: theme.labelSmall),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(tick.format(start), style: dateStyle),
-              Text(tick.format(end), style: dateStyle),
+              Expanded(child: Text(tick.format(start), style: dateStyle)),
+              const SizedBox(width: SureSpacing.sm),
+              Expanded(
+                child: Text(tick.format(end),
+                    style: dateStyle, textAlign: TextAlign.end),
+              ),
             ],
           ),
         ],

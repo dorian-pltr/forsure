@@ -1,0 +1,3 @@
+• Investissements et comptes : les courbes de valeur et de solde sont bleues. Le rendement reste vert en cas de gain et rouge en cas de perte.
+• Investissements : le résultat affiche les dates réellement utilisées pour son calcul.
+• Graphiques : les années apparaissent aux bornes quand la période chevauche deux années.
