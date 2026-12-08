@@ -129,6 +129,8 @@ class _PartialFixtures extends _Fixtures {
       {bool Function()? cancelled}) async {
     final report =
         await super.report(wallets, token, start, end, cancelled: cancelled);
+    const older = (account: 'demo', currency: 'EUR');
+    report.cryptoInvested[older] = report.wallets[older]!;
     report.wallets[(account: 'second', currency: 'EUR')] = [
       ReturnDay(date.add(const Duration(days: 2)), 1500, 1500),
       ReturnDay(date.add(const Duration(days: 3)), 1500, 1600, verified: false),
@@ -255,7 +257,7 @@ void main() {
     expect(service.requests, 2);
     expect(find.text('ALP'), findsOneWidget);
   });
-  testWidgets('a recent wallet limits only the combined history',
+  testWidgets('positions use earlier wallets while cash keeps common coverage',
       (tester) async {
     final service = _PartialFixtures();
     addTearDown(service.close);
@@ -327,6 +329,25 @@ void main() {
     expect(find.byKey(const ValueKey('portfolio-plot')), findsOneWidget);
     expect(find.text('1 jour vérifié'), findsNothing);
     expect(find.textContaining('Jours rapprochés uniquement'), findsNothing);
+
+    await tester.tap(find.text('Inclure les liquidités'));
+    await tester.pumpAndSettle();
+    final positionsReturn = tester.widget<SureTimeSeriesChart>(chart);
+    expect(chartText('Estimé').data, 'Estimé');
+    expect(positionsReturn.showEstimatedGaps, isFalse);
+    expect(positionsReturn.points.skip(1).map((point) => point.date), [
+      service.date,
+      service.date.add(const Duration(days: 1)),
+      service.date.add(const Duration(days: 2)),
+      service.date.add(const Duration(days: 4)),
+    ]);
+    await openDetails();
+    expect(find.textContaining('Historique · 4/'), findsOneWidget);
+    expect(find.textContaining('Chaque portefeuille est inclus'), findsOneWidget);
+    await closeDetails();
+    await tester.tap(find.text('Inclure les liquidités'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(

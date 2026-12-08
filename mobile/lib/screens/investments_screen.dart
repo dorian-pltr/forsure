@@ -1715,10 +1715,18 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           }
           final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
           final partial = r.gain == null || r.twr == null;
-          final estimate = _rateCurve && r.twr == null
-              ? r.estimateCurve()
-              : const <ReturnPoint>[];
-          final useEstimatedCurve = estimate.length >= 2;
+          final incomplete =
+              missingHistory || r.days.length < expected || partial;
+          final estimateObservedAccounts =
+              _rateCurve && investedOnly && incomplete;
+          var estimate = const <ReturnPoint>[];
+          if (estimateObservedAccounts) {
+            estimate = estimateObservedPortfolioCurve(series);
+          } else if (_rateCurve && r.twr == null) {
+            estimate = r.estimateCurve();
+          }
+          final useEstimatedCurve = estimate.length >= 2 ||
+              (estimateObservedAccounts && estimate.isNotEmpty);
           final chartPoints = useEstimatedCurve
               ? estimate
               : _rateCurve && partial && r.partialReturn.days.isNotEmpty
@@ -1735,7 +1743,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             }
           }
           final theme = Theme.of(context).textTheme;
-          final incomplete = missingHistory || r.days.length < expected || partial;
+          final showObservedCoverage =
+              useEstimatedCurve && estimateObservedAccounts;
+          final coveredFrom =
+              showObservedCoverage ? estimate.first.day.date : first;
+          final coveredThrough =
+              showObservedCoverage ? estimate.last.day.date : last;
+          final changingScope = showObservedCoverage &&
+              series.any((days) =>
+                  days.isEmpty || days.first.date.isAfter(coveredFrom));
           final hasPartialResult = r.gain == null && r.hasEstimatedReturn;
           final result = hasPartialResult ? r.partialReturn : r;
           final hasResult = !useEstimatedCurve && (r.gain != null || hasPartialResult);
@@ -1762,20 +1778,27 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                   ? l.performanceMissingHoldingsHistory
                                   : l.performanceMissingPortfolioHistory,
                             ),
-                          if (r.days.length < expected)
+                          if (showObservedCoverage)
+                            Text(l.performanceCoverage(estimate.length, expected))
+                          else if (r.days.length < expected)
                             Text(l.performanceCoverage(r.days.length, expected)),
                           Text(
-                            '${_date(first)} – ${_date(last)} · $c',
+                            '${_date(coveredFrom)} – ${_date(coveredThrough)} · $c',
                             style: theme.bodySmall,
                           ),
-                          if (useEstimatedCurve)
+                          if (changingScope)
+                            Text(l.performanceObservedAccounts,
+                                style: theme.bodySmall)
+                          else if (useEstimatedCurve)
                             Text(l.performancePartialReturn, style: theme.bodySmall)
                           else if (hasPartialResult)
                             Text(
                               '${l.performancePartialReturn} · ${_shortRange(r.partialReturn.days.first.date, r.partialReturn.days.last.date)}',
                               style: theme.bodySmall,
                             ),
-                          if (verified != null && verified.day.date != last)
+                          if (!showObservedCoverage &&
+                              verified != null &&
+                              verified.day.date != last)
                             Text(
                               l.performanceLastVerified(_date(verified.day.date)),
                               style: theme.bodySmall,
@@ -1849,6 +1872,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           )),
                           points: chartPoints,
                           estimatedRange: useEstimatedCurve ? range : null,
+                          connectEstimatedGaps: !showObservedCoverage,
                           headerAction:
                               useEstimatedCurve ? historyDetails : null,
                           valueLabel: investedOnly

@@ -529,6 +529,7 @@
   "syncDeleting": "Suppression en attente",
   "syncFailed": "Échec de synchronisation",
   "performancePartialReturn": "Jours rapprochés uniquement",
+  "performanceObservedAccounts": "Chaque portefeuille est inclus à partir de son premier historique disponible.",
   "performanceRangeToday": "Aujourd’hui",
   "performanceRangeYtd": "Depuis janv.",
   "performanceMissingHoldingsHistory": "Historique des positions indisponible",

@@ -189,12 +189,18 @@ PeriodReturn combineSeries(List<List<ReturnDay>> series) {
   return PeriodReturn(result);
 }
 
-/// Combines accounts across the union of their observed dates so adding a newer
-/// wallet (e.g. OKX) or weekend market closures (e.g. IBKR) never truncates
-/// earlier history. When a wallet joins mid-period, its opening balance is
-/// treated as capital inflow rather than investment gain. Missing observations
-/// may carry the last known value but never certify a daily return.
-PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) {
+/// Combines valuations across observed dates. A verified daily return requires
+/// an observation for every selected account.
+PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) =>
+    _combineSeriesUnion(series, useObservedAccounts: false);
+
+/// Estimates return using the accounts that have begun reporting. Once an
+/// account joins the curve, a missing or unreconciled mark still leaves a gap.
+List<ReturnPoint> estimateObservedPortfolioCurve(List<List<ReturnDay>> series) =>
+    _combineSeriesUnion(series, useObservedAccounts: true).estimateCurve();
+
+PeriodReturn _combineSeriesUnion(List<List<ReturnDay>> series,
+    {required bool useObservedAccounts}) {
   final nonEmpty = series.where((s) => s.isNotEmpty).toList();
   if (nonEmpty.isEmpty) return PeriodReturn([]);
   if (series.length == 1) return PeriodReturn(nonEmpty.first);
@@ -222,7 +228,7 @@ PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) {
     var inflow = 0;
     var outflow = 0;
     var internal = 0;
-    var verified = nonEmpty.length == series.length;
+    var verified = useObservedAccounts || nonEmpty.length == series.length;
 
     for (var i = 0; i < nonEmpty.length; i++) {
       final d = byWallet[i][date];
@@ -232,7 +238,6 @@ PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) {
           if (date.isAfter(earliest) && d.open > 0) {
             // Wallet joined mid-period with an existing balance: treat its
             // initial balance as capital entering at open, not market gain.
-            open += 0;
             close += d.close;
             inflow += d.open + d.inflow;
             outflow += d.outflow;
@@ -261,7 +266,7 @@ PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) {
         final carry = lastClose[i]!;
         open += carry;
         close += carry;
-      } else {
+      } else if (!useObservedAccounts) {
         // The account may have existed before its first available observation.
         verified = false;
       }

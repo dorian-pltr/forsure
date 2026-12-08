@@ -1728,6 +1728,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get performanceHistoryDetails => 'Données du graphique';
 
   @override
+  String get performanceObservedAccounts =>
+      'Chaque portefeuille est inclus à partir de son premier historique disponible.';
+
+  @override
   String get performanceOnlyDay => '1 jour vérifié';
 
   @override

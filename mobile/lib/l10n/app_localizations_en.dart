@@ -1705,6 +1705,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get performanceHistoryDetails => 'Chart data';
 
   @override
+  String get performanceObservedAccounts =>
+      'Each portfolio is included from its first available record.';
+
+  @override
   String get performanceOnlyDay => '1 verified day';
 
   @override
