@@ -153,10 +153,10 @@ void main() {
         locale: const Locale('fr'),
         loader: () => response.future));
     await tester.pump();
-    expect(find.text('octobre 2026'), findsOneWidget);
+    expect(find.text('Octobre 2026'), findsOneWidget);
     response.complete('token');
     await tester.pumpAndSettle();
-    expect(find.text('octobre 2026'), findsOneWidget);
+    expect(find.text('Octobre 2026'), findsOneWidget);
     expect(find.text('October 2026'), findsNothing);
     expect(find.textContaining('000,00'), findsWidgets);
   });
@@ -170,7 +170,8 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('oktober 2026'), findsWidgets);
+    expect(find.text('Oktober 2026'), findsOneWidget);
+    expect(find.textContaining('oktober 2026'), findsOneWidget);
   });
 
   testWidgets('month without a budget shows the empty state', (tester) async {
