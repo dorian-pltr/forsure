@@ -156,21 +156,23 @@ class InvestmentsService {
     return jsonEncode(accounts);
   }
 
-  String _reportKey(List<InvestmentAccount> wallets, DateTime? start, DateTime end) =>
+  String _reportKey(
+          List<InvestmentAccount> wallets, DateTime? start, DateTime end) =>
       'investments:report:v1:${jsonEncode([
-        if (start != null) isoDay(start) else null,
-        isoDay(end),
-        reportScope(wallets),
-      ])}';
+            if (start != null) isoDay(start) else null,
+            isoDay(end),
+            reportScope(wallets),
+          ])}';
 
   Future<({PortfolioReport report, CacheSnapshot snapshot})?> readCachedReport(
       List<InvestmentAccount> wallets, DateTime? start, DateTime end) async {
     final generation = _cache.generation;
-    final snapshot = await _cache.read(_reportKey(wallets, start, end), allowExpired: true);
+    final snapshot =
+        await _cache.read(_reportKey(wallets, start, end), allowExpired: true);
     if (snapshot == null || snapshot.payload is! Map) return null;
     try {
-      final report = await PortfolioReport.fromSnapshot(
-          wallets, start, end, Map<String, dynamic>.from(snapshot.payload as Map));
+      final report = await PortfolioReport.fromSnapshot(wallets, start, end,
+          Map<String, dynamic>.from(snapshot.payload as Map));
       if (generation != _cache.generation) return null;
       return (report: report, snapshot: snapshot);
     } catch (_) {
@@ -178,20 +180,79 @@ class InvestmentsService {
     }
   }
 
-  Future<PortfolioReport> report(List<InvestmentAccount> wallets, String token,
-      DateTime? start, DateTime end, {bool Function()? cancelled}) async {
+  String _latestWindowKey(List<InvestmentAccount> wallets) =>
+      'investments:report:latest:${reportScope(wallets)}';
+
+  Future<({PortfolioReport report, CacheSnapshot snapshot})?> readCachedOverlap(
+      List<InvestmentAccount> wallets, DateTime? start, DateTime end) async {
     final generation = _cache.generation;
-    bool superseded() => generation != _cache.generation || cancelled?.call() == true;
+    final pointer =
+        await _cache.read(_latestWindowKey(wallets), allowExpired: true);
+    if (generation != _cache.generation || pointer?.payload is! List)
+      return null;
+    try {
+      final dates = pointer!.payload as List;
+      final savedStart =
+          dates[0] == null ? null : dayOf(DateTime.parse(dates[0] as String));
+      final savedEnd = dayOf(DateTime.parse(dates[1] as String));
+      final first =
+          savedStart != null && (start == null || start.isBefore(savedStart))
+              ? savedStart
+              : start;
+      final last = end.isBefore(savedEnd) ? end : savedEnd;
+      if (first != null && first.isAfter(last)) return null;
+      final snapshot = await _cache
+          .read(_reportKey(wallets, savedStart, savedEnd), allowExpired: true);
+      if (generation != _cache.generation || snapshot?.payload is! Map)
+        return null;
+      final report = await PortfolioReport.fromCachedWindow(
+          wallets,
+          first,
+          last,
+          savedStart,
+          savedEnd,
+          Map<String, dynamic>.from(snapshot!.payload as Map));
+      if (generation != _cache.generation ||
+          report.wallets.values.every((days) => days.isEmpty)) {
+        return null;
+      }
+      return (report: report, snapshot: snapshot);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<PortfolioReport> report(List<InvestmentAccount> wallets, String token,
+      DateTime? start, DateTime end,
+      {bool Function()? cancelled}) async {
+    final generation = _cache.generation;
+    bool superseded() =>
+        generation != _cache.generation || cancelled?.call() == true;
     final snapshot = <String, Object?>{};
     final report = await PortfolioReport.load(
-        PortfolioReader(_client, token, cancelled: superseded), wallets, start, end,
+        PortfolioReader(_client, token, cancelled: superseded),
+        wallets,
+        start,
+        end,
         snapshot: snapshot);
     if (!superseded()) {
-      await _cache.write(
-          _reportKey(wallets, start, end),
-          snapshot,
+      await _cache.write(_reportKey(wallets, start, end), snapshot,
           ttl: CacheTtls.investmentsReport,
-          tags: const [CacheTags.investments, CacheTags.accounts, CacheTags.transactions]);
+          tags: const [
+            CacheTags.investments,
+            CacheTags.accounts,
+            CacheTags.transactions
+          ]);
+      if (!superseded()) {
+        await _cache.write(_latestWindowKey(wallets),
+            [if (start != null) isoDay(start) else null, isoDay(end)],
+            ttl: CacheTtls.investmentsReport,
+            tags: const [
+              CacheTags.investments,
+              CacheTags.accounts,
+              CacheTags.transactions
+            ]);
+      }
     }
     return report;
   }

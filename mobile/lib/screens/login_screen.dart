@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../models/sso_provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_config.dart';
+import '../utils/auth_error_text.dart';
 import '../widgets/sure_button.dart';
 import '../widgets/sure_logo.dart';
 import 'backend_config_screen.dart';
@@ -23,13 +24,9 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  static const _emailPlaceholder = 'user@example.com';
-  static const _passwordPlaceholder = 'Password1!';
-  final _emailController = TextEditingController(text: _emailPlaceholder);
-  final _passwordController = TextEditingController(text: _passwordPlaceholder);
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _otpController = TextEditingController();
-  final _emailFocus = FocusNode();
-  final _passwordFocus = FocusNode();
   bool _obscurePassword = true;
   late final TapGestureRecognizer _signUpTapRecognizer;
   static const _legacyProviders = [
@@ -42,10 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _signUpTapRecognizer = TapGestureRecognizer()..onTap = _openSignUpPage;
-    _emailFocus.addListener(() => _clearPlaceholderOnFocus(
-          _emailFocus, _emailController, _emailPlaceholder));
-    _passwordFocus.addListener(() => _clearPlaceholderOnFocus(
-          _passwordFocus, _passwordController, _passwordPlaceholder));
+
   }
 
   Future<void> _openSettings() async {
@@ -83,21 +77,12 @@ class _LoginScreenState extends State<LoginScreen> {
     return _ssoProvidersFuture!;
   }
 
-  void _clearPlaceholderOnFocus(
-      FocusNode node, TextEditingController controller, String placeholder) {
-    if (node.hasFocus && controller.text == placeholder) {
-      controller.clear();
-    }
-  }
-
   @override
   void dispose() {
     _signUpTapRecognizer.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _otpController.dispose();
-    _emailFocus.dispose();
-    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -129,12 +114,10 @@ class _LoginScreenState extends State<LoginScreen> {
     // result: true = signed in, false = login attempt failed, null = dismissed.
     if (result == false && mounted) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final l = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            authProvider.errorMessage ??
-                AppLocalizations.of(context).loginApiKeyInvalid,
-          ),
+          content: Text(authErrorText(l, authProvider.errorMessage, l.loginFailed)),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -210,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Consumer<AuthProvider>(
                       builder: (context, authProvider, _) {
                         if (authProvider.errorMessage != null) {
-                          return SureNotice(message:authProvider.errorMessage!,onDismiss:authProvider.clearError);
+                          return SureNotice(message: authErrorText(l, authProvider.errorMessage, l.loginFailed), onDismiss: authProvider.clearError);
                         }
                         return const SizedBox.shrink();
                       },
@@ -219,7 +202,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Email Field
                     TextFormField(
                       controller: _emailController,
-                      focusNode: _emailFocus,
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
                       textInputAction: TextInputAction.next,
@@ -250,7 +232,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             // Password Field
                             TextFormField(
                               controller: _passwordController,
-                              focusNode: _passwordFocus,
                               obscureText: _obscurePassword,
                               textInputAction: showOtp
                                   ? TextInputAction.next

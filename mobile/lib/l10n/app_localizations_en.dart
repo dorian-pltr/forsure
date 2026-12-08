@@ -49,6 +49,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSuggestionExpenses => 'What are my biggest expenses lately?';
 
   @override
+  String get performanceCachedData => 'Cached data';
+
+  @override
+  String get loginFailed =>
+      'Unable to sign in. Check your credentials and try again.';
+
+  @override
+  String get loginCodeInvalid => 'Incorrect authentication code. Try again.';
+
+  @override
+  String get loginNetworkFailed =>
+      'Cannot reach the server. Check your connection and server address.';
+
+  @override
+  String get loginServerResponseInvalid =>
+      'The server returned an unexpected response. Check its address.';
+
+  @override
+  String get loginSsoFailed =>
+      'Sign-in with the identity provider failed. Try again.';
+
+  @override
+  String get backendConfigSaveUnavailable =>
+      'Unable to save the address. Try again.';
+
+  @override
   String get loginEmailLabel => 'Email';
 
   @override

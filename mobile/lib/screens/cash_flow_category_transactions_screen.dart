@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_refresh_scroll_view.dart';
 import '../widgets/sure_status.dart';
@@ -12,6 +15,7 @@ import '../models/transaction.dart';
 import '../utils/reportable_transaction.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
+import '../services/cache_repository.dart';
 import '../services/categories_service.dart';
 import '../services/transactions_service.dart';
 import '../theme/sure_spacing.dart';
@@ -44,6 +48,7 @@ class CashFlowCategoryTransactionsScreen extends StatefulWidget {
     required this.category,
     required this.range,
     this.service,
+    this.cache,
     this.categoriesService,
     this.accessTokenLoader,
     this.onUnauthorized,
@@ -55,6 +60,7 @@ class CashFlowCategoryTransactionsScreen extends StatefulWidget {
   final Future<void> Function(BuildContext context)? onUnauthorized;
   final CashFlowDateRange range;
   final TransactionsService? service;
+  final CacheRepository? cache;
   final CategoriesService? categoriesService;
   final AccessTokenLoader? accessTokenLoader;
 
@@ -71,6 +77,14 @@ class _CashFlowCategoryTransactionsScreenState
       widget.service ?? TransactionsService();
   late final CategoriesService _categoriesService =
       widget.categoriesService ?? CategoriesService();
+  late final _cache = widget.cache ?? CacheRepository.instance;
+  String get _cacheKey => 'cash-flow:entries:${jsonEncode([
+            widget.category.categoryId,
+            widget.category.transactionCategoryIds.toList()..sort(),
+            widget.range.startIso,
+            widget.range.endIso,
+          ])}';
+
   final ScrollController _scroll = ScrollController();
   final List<Transaction> _transactions = [];
 
@@ -100,13 +114,44 @@ class _CashFlowCategoryTransactionsScreenState
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 400) _loadMore();
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadMore());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _restoreAndLoad();
+    });
   }
 
   @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _restoreAndLoad() async {
+    final generation = _generation;
+    final scope = _cache.generation;
+    setState(() => _loading = true);
+    final snapshot = await _cache.read(_cacheKey, allowExpired: true);
+    if (!mounted || generation != _generation || scope != _cache.generation)
+      return;
+    final payload = snapshot?.payload;
+    if (payload is Map) {
+      try {
+        final rows = (payload['rows'] as List)
+            .map((row) =>
+                Transaction.fromJson(Map<String, dynamic>.from(row as Map)))
+            .toList();
+        final page = payload['page'] as int;
+        final pages = payload['pages'] as int?;
+        setState(() {
+          _transactions.addAll(rows);
+          _page = page;
+          _totalPages = pages;
+        });
+      } catch (_) {
+        // A live request replaces a snapshot from an unreadable schema.
+      }
+    }
+    _loading = false;
+    await _loadMore(reload: true);
   }
 
   Future<String?> _accessToken() {
@@ -143,6 +188,7 @@ class _CashFlowCategoryTransactionsScreenState
   Future<void> _loadMore({bool reload = false}) async {
     if (_loading || (!reload && (!_hasMore || _failed))) return;
     final generation = _generation;
+    final scope = _cache.generation;
     final nextPage = reload ? 1 : _page + 1;
     setState(() => _loading = true);
 
@@ -170,7 +216,8 @@ class _CashFlowCategoryTransactionsScreenState
       // A failed token refresh (or storage error) is a failed page.
       result = null;
     }
-    if (!mounted || generation != _generation) return;
+    if (!mounted || generation != _generation || scope != _cache.generation)
+      return;
 
     var shown = 0;
     setState(() {
@@ -204,10 +251,17 @@ class _CashFlowCategoryTransactionsScreenState
     // A page whose rows were all filtered out leaves nothing to scroll, so
     // fetch the next one (a few at most per scroll).
     if (result != null && result['success'] == true) {
+      unawaited(_cache.write(
+          _cacheKey,
+          {
+            'rows': _transactions.map((row) => row.toJson()).toList(),
+            'page': _page,
+            'pages': _totalPages,
+          },
+          ttl: CacheTtls.cashFlow,
+          tags: const [CacheTags.cashFlow, CacheTags.transactions]));
       _emptyPagesInARow = shown == 0 ? _emptyPagesInARow + 1 : 0;
-      if (shown == 0 &&
-          _hasMore &&
-          _emptyPagesInARow < _maxEmptyPagesInARow) {
+      if (shown == 0 && _hasMore && _emptyPagesInARow < _maxEmptyPagesInARow) {
         await _loadMore();
       }
     }

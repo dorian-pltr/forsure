@@ -43,5 +43,13 @@ final class NavigationTests: XCTestCase {
     app.tabBars.buttons["Accueil"].tap()
     for _ in 0..<4 { app.swipeDown() }
     XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Portefeuille démo")).firstMatch.waitForExistence(timeout: 8))
+    tabs.buttons["Plus"].tap()
+    let prepare = app.buttons["Préparer le cache de test"]
+    XCTAssertTrue(prepare.waitForExistence(timeout: 8))
+    prepare.tap()
+    XCTAssertTrue(app.staticTexts["Cache de test préparé"].waitForExistence(timeout: 12))
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Cache isolé après redémarrage"].waitForExistence(timeout: 20))
   }
 }

@@ -97,9 +97,9 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     return context.read<AuthProvider>().getValidAccessToken();
   }
 
-  Future<void> refreshIfStale() async {
+  Future<void> refreshIfStale({bool force = false}) async {
     if (_isRefreshing) return;
-    if (_lastLoadedAt == null ||
+    if (force || _lastLoadedAt == null ||
         DateTime.now().difference(_lastLoadedAt!) > _staleAfter) {
       await _load(forceRefresh: true, pullToRefresh: false);
     }

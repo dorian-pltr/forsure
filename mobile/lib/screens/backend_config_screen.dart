@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
@@ -97,9 +98,6 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
       final sessionsResponse =
           await http.get(sessionsUrl, headers: ApiConfig.htmlHeaders()).timeout(
         const Duration(seconds: 10),
-        onTimeout: () {
-          throw Exception(l.backendConfigTimeout);
-        },
       );
 
       if (sessionsResponse.statusCode >= 200 &&
@@ -133,7 +131,7 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = l.backendConfigConnectionFailed(e.toString());
+          _errorMessage = e is TimeoutException ? l.backendConfigTimeout : l.loginNetworkFailed;
         });
       }
     } finally {
@@ -181,7 +179,7 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = l.backendConfigSaveFailed(e.toString());
+          _errorMessage = l.backendConfigSaveUnavailable;
         });
       }
     } finally {

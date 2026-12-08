@@ -1,3 +1,4 @@
+import '../utils/auth_error_text.dart';
 import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -62,6 +63,7 @@ class _SsoOnboardingScreenState extends State<SsoOnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -105,7 +107,7 @@ class _SsoOnboardingScreenState extends State<SsoOnboardingScreen> {
 
                   // Error message
                   if (authProvider.errorMessage != null)
-                    SureNotice(message:authProvider.errorMessage!,onDismiss:authProvider.clearError),
+                    SureNotice(message: authErrorText(l, authProvider.errorMessage, l.loginSsoFailed), onDismiss: authProvider.clearError),
 
                   // Tab selector
                   if (authProvider.ssoAllowAccountCreation) ...[

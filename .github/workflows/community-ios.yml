@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 45
     env:
       SURE_BUILD_VERSION: '2026.11.30'
-      SURE_BUILD_NUMBER: '24'
+      SURE_BUILD_NUMBER: '25'
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:

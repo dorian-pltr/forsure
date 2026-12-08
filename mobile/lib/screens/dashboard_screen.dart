@@ -104,9 +104,9 @@ class DashboardScreenState extends State<DashboardScreen> {
     _loadPreferences();
   }
 
-  Future<void> refreshIfStale() async {
+  Future<void> refreshIfStale({bool force = false}) async {
     if (_isRefreshing) return;
-    if (_lastAutoRefreshAt != null &&
+    if (!force && _lastAutoRefreshAt != null &&
         DateTime.now().difference(_lastAutoRefreshAt!) <= _staleAfter) {
       return;
     }

@@ -50,6 +50,32 @@ class AppLocalizationsSv extends AppLocalizations {
       'Vilka är mina största utgifter på sistone?';
 
   @override
+  String get performanceCachedData => 'Sparade data';
+
+  @override
+  String get loginFailed =>
+      'Det gick inte att logga in. Kontrollera dina uppgifter och försök igen.';
+
+  @override
+  String get loginCodeInvalid => 'Fel autentiseringskod. Försök igen.';
+
+  @override
+  String get loginNetworkFailed =>
+      'Servern kan inte nås. Kontrollera anslutningen och serveradressen.';
+
+  @override
+  String get loginServerResponseInvalid =>
+      'Servern gav ett oväntat svar. Kontrollera serveradressen.';
+
+  @override
+  String get loginSsoFailed =>
+      'Inloggningen hos identitetsleverantören misslyckades. Försök igen.';
+
+  @override
+  String get backendConfigSaveUnavailable =>
+      'Adressen kunde inte sparas. Försök igen.';
+
+  @override
   String get loginEmailLabel => 'E-post';
 
   @override

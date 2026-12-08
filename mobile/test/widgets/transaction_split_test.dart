@@ -18,6 +18,7 @@ import 'package:sure_mobile/providers/transaction_splits_provider.dart';
 import 'package:sure_mobile/providers/transactions_provider.dart';
 import 'package:sure_mobile/screens/transaction_split_screen.dart';
 import 'package:sure_mobile/services/connectivity_service.dart';
+import 'package:sure_mobile/services/cache_repository.dart';
 import 'package:sure_mobile/services/preferences_service.dart';
 import 'package:sure_mobile/services/transaction_splits_service.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
@@ -222,6 +223,25 @@ bool _saveEnabled(WidgetTester tester) =>
     null;
 
 void main() {
+  test('a previously viewed split can be restored by a new provider in the same scope', () async {
+    final storage = MemoryCachePersistence();
+    final service = TransactionSplitsService(client: MockClient((_) async =>
+        http.Response(_splitJson(), 200)));
+    CacheRepository cacheFor(String user) => CacheRepository(persistence: storage)
+      ..setScope(baseUrl: 'https://splits.example.test', userId: user);
+    final first = TransactionSplitsProvider(service: service, cache: cacheFor('alice'));
+    await first.loadSplit(accessToken: 'token', transactionId: 'parent_1');
+    first.dispose();
+    final restored = TransactionSplitsProvider(cache: cacheFor('alice'));
+    await restored.readCachedSplit('child_1');
+    expect(restored.splitFor('child_1')?.childIds, ['child_1', 'child_2']);
+    restored.dispose();
+    final foreign = TransactionSplitsProvider(cache: cacheFor('bob'));
+    await foreign.readCachedSplit('child_1');
+    expect(foreign.splitFor('child_1'), isNull);
+    foreign.dispose();
+  });
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     PreferencesService.resetForTest();

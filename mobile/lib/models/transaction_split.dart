@@ -25,6 +25,12 @@ class TransactionSplitChild {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+        ...transaction.toJson(),
+        'amount_decimal': amountDecimal,
+        'excluded': excluded,
+      };
+
   String? get id => transaction.id;
   String get name => transaction.name;
   String? get categoryId => transaction.categoryId;
@@ -72,6 +78,14 @@ class TransactionSplit {
           : const [],
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'transaction_id': transactionId,
+        'amount': amount,
+        'amount_decimal': amountDecimal,
+        'currency': currency,
+        'children': children.map((child) => child.toJson()).toList(),
+      };
 
   BigInt get amountUnits => SplitMath.parseUnits(amountDecimal) ?? BigInt.zero;
 

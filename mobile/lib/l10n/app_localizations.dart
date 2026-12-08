@@ -178,6 +178,48 @@ abstract class AppLocalizations {
   /// **'What are my biggest expenses lately?'**
   String get chatSuggestionExpenses;
 
+  /// No description provided for @performanceCachedData.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached data'**
+  String get performanceCachedData;
+
+  /// No description provided for @loginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to sign in. Check your credentials and try again.'**
+  String get loginFailed;
+
+  /// No description provided for @loginCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect authentication code. Try again.'**
+  String get loginCodeInvalid;
+
+  /// No description provided for @loginNetworkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server. Check your connection and server address.'**
+  String get loginNetworkFailed;
+
+  /// No description provided for @loginServerResponseInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The server returned an unexpected response. Check its address.'**
+  String get loginServerResponseInvalid;
+
+  /// No description provided for @loginSsoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in with the identity provider failed. Try again.'**
+  String get loginSsoFailed;
+
+  /// No description provided for @backendConfigSaveUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save the address. Try again.'**
+  String get backendConfigSaveUnavailable;
+
   /// Label for the email text field on the login screen.
   ///
   /// In en, this message translates to:

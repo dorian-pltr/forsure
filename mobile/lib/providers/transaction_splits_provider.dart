@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/transaction_split.dart';
+import '../services/cache_repository.dart';
 import '../services/connectivity_service.dart';
 import '../services/log_service.dart';
 import '../services/transaction_splits_service.dart';
@@ -44,10 +45,13 @@ enum SplitDeleteStatus {
 /// Splits are online-only: the offline queue only replays creates and
 /// deletes, so writes are refused while offline instead of being queued.
 class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
-  TransactionSplitsProvider({TransactionSplitsService? service})
-      : _service = service ?? TransactionSplitsService();
+  TransactionSplitsProvider(
+      {TransactionSplitsService? service, CacheRepository? cache})
+      : _service = service ?? TransactionSplitsService(),
+        _cache = cache;
 
   final TransactionSplitsService _service;
+  final CacheRepository? _cache;
   final LogService _log = LogService.instance;
 
   final Map<String, TransactionSplit> _splitsByParent = {};
@@ -126,6 +130,55 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
     if (splitFor(transactionId) == null) _failedLookups.add(transactionId);
   }
 
+  String _cacheKey(String id) => 'transactions:split:$id';
+
+  Future<void> readCachedSplit(String id) async {
+    final cache = _cache;
+    if (cache == null || _known.contains(id)) return;
+    final generation = _generation;
+    final scope = cache.generation;
+    final snapshot = await cache.read(_cacheKey(id), allowExpired: true);
+    if (_isDisposed ||
+        generation != _generation ||
+        scope != cache.generation ||
+        _known.contains(id) ||
+        snapshot?.payload is! Map) {
+      return;
+    }
+    try {
+      final split = TransactionSplit.fromJson(
+          Map<String, dynamic>.from(snapshot!.payload as Map));
+      if (split.transactionId != id && !split.childIds.contains(id)) return;
+      _remember(split);
+      _notify();
+    } catch (e) {
+      _log.warning('TransactionSplitsProvider',
+          'Unreadable cached split: ${e.runtimeType}');
+    }
+  }
+
+  Future<void> _persistSplit(
+      String id, TransactionSplit? previous, TransactionSplit? split) async {
+    final cache = _cache;
+    if (cache == null) return;
+    final currentIds = {
+      id,
+      if (split != null) split.transactionId,
+      ...?split?.childIds
+    };
+    final previousIds = {
+      if (previous != null) previous.transactionId,
+      ...?previous?.childIds
+    };
+    final payload = split?.toJson();
+    await Future.wait([
+      for (final entry in {...currentIds, ...previousIds})
+        cache.write(
+            _cacheKey(entry), currentIds.contains(entry) ? payload : null,
+            ttl: CacheTtls.transactions, tags: const [CacheTags.transactions]),
+    ]);
+  }
+
   /// Fetches the split for [transactionId]. Returns null when it is not split.
   /// When the request fails (or the device is offline), the cached split, if
   /// any, is returned and [isSplitStatusKnown] stays false.
@@ -133,6 +186,7 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
     required String accessToken,
     required String transactionId,
   }) async {
+    await readCachedSplit(transactionId);
     await _lookup(accessToken: accessToken, transactionId: transactionId);
     return splitFor(transactionId);
   }
@@ -143,9 +197,15 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
     required String accessToken,
     required String transactionId,
   }) async {
-    if (!isOnline) return false;
+    if (!isOnline || _isDisposed) return false;
 
     final generation = _generation;
+    final scope = _cache?.generation;
+    final previous = splitFor(transactionId);
+    bool current() =>
+        !_isDisposed &&
+        generation == _generation &&
+        scope == _cache?.generation;
     _loading.update(transactionId, (n) => n + 1, ifAbsent: () => 1);
     _notify();
 
@@ -154,7 +214,7 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
         accessToken: accessToken,
         transactionId: transactionId,
       );
-      if (generation != _generation) return false;
+      if (!current()) return false;
       if (result['success'] == true) {
         final split = result['split'] as TransactionSplit?;
         if (split == null) {
@@ -164,7 +224,8 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
         }
         _known.add(transactionId);
         _failedLookups.remove(transactionId);
-        return true;
+        await _persistSplit(transactionId, previous, split);
+        return current();
       }
       _log.error(
         'TransactionSplitsProvider',
@@ -177,11 +238,11 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
         'TransactionSplitsProvider',
         'loadSplit failed with ${e.runtimeType}',
       );
-      if (generation != _generation) return false;
+      if (!current()) return false;
       _allowEditingAfterFailedLookup(transactionId);
       return false;
     } finally {
-      if (generation == _generation) {
+      if (current()) {
         final remaining = (_loading[transactionId] ?? 1) - 1;
         if (remaining > 0) {
           _loading[transactionId] = remaining;
@@ -206,10 +267,16 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
     final generation = _generation;
     var requested = 0;
     for (final id in transactionIds) {
-      if (requested >= limit || !isOnline || generation != _generation) {
+      if (requested >= limit || generation != _generation || _isDisposed)
         return;
+      final wasKnown = _known.contains(id);
+      await readCachedSplit(id);
+      if (generation != _generation || _isDisposed) return;
+      if (!isOnline) {
+        requested++;
+        continue;
       }
-      if (_known.contains(id) ||
+      if (wasKnown ||
           _loading.containsKey(id) ||
           _flaggedLookupFailed.contains(id)) {
         continue;
@@ -268,6 +335,7 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
 
     final previous = splitFor(transactionId);
     final generation = _generation;
+    final scope = _cache?.generation;
     try {
       final result = replace
           ? await _service.updateSplit(
@@ -293,9 +361,12 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
       final removed = (previous?.childIds ?? const <String>[])
           .where((id) => !newIds.contains(id))
           .toList();
-      if (generation == _generation) {
+      if (!_isDisposed &&
+          generation == _generation &&
+          scope == _cache?.generation) {
         if (previous != null) _forget(previous.transactionId);
         _remember(split);
+        await _persistSplit(transactionId, previous, split);
         _notify();
       }
       return SplitActionResult(
@@ -323,6 +394,7 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
 
     final previous = splitFor(transactionId);
     final generation = _generation;
+    final scope = _cache?.generation;
     try {
       final result = await _service.deleteSplit(
         accessToken: accessToken,
@@ -335,9 +407,12 @@ class TransactionSplitsProvider with ChangeNotifier implements SplitLookup {
         );
       }
 
-      if (generation == _generation) {
+      if (!_isDisposed &&
+          generation == _generation &&
+          scope == _cache?.generation) {
         if (previous != null) _forget(previous.transactionId);
         _forget(transactionId);
+        await _persistSplit(transactionId, previous, null);
         _notify();
       }
       return SplitActionResult(
