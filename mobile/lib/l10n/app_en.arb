@@ -632,7 +632,11 @@
   "accountDetailRefreshTooltip": "Refresh account details",
   "@accountDetailRefreshTooltip": { "description": "Tooltip for the refresh button on the account detail header." },
 
-  "accountDetailRecentBalanceHistory": "Recent balance history",
+  "accountDetailRecentBalanceHistory": "Balance · 7 days",
+  "accountDetailSavings": "Savings account",
+  "accountDetailChecking": "Checking account",
+  "accountDetailDraft": "Draft",
+  "accountDetailDisabled": "Disabled",
   "@accountDetailRecentBalanceHistory": { "description": "Section heading for the balance history chart in the account detail header." },
 
   "accountDetailTopHoldings": "Top holdings",
@@ -1111,8 +1115,6 @@
     "placeholders": { "amount": { "type": "String" } }
   },
 
-  "budgetsSharedBudget": "Shared budget",
-  "@budgetsSharedBudget": { "description": "Shown for a subcategory without its own limit that draws from its parent category's budget." },
 
   "budgetsNoLimit": "No budget",
   "@budgetsNoLimit": { "description": "Shown for a category with spending but no budgeted amount." },
@@ -1434,7 +1436,7 @@
   "performanceScope": "All portfolios",
   "performanceCoverage": "History · {count}/{total} days",
   "performanceLastVerified": "Return verified through {date}",
-  "performancePartial": "Partial history",
+  "performanceHistoryDetails": "Chart data",
   "performanceOnlyDay": "1 verified day",
   "performanceInRange": "Observed gain",
   "@performanceCoverage": {
@@ -1473,9 +1475,8 @@
   "calendarShortTitle": "Calendar",
   "calendarHistoryUnavailable": "History unavailable for this period",
   "calendarNetMovements": "Net movements",
-  "budgetsNoAvailableEnvelope": "No budget available",
-  "budgetsPaid": "Paid",
-  "budgetsLimitReached": "Budget reached",
+  "budgetsNoAvailableEnvelope": "Out of budget",
+  "budgetsLimitReached": "Reached",
   "syncPending": "Waiting to sync",
   "syncDeleting": "Waiting to delete",
   "syncFailed": "Sync failed",

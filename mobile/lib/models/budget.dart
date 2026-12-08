@@ -300,7 +300,7 @@ class BudgetCategory {
 
   bool get isLimitReached =>
       hasDerivedAmounts && isBudgeted && !inheritsParentBudget &&
-      _actual > 0 && availableToSpendCents == 0 && !spendingMatchesBills;
+      _actual > 0 && availableToSpendCents == 0;
 
   bool get isNearLimit =>
       !inheritsParentBudget && hasDerivedAmounts && isBudgeted &&

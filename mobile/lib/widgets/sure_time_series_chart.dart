@@ -1,0 +1,276 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../theme/sure_colors.dart';
+import '../theme/sure_spacing.dart';
+import 'money_text.dart';
+
+typedef ChartPoint = ({DateTime date, double value});
+
+/// Daily values with a shared touch, pointer and accessibility interaction.
+class SureTimeSeriesChart extends StatefulWidget {
+  const SureTimeSeriesChart({
+    super.key,
+    required this.label,
+    required this.points,
+    required this.formatValue,
+    this.plotKey,
+    this.start,
+    this.end,
+    this.zeroBaseline = false,
+    this.compact = false,
+    this.summary,
+    this.openingLabel,
+  }) : assert(points.length > 0);
+
+  final String label;
+  final List<ChartPoint> points;
+  final String Function(double) formatValue;
+  final Key? plotKey;
+  final DateTime? start, end;
+  final bool zeroBaseline, compact;
+
+  /// A short note for a series that represents one observation.
+  final String? summary;
+  final String? openingLabel;
+
+  @override
+  State<SureTimeSeriesChart> createState() => _SureTimeSeriesChartState();
+}
+
+int _day(DateTime date) =>
+    DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
+    Duration.millisecondsPerDay;
+
+MoneyTrend _trend(double change) {
+  if (change == 0) return MoneyTrend.neutral;
+  return SureMoney.trendForAmount(change);
+}
+
+class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
+  DateTime? _selectedDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final points = widget.points;
+    final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context).toString();
+    final selected = points.indexWhere((point) => point.date == _selectedDate);
+    final active = selected < 0 ? points.length - 1 : selected;
+    final value = points[active].value;
+    final start = widget.start ?? points.first.date;
+    final end = widget.end ?? points.last.date;
+    final days = math.max(1, _day(end) - _day(start));
+    final baseline = widget.zeroBaseline ? 0.0 : points.first.value;
+    final trend = _trend(value - baseline);
+    final chartColor = SureMoney.color(context, trend);
+    final stamp = DateFormat.yMMMd(locale);
+    final tick = DateFormat.MMMd(locale);
+    final valueStyle = SureMoney.tabular(
+      (widget.compact ? theme.titleSmall : theme.headlineMedium)?.copyWith(
+        fontWeight: FontWeight.w600,
+        color: widget.zeroBaseline ? chartColor : null,
+      ),
+    );
+    final dateStyle = theme.bodySmall?.copyWith(color: palette.textSecondary);
+    final low = points.map((point) => point.value).reduce(math.min);
+    final high = points.map((point) => point.value).reduce(math.max);
+
+    void select(int? index) {
+      final next = index == null ? null : points[index].date;
+      if (_selectedDate != next) setState(() => _selectedDate = next);
+    }
+
+    String dateAt(int index) => index == 0 && widget.openingLabel != null
+        ? widget.openingLabel!
+        : stamp.format(points[index].date);
+    String spoken(int index) =>
+        '${dateAt(index)} · ${widget.formatValue(points[index].value)}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.compact)
+          OverflowBar(
+            spacing: SureSpacing.sm,
+            alignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (selected >= 0 || points.length == 1)
+                Text(widget.formatValue(value), style: valueStyle)
+              else
+                Text(widget.label, style: theme.labelLarge),
+              Text(dateAt(active), style: dateStyle),
+            ],
+          )
+        else ...[
+          Text(widget.label, style: theme.labelLarge),
+          Text(widget.formatValue(value), style: valueStyle),
+          Text(dateAt(active), style: dateStyle),
+        ],
+        if (widget.summary case final String note) ...[
+          const SizedBox(height: SureSpacing.sm),
+          Text(note, style: theme.bodySmall),
+        ] else if (points.length > 1) ...[
+          SizedBox(height: widget.compact ? SureSpacing.sm : SureSpacing.lg),
+          if (!widget.compact)
+            Text(widget.formatValue(high), style: theme.labelSmall),
+          LayoutBuilder(builder: (context, box) {
+            void inspect(double x) {
+              final day = _day(start) + (x / box.maxWidth).clamp(0, 1) * days;
+              var best = 0;
+              for (var i = 1; i < points.length; i++) {
+                if ((_day(points[i].date) - day).abs() <
+                    (_day(points[best].date) - day).abs()) {
+                  best = i;
+                }
+              }
+              select(best);
+            }
+
+            return Semantics(
+              label: widget.label,
+              value: spoken(active),
+              increasedValue:
+                  active + 1 < points.length ? spoken(active + 1) : null,
+              decreasedValue: active > 0 ? spoken(active - 1) : null,
+              onIncrease:
+                  active + 1 < points.length ? () => select(active + 1) : null,
+              onDecrease: active > 0 ? () => select(active - 1) : null,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.precise,
+                onHover: (event) => inspect(event.localPosition.dx),
+                onExit: (_) => select(null),
+                child: GestureDetector(
+                  key: widget.plotKey,
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (event) => inspect(event.localPosition.dx),
+                  onHorizontalDragUpdate: (event) =>
+                      inspect(event.localPosition.dx),
+                  onHorizontalDragEnd: (_) => select(null),
+                  onHorizontalDragCancel: () => select(null),
+                  child: CustomPaint(
+                    painter: _TimeSeriesPainter(
+                      points: points,
+                      start: _day(start),
+                      days: days,
+                      low: low,
+                      high: high,
+                      color: chartColor,
+                      active: active,
+                      grid: palette.borderSecondary,
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: widget.compact ? 86 : 160,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+          if (!widget.compact)
+            Text(widget.formatValue(low), style: theme.labelSmall),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(tick.format(start), style: dateStyle),
+              Text(tick.format(end), style: dateStyle),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TimeSeriesPainter extends CustomPainter {
+  _TimeSeriesPainter({
+    required this.points,
+    required this.start,
+    required this.days,
+    required this.low,
+    required this.high,
+    required this.color,
+    required this.active,
+    required this.grid,
+  });
+
+  final List<ChartPoint> points;
+  final int start, days, active;
+  final double low, high;
+  final Color color, grid;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final guide = Paint()..color = grid;
+    for (final fraction in [0.0, 0.5, 1.0]) {
+      final y = (size.height - 4) * fraction + 2;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), guide);
+    }
+    Offset position(ChartPoint point) => Offset(
+          size.width * (_day(point.date) - start) / days,
+          high == low
+              ? size.height / 2
+              : (high - point.value) / (high - low) * (size.height - 8) + 4,
+        );
+    final marker = position(points[active]);
+    canvas.drawLine(
+        Offset(marker.dx, 0), Offset(marker.dx, size.height), guide);
+
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.6;
+    final fill = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [color.withValues(alpha: .18), color.withValues(alpha: 0)],
+      ).createShader(Offset.zero & size);
+
+    var segmentStart = 0;
+    for (var i = 1; i <= points.length; i++) {
+      if (i < points.length &&
+          _day(points[i].date) - _day(points[i - 1].date) == 1) {
+        continue;
+      }
+
+      final first = position(points[segmentStart]);
+      if (i - segmentStart == 1) {
+        canvas.drawCircle(first, 2, Paint()..color = color);
+      } else {
+        final path = Path()..moveTo(first.dx, first.dy);
+        for (var j = segmentStart + 1; j < i; j++) {
+          final point = position(points[j]);
+          path.lineTo(point.dx, point.dy);
+        }
+        final area = Path.from(path)
+          ..lineTo(position(points[i - 1]).dx, size.height)
+          ..lineTo(first.dx, size.height)
+          ..close();
+        canvas.drawPath(area, fill);
+        canvas.drawPath(path, stroke);
+      }
+      segmentStart = i;
+    }
+    canvas.drawCircle(marker, 7, Paint()..color = color.withValues(alpha: .15));
+    canvas.drawCircle(marker, 3.8, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_TimeSeriesPainter old) =>
+      old.active != active ||
+      old.start != start ||
+      old.days != days ||
+      old.low != low ||
+      old.high != high ||
+      old.color != color ||
+      old.grid != grid ||
+      !listEquals(old.points, points);
+}

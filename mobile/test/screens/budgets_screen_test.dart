@@ -90,7 +90,7 @@ void main() {
     expect(find.text(r'$120.00 over'), findsOneWidget);
     expect(find.text('Over budget'), findsOneWidget);
     expect(find.text('Near limit'), findsOneWidget);
-    expect(find.text('Shared budget'), findsOneWidget);
+    expect(find.text('Shared budget'), findsNothing);
     expect(find.text(r'+$50.00 rolled over'), findsOneWidget);
 
     final groceries = find.byKey(const ValueKey('budget-category-bc_groceries'));

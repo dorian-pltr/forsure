@@ -589,7 +589,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   String _date(DateTime d) => DateFormat.yMMMd(_locale).format(d);
-  String _estimatedLabel(AppLocalizations l) => l.performancePartialReturn;
+  String _shortRange(DateTime start, DateTime end) {
+    final format = start.year == end.year
+        ? DateFormat.MMMd(_locale)
+        : DateFormat.yMMMd(_locale);
+    if (start == end) return format.format(end);
+    return '${format.format(start)} – ${format.format(end)}';
+  }
 
   Widget _returnWidget(
     PeriodReturn? r,
@@ -734,9 +740,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             verifiedFallback.days.isNotEmpty;
         final displayReturn = hasFallback ? verifiedFallback : full;
         final periodLabel = useEstimatedFull
-            ? '${_estimatedLabel(l)} · ${DateFormat.MMMd(_locale).format(full.partialReturn.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(full.partialReturn.days.last.date)}'
+            ? _shortRange(full.partialReturn.days.first.date,
+                full.partialReturn.days.last.date)
             : hasFallback
-                ? '${DateFormat.MMMd(_locale).format(verifiedFallback.days.first.date.subtract(const Duration(days: 1)))} – ${DateFormat.MMMd(_locale).format(verifiedFallback.days.last.date)}'
+                ? _shortRange(verifiedFallback.days.first.date,
+                    verifiedFallback.days.last.date)
                 : l.periodGain;
         final expanded = _expandedWallets.contains(w.account.id);
         assets.add(SureCard(
@@ -1271,7 +1279,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           if (hasPeriodReturn) ...[
                             metricWidget(
                               r.gain == null && r.hasEstimatedReturn
-                                  ? '${l.periodGain} (${_estimatedLabel(l)})'
+                                  ? '${l.periodGain} (${l.performancePartialReturn})'
                                   : l.periodGain,
                               _returnWidget(r, c, hidden,
                                   allowEstimated:
@@ -1719,41 +1727,89 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             }
           }
           final theme = Theme.of(context).textTheme;
+          final incomplete = missingHistory || r.days.length < expected || partial;
           return SureCard(
               margin: const EdgeInsets.only(top: SureSpacing.md),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (missingHistory || r.days.length < expected) ...[
-                      Text(
-                        missingHistory
-                            ? (investedOnly ? l.performanceMissingHoldingsHistory
-                                : l.performanceMissingPortfolioHistory)
-                            : l.coverageIncomplete,
-                        style: theme.bodySmall?.copyWith(color: palette.textSecondary),
-                      ),
-                      const SizedBox(height: SureSpacing.sm),
-                    ],
-                    if (r.gain != null || r.hasEstimatedReturn) ...[
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                    if (incomplete || r.gain != null || r.hasEstimatedReturn) ...[
+                      Row(
                         children: [
-                          _returnWidget(r, c, hidden,
-                              allowEstimated: r.gain == null,
-                              style: theme.titleSmall,
-                              textAlign: TextAlign.start,
-                              pill: true,
-                              isLoading: isLoading,
-                              skeletonWidth: 116),
-                          if (r.gain == null && r.hasEstimatedReturn)
-                            Text('${_estimatedLabel(l)} · ${_date(r.partialReturn.days.first.date)} – ${_date(r.partialReturn.days.last.date)}',
-                                style: theme.bodySmall
-                                    ?.copyWith(color: palette.textSecondary)),
+                          Expanded(
+                            child: Wrap(
+                              spacing: SureSpacing.sm,
+                              runSpacing: SureSpacing.xs,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (r.gain != null || r.hasEstimatedReturn)
+                                  _returnWidget(
+                                    r, c, hidden,
+                                    allowEstimated: r.gain == null,
+                                    style: theme.titleSmall,
+                                    textAlign: TextAlign.start,
+                                    pill: true,
+                                    isLoading: isLoading,
+                                    skeletonWidth: 116,
+                                  ),
+                                if (r.gain == null && r.hasEstimatedReturn)
+                                  Semantics(
+                                    label: l.performancePartialReturn,
+                                    child: Text(
+                                      _shortRange(r.partialReturn.days.first.date,
+                                          r.partialReturn.days.last.date),
+                                      style: theme.labelSmall?.copyWith(
+                                        color: palette.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (incomplete)
+                            IconButton(
+                              key: const ValueKey('portfolio-history-details'),
+                              icon: Icon(Icons.info_outline,
+                                  color: palette.textSecondary),
+                              tooltip: l.performanceHistoryDetails,
+                              onPressed: () => showModalBottomSheet<void>(
+                                context: context,
+                                useSafeArea: true,
+                                showDragHandle: true,
+                                builder: (context) => SafeArea(
+                                  top: false,
+                                  child: ListView(
+                                    shrinkWrap: true,
+                                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                                    children: [
+                                      Text(l.performanceHistoryDetails,
+                                          style: theme.titleMedium),
+                                      const SizedBox(height: SureSpacing.sm),
+                                      if (missingHistory)
+                                        Text(investedOnly
+                                            ? l.performanceMissingHoldingsHistory
+                                            : l.performanceMissingPortfolioHistory),
+                                      if (r.days.length < expected)
+                                        Text(l.performanceCoverage(r.days.length, expected)),
+                                      Text('${_date(first)} – ${_date(last)} · $c',
+                                          style: theme.bodySmall),
+                                      if (r.gain == null && r.hasEstimatedReturn)
+                                        Text('${l.performancePartialReturn} · ${_shortRange(r.partialReturn.days.first.date, r.partialReturn.days.last.date)}',
+                                            style: theme.bodySmall),
+                                      if (verified != null && verified.day.date != last)
+                                        Text(l.performanceLastVerified(_date(verified.day.date)),
+                                            style: theme.bodySmall),
+                                      for (final (name, day) in affected)
+                                        Text(l.performanceCheckAccount(name, _date(day)),
+                                            style: theme.bodySmall),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: SureSpacing.sm),
                     ],
                     if (!hidden)
                       PortfolioCurve(
@@ -1864,49 +1920,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           style: theme.bodySmall
                               ?.copyWith(color: palette.textSecondary)),
                     ],
-                    if (r.days.length < expected ||
-                        r.twr == null ||
-                        r.gain == null)
-                      ExpansionTile(
-                        key: ValueKey((
-                          scope?.account.id,
-                          type,
-                          c,
-                          _period,
-                          _custom,
-                          investedOnly
-                        )),
-                        tilePadding: EdgeInsets.zero,
-                        childrenPadding: const EdgeInsets.only(bottom: 8),
-                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                        expandedAlignment: Alignment.centerLeft,
-                        title: Text(
-                            r.days.length < expected
-                                ? l.performanceCoverage(r.days.length, expected)
-                                : l.performancePartial,
-                            style: theme.labelMedium
-                                ?.copyWith(color: palette.textSecondary)),
-                        children: [
-                          Text('${_date(first)} – ${_date(last)} · $c',
-                              style: theme.bodySmall),
-                          if (useEstimatedCurve)
-                            _observedDates(
-                                r.partialReturn.days.first.date
-                                    .subtract(const Duration(days: 1)),
-                                r.partialReturn.days.last.date,
-                                theme,
-                                source: _estimatedLabel(l)),
-                          if (verified != null && verified.day.date != last)
-                            Text(
-                                l.performanceLastVerified(
-                                    _date(verified.day.date)),
-                                style: theme.bodySmall),
-                          for (final (name, day) in affected)
-                            Text(
-                                l.performanceCheckAccount(name, _date(day)),
-                                style: theme.bodySmall),
-                        ],
-                      ),
                     if (r.annualizedPersonalReturn != null)
                       ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -1931,7 +1944,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               title: Text(
                                   '${_date(y.days.first.date)} – ${_date(y.days.last.date)}'),
                               subtitle: Text(y.gain == null && y.hasEstimatedReturn
-                                  ? '${l.performancePartialReturn} · ${_date(y.partialReturn.days.first.date)} – ${_date(y.partialReturn.days.last.date)}'
+                                  ? _shortRange(y.partialReturn.days.first.date,
+                                      y.partialReturn.days.last.date)
                                   : '${l.netContributions}: ${cash(y.deposits)}'),
                               trailing: _returnWidget(y, c, hidden,
                                   allowEstimated: true,

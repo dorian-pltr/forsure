@@ -12,10 +12,13 @@ import '../providers/transaction_splits_provider.dart';
 import '../providers/transactions_provider.dart';
 import '../screens/transaction_edit_screen.dart';
 import '../screens/transaction_form_screen.dart';
+import '../services/account_detail_service.dart';
 import '../widgets/account_detail_header.dart';
 import '../widgets/category_filter.dart';
 import '../widgets/sync_status_badge.dart';
 import '../services/log_service.dart';
+import '../theme/sure_colors.dart';
+import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import '../providers/privacy_provider.dart';
 import '../utils/amount_parser.dart';
@@ -23,15 +26,18 @@ import '../utils/finance_display.dart';
 import '../utils/money_masker.dart';
 import '../utils/split_list_grouping.dart';
 import '../widgets/money_text.dart';
-import '../widgets/transaction_split_section.dart' show SplitBadge;
+import '../widgets/sure_card.dart';
+import '../widgets/sure_list_group.dart';
 import '../l10n/app_localizations.dart';
 
 class TransactionsListScreen extends StatefulWidget {
   final Account account;
+  final AccountDetailService? accountDetailService;
 
   const TransactionsListScreen({
     super.key,
     required this.account,
+    this.accountDetailService,
   });
 
   @override
@@ -50,53 +56,34 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
     _loadCategories();
   }
 
-  // Parse and display amount information
-  // Amount is a currency-formatted string returned by the API (e.g. may include
-  // currency symbol, grouping separators, locale-dependent decimal separator,
-  // and a sign either before or after the symbol)
-  Map<String, dynamic> _getAmountDisplayInfo(
-    String amount,
-    String currency,
-    bool isAsset,
-    bool isLiability,
+  ({String amount, MoneyTrend trend, IconData icon}) _displayAmount(
+    OfflineTransaction transaction,
   ) {
+    final raw = transaction.amountDecimal ?? transaction.amount;
     try {
-      final parsed = AmountParser.parse(amount);
-      var numericValue = parsed.value;
-
-      // For asset and liability accounts, flip the sign to match accounting conventions
-      if (isAsset || isLiability) {
-        numericValue = -numericValue;
-      }
-
-      // Determine if the final value is positive
-      bool isPositive = numericValue >= 0;
-      final trend = isPositive ? MoneyTrend.inflow : MoneyTrend.outflow;
-
-      return {
-        'isPositive': isPositive,
-        'displayAmount': displayMoney(context,numericValue.abs(),currency),
-        'trend': trend,
-        'color': SureMoney.color(context, trend),
-        'icon': isPositive ? Icons.arrow_upward : Icons.arrow_downward,
-        'prefix': isPositive ? '' : '-',
-      };
+      final parsed = AmountParser.parse(raw).value;
+      // Sure stores outflows as positive entries.
+      final amount = widget.account.isAsset || widget.account.isLiability
+          ? -parsed
+          : parsed;
+      return (
+        amount: displayMoney(context, amount, transaction.currency),
+        trend: SureMoney.trendForAmount(amount),
+        icon: amount >= 0 ? Icons.arrow_upward : Icons.arrow_downward,
+      );
     } on FormatException {
-      LogService.instance.error('TransactionsListScreen', 'Failed to parse transaction amount');
-      return {
-        'isPositive': true,
-        'displayAmount': amount,
-        'trend': MoneyTrend.neutral,
-        'color': SureMoney.color(context, MoneyTrend.neutral),
-        'icon': Icons.help_outline,
-        'prefix': '',
-      };
+      LogService.instance.error(
+        'TransactionsListScreen',
+        'Failed to parse transaction amount',
+      );
+      return (amount: raw, trend: MoneyTrend.neutral, icon: Icons.help_outline);
     }
   }
 
   Future<void> _loadCategories() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final categoriesProvider = Provider.of<CategoriesProvider>(context, listen: false);
+    final categoriesProvider =
+        Provider.of<CategoriesProvider>(context, listen: false);
     final accessToken = await authProvider.getValidAccessToken();
     if (accessToken != null) {
       await categoriesProvider.fetchCategories(accessToken: accessToken);
@@ -112,23 +99,27 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
     return fallbackName;
   }
 
-  List<OfflineTransaction> _getFilteredTransactions(List<OfflineTransaction> transactions) {
+  List<OfflineTransaction> _getFilteredTransactions(
+      List<OfflineTransaction> transactions) {
     if (_selectedCategoryIds.isEmpty) return transactions;
-    return transactions.where((t) =>
-      t.categoryId != null && _selectedCategoryIds.contains(t.categoryId)
-    ).toList();
+    return transactions
+        .where((t) =>
+            t.categoryId != null && _selectedCategoryIds.contains(t.categoryId))
+        .toList();
   }
 
   Future<void> _loadTransactions() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final transactionsProvider = Provider.of<TransactionsProvider>(context, listen: false);
+    final transactionsProvider =
+        Provider.of<TransactionsProvider>(context, listen: false);
 
     final accessToken = await authProvider.getValidAccessToken();
     if (accessToken == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context).transactionsListAuthFailed),
+            content:
+                Text(AppLocalizations.of(context).transactionsListAuthFailed),
             backgroundColor: Colors.red,
           ),
         );
@@ -312,7 +303,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
 
     final count = _selectedTransactions.length;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final transactionsProvider = Provider.of<TransactionsProvider>(context, listen: false);
+    final transactionsProvider =
+        Provider.of<TransactionsProvider>(context, listen: false);
 
     final accessToken = await authProvider.getValidAccessToken();
     if (accessToken != null) {
@@ -347,7 +339,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
 
   Future<void> _undoTransaction(OfflineTransaction transaction) async {
     final l = AppLocalizations.of(context);
-    final transactionsProvider = Provider.of<TransactionsProvider>(context, listen: false);
+    final transactionsProvider =
+        Provider.of<TransactionsProvider>(context, listen: false);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final isPending = transaction.syncStatus == SyncStatus.pending;
 
@@ -422,7 +415,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
     final l = AppLocalizations.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final transactionsProvider = Provider.of<TransactionsProvider>(context, listen: false);
+    final transactionsProvider =
+        Provider.of<TransactionsProvider>(context, listen: false);
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -430,7 +424,8 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
         final dl = AppLocalizations.of(context);
         return AlertDialog(
           title: Text(dl.transactionsListDeleteTitle),
-          content: Text(dl.transactionsListDeleteSingleContent(transaction.name)),
+          content:
+              Text(dl.transactionsListDeleteSingleContent(transaction.name)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -498,73 +493,25 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final categories = context.watch<CategoriesProvider>();
+    final provider = context.watch<TransactionsProvider>();
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.account.name),
-        actions: [
-          if (_isSelectionMode)
-            IconButton(
-              icon: const Icon(Icons.delete),
-              onPressed: _selectedTransactions.isEmpty ? null : _deleteSelectedTransactions,
-            ),
-          IconButton(
-            icon: Icon(_isSelectionMode ? Icons.close : Icons.checklist),
-            onPressed: _toggleSelectionMode,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          AccountDetailHeader(account: widget.account),
-          Expanded(
-            child: Consumer<TransactionsProvider>(
-              builder: (context, transactionsProvider, child) {
-          if (transactionsProvider.isLoading &&
-              transactionsProvider.transactions.isEmpty) {
-            return const SureLoading();
-          }
-
-          if (transactionsProvider.error != null) {
-            return RefreshIndicator(
-              onRefresh: _loadTransactions,
-              child: CustomScrollView(
-                slivers: [
-                  SliverFillRemaining(
-                    child: SureStatus(title:l.activityUnavailable,detail:transactionsProvider.error,onRetry:_loadTransactions),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          final allTransactions = transactionsProvider.offlineTransactions;
-
-          if (allTransactions.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: _loadTransactions,
-              child: CustomScrollView(
-                slivers: [
-                  SliverFillRemaining(
-                    child: SureStatus(icon:Icons.receipt_long_outlined,title:l.transactionsListNoTransactionsYet,detail:l.transactionsListEmptyAddFirst),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          final transactions = _getFilteredTransactions(allTransactions);
-          // Group known split children under their parent, like the web list.
-          final splits = context.watch<TransactionSplitsProvider>();
-          final flaggedParents = {
-            for (final t in transactions)
-              if (t.splitParent == true && t.id != null) t.id!,
-          };
-          final entries = groupSplitEntries<OfflineTransaction>(
+    final allTransactions = provider.offlineTransactions
+        .where((transaction) => transaction.accountId == widget.account.id)
+        .toList();
+    final transactions = _getFilteredTransactions(allTransactions);
+    final splits = transactions.isEmpty
+        ? null
+        : context.watch<TransactionSplitsProvider>();
+    final flaggedParents = {
+      for (final t in transactions)
+        if (t.splitParent == true && t.id != null) t.id!,
+    };
+    final entries = splits == null
+        ? const <SplitListEntry<OfflineTransaction>>[]
+        : groupSplitEntries<OfflineTransaction>(
             transactions,
-            idOf: (t) => t.id,
+            idOf: (transaction) => transaction.id,
             childIdsOf: (id) => splitChildIdsForList(
               id,
               splits: splits,
@@ -573,310 +520,210 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
             parentIdOf: splits.parentIdFor,
           );
 
-          return RefreshIndicator(
-            onRefresh: _loadTransactions,
-            child: Column(
-              children: [
-                Consumer<CategoriesProvider>(
-                  builder: (context, categoriesProvider, _) {
-                    if (categoriesProvider.isLoading || categoriesProvider.categories.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 4),
-                      child: CategoryFilter(
-                        availableCategories: categoriesProvider.categories,
-                        selectedCategoryIds: _selectedCategoryIds,
-                        onSelectionChanged: (categoryIds) {
-                          setState(() {
-                            _selectedCategoryIds = categoryIds;
-                          });
-                        },
-                      ),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.account.name),
+        actions: [
+          if (_isSelectionMode)
+            IconButton(
+              icon: const Icon(Icons.delete),
+              onPressed: _selectedTransactions.isEmpty
+                  ? null
+                  : _deleteSelectedTransactions,
+            ),
+          IconButton(
+            icon: Icon(_isSelectionMode ? Icons.close : Icons.checklist),
+            onPressed: _toggleSelectionMode,
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadTransactions,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: AccountDetailHeader(
+                account: widget.account,
+                accountDetailService: widget.accountDetailService,
+              ),
+            ),
+            if (allTransactions.isNotEmpty &&
+                !categories.isLoading &&
+                categories.categories.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: SureSpacing.sm),
+                  child: CategoryFilter(
+                    availableCategories: categories.categories,
+                    selectedCategoryIds: _selectedCategoryIds,
+                    onSelectionChanged: (ids) =>
+                        setState(() => _selectedCategoryIds = ids),
+                  ),
+                ),
+              ),
+            if (entries.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: provider.isLoading && allTransactions.isEmpty
+                    ? const SureLoading()
+                    : provider.error != null && allTransactions.isEmpty
+                        ? SureStatus(
+                            title: l.activityUnavailable,
+                            onRetry: _loadTransactions,
+                          )
+                        : SureStatus(
+                            icon: Icons.receipt_long_outlined,
+                            title: allTransactions.isEmpty
+                                ? l.transactionsListNoTransactionsYet
+                                : l.transactionsListNoCategoryMatch,
+                            detail: allTransactions.isEmpty
+                                ? l.transactionsListEmptyAddFirst
+                                : null,
+                          ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                    16, 8, 16, 88 + MediaQuery.paddingOf(context).bottom),
+                sliver: SliverList.builder(
+                  itemCount: entries.length,
+                  itemBuilder: (context, index) {
+                    final entry = entries[index];
+                    return _transactionRow(
+                      entry.item,
+                      role: entry.role,
+                      grouped: entry.grouped,
+                      hideAmounts: hideAmounts,
                     );
                   },
                 ),
-                Expanded(
-                  child: transactions.isEmpty
-                    ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: [
-                          SizedBox(
-                            height: MediaQuery.of(context).size.height * 0.4,
-                            child: Center(
-                              child: Text(
-                                l.transactionsListNoCategoryMatch,
-                                style: TextStyle(color: colorScheme.onSurfaceVariant),
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.builder(
-              padding: EdgeInsets.fromLTRB(
-                  16, 16, 16, 88 + MediaQuery.paddingOf(context).bottom),
-              itemCount: entries.length,
-              itemBuilder: (context, index) {
-                final entry = entries[index];
-                final transaction = entry.item;
-                final isSplitParent = entry.role == SplitRole.parent;
-                final isSplitChild = entry.role == SplitRole.child;
-                final isSelected = transaction.id != null &&
-                    _selectedTransactions.contains(transaction.id);
-                final isPending = transaction.syncStatus == SyncStatus.pending;
-                final isPendingDelete = transaction.syncStatus == SyncStatus.pendingDelete;
-                final isFailed = transaction.syncStatus == SyncStatus.failed;
-                final hasPendingStatus = isPending || isPendingDelete;
-
-                // Compute display info once to avoid duplicate parsing
-                final displayInfo = _getAmountDisplayInfo(
-                  transaction.amountDecimal ?? transaction.amount,
-                  transaction.currency,
-                  widget.account.isAsset,
-                  widget.account.isLiability,
-                );
-
-                return Dismissible(
-                  key: Key(transaction.id ?? 'transaction_$index'),
-                  direction: _isSelectionMode
-                      ? DismissDirection.none
-                      : DismissDirection.endToStart,
-                  background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 20),
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.delete, color: Colors.white),
-                  ),
-                  confirmDismiss: (direction) => _confirmAndDeleteTransaction(transaction),
-                  child: Opacity(
-                    // Split parents are dimmed: their children carry the amounts.
-                    opacity: hasPendingStatus || isSplitParent ? 0.5 : 1.0,
-                    child: Card(
-                      margin: EdgeInsets.only(
-                        bottom: 12,
-                        left: entry.grouped ? 24 : 0,
-                      ),
-                      child: InkWell(
-                        onTap: _isSelectionMode && transaction.id != null
-                            ? () => _toggleTransactionSelection(transaction.id!)
-                            : null,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                  16, 16, 16, 88 + MediaQuery.paddingOf(context).bottom),
-                          child: Row(
-                            children: [
-                            if (_isSelectionMode)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 12),
-                                child: Checkbox(
-                                  value: isSelected,
-                                  onChanged: transaction.id != null
-                                      ? (value) => _toggleTransactionSelection(transaction.id!)
-                                      : null,
-                                ),
-                              ),
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: (displayInfo['color'] as Color).withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                displayInfo['icon'] as IconData,
-                                color: displayInfo['color'] as Color,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          transaction.name,
-                                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                                fontWeight: SureTokens.weightMedium,
-                                              ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      if (isSplitParent) ...[
-                                        const SizedBox(width: 8),
-                                        SplitBadge(label: l.splitBadge),
-                                      ] else if (isSplitChild && !entry.grouped) ...[
-                                        const SizedBox(width: 4),
-                                        Icon(
-                                          Icons.call_split,
-                                          size: 14,
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                      ],
-                                      if (transaction.categoryName != null) ...[
-                                        const SizedBox(width: 8),
-                                        Flexible(
-                                          flex: 0,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: colorScheme.primaryContainer.withValues(alpha: 0.5),
-                                              borderRadius: BorderRadius.circular(12),
-                                              border: Border.all(
-                                                color: colorScheme.primary.withValues(alpha: 0.3),
-                                              ),
-                                            ),
-                                            child: Text(
-                                              _getCategoryDisplayName(transaction.categoryId, transaction.categoryName) ?? '',
-                                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                                    color: colorScheme.onPrimaryContainer,
-                                                    fontWeight: SureTokens.weightMedium,
-                                                  ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    displayDate(context,transaction.date),
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                  if (transaction.merchantName != null ||
-                                      transaction.tagNames.isNotEmpty) ...[
-                                    const SizedBox(height: 4),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 4,
-                                      children: [
-                                        if (transaction.merchantName != null)
-                                          Chip(
-                                            label: Text(transaction.merchantName!),
-                                            visualDensity: VisualDensity.compact,
-                                          ),
-                                        ...transaction.tagNames
-                                            .where((name) => name.isNotEmpty)
-                                            .map(
-                                              (name) => Chip(
-                                                label: Text(name),
-                                                visualDensity:
-                                                    VisualDensity.compact,
-                                              ),
-                                            ),
-                                      ],
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (hasPendingStatus || isFailed)
-                                      Padding(
-                                        padding: const EdgeInsets.only(right: 8),
-                                        child: SyncStatusBadge(
-                                          syncStatus: transaction.syncStatus,
-                                          compact: true,
-                                        ),
-                                      ),
-                                    if (!_isSelectionMode &&
-                                        transaction.syncStatus ==
-                                            SyncStatus.synced)
-                                      SizedBox(
-                                        width: 36,
-                                        height: 36,
-                                        child: IconButton(
-                                          icon: const Icon(Icons.edit),
-                                          tooltip: l.transactionsListEditTooltip,
-                                          visualDensity: VisualDensity.compact,
-                                          padding: EdgeInsets.zero,
-                                          onPressed: () =>
-                                              _editTransaction(transaction),
-                                        ),
-                                      ),
-                                    Flexible(
-                                      child: MoneyText(
-                                        MoneyMasker.mask(
-                                          '${displayInfo['prefix']}${displayInfo['displayAmount']}',
-                                          hidden: hideAmounts,
-                                        ),
-                                        trend: displayInfo['trend'] as MoneyTrend,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                              fontWeight: SureTokens.weightMedium,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (hasPendingStatus) ...[
-                                  const SizedBox(height: 4),
-                                  InkWell(
-                                    onTap: () => _undoTransaction(transaction),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: Colors.blue.withValues(alpha: 0.1),
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: Colors.blue.withValues(alpha: 0.3),
-                                          width: 1,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        AppLocalizations.of(context).commonUndo,
-                                        style: TextStyle(
-                                          color: Colors.blue,
-                                          fontSize: 11,
-                                          fontWeight: SureTokens.weightSemibold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 4),
-                                Text(
-                                  transaction.currency,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-                ),
-              ],
-            ),
-          );
-              },
-            ),
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddTransactionForm,
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  Widget _transactionRow(
+    OfflineTransaction transaction, {
+    required SplitRole role,
+    required bool grouped,
+    required bool hideAmounts,
+  }) {
+    final l = AppLocalizations.of(context);
+    final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context).textTheme;
+    final display = _displayAmount(transaction);
+    final color = SureMoney.color(context, display.trend);
+    final id = transaction.id;
+    final syncStatus = transaction.syncStatus;
+    final isPending = syncStatus == SyncStatus.pending ||
+        syncStatus == SyncStatus.pendingDelete;
+    final isSplitParent = role == SplitRole.parent;
+    final category = _getCategoryDisplayName(
+        transaction.categoryId, transaction.categoryName);
+    final subtitle = [
+      displayDate(context, transaction.date),
+      if (isSplitParent) l.splitBadge,
+      if (category != null && category.isNotEmpty) category,
+      if (transaction.merchantName case final String merchant)
+        if (merchant.isNotEmpty && merchant != transaction.name) merchant,
+      ...transaction.tagNames.where((name) => name.isNotEmpty),
+    ].join(' · ');
+    final VoidCallback? onTap;
+    if (_isSelectionMode && id != null) {
+      onTap = () => _toggleTransactionSelection(id);
+    } else if (syncStatus == SyncStatus.synced) {
+      onTap = () => _editTransaction(transaction);
+    } else {
+      onTap = null;
+    }
+
+    return Padding(
+      key: ValueKey('account-row-${transaction.localId}'),
+      padding: EdgeInsetsDirectional.only(
+        bottom: SureSpacing.sm,
+        start: grouped ? SureSpacing.xl : 0,
+      ),
+      child: Dismissible(
+        key: ValueKey(transaction.localId),
+        direction: _isSelectionMode
+            ? DismissDirection.none
+            : DismissDirection.endToStart,
+        background: Container(
+          alignment: AlignmentDirectional.centerEnd,
+          padding: const EdgeInsetsDirectional.only(end: SureSpacing.xl),
+          decoration: BoxDecoration(
+            color: palette.destructive,
+            borderRadius: BorderRadius.circular(SureTokens.radiusLg),
+          ),
+          child:
+              Icon(Icons.delete, color: Theme.of(context).colorScheme.onError),
+        ),
+        confirmDismiss: (_) => _confirmAndDeleteTransaction(transaction),
+        child: Opacity(
+          opacity: isPending || isSplitParent ? 0.5 : 1,
+          child: SureCard(
+            padding: EdgeInsets.zero,
+            child: SureListRow(
+              title: transaction.name,
+              subtitle: subtitle,
+              onTap: onTap,
+              leading: _isSelectionMode
+                  ? Checkbox(
+                      value: id != null && _selectedTransactions.contains(id),
+                      onChanged: id == null
+                          ? null
+                          : (_) => _toggleTransactionSelection(id),
+                    )
+                  : Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: .10),
+                        borderRadius:
+                            BorderRadius.circular(SureTokens.radiusMd),
+                      ),
+                      child: Icon(
+                        role == SplitRole.child && !grouped
+                            ? Icons.call_split
+                            : display.icon,
+                        size: 18,
+                        color: color,
+                      ),
+                    ),
+              trailing: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .34,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    MoneyText(
+                      MoneyMasker.mask(display.amount, hidden: hideAmounts),
+                      trend: display.trend,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.titleSmall,
+                    ),
+                    if (isPending || syncStatus == SyncStatus.failed)
+                      SyncStatusBadge(syncStatus: syncStatus, compact: true),
+                    if (isPending)
+                      TextButton(
+                        onPressed: () => _undoTransaction(transaction),
+                        child: Text(l.commonUndo),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

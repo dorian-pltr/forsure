@@ -19,7 +19,6 @@ class BudgetCategoryRow extends StatelessWidget {
     this.onTap,
     this.indented = false,
     this.trailingAction,
-    this.sharedAvailableCents,
   });
 
   final BudgetCategory budgetCategory;
@@ -27,7 +26,6 @@ class BudgetCategoryRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool indented;
   final Widget? trailingAction;
-  final int? sharedAvailableCents;
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +39,6 @@ class BudgetCategoryRow extends StatelessWidget {
     final color = parseCategoryColor(bc.category.color) ?? palette.textSubdued;
     final over = bc.hasDerivedAmounts && bc.isOverBudget;
     final near = bc.isNearLimit;
-    final paid = bc.spendingMatchesBills && !bc.inheritsParentBudget &&
-        bc.availableToSpendCents == 0;
     final reached = bc.isLimitReached;
     final showProgress =
         bc.hasDerivedAmounts && bc.isBudgeted && !bc.inheritsParentBudget;
@@ -51,13 +47,11 @@ class BudgetCategoryRow extends StatelessWidget {
 
     final String trailing;
     Color trailingColor = palette.textSecondary;
-    if (!bc.hasDerivedAmounts) {
-      trailing = '';
-    } else if (bc.isUnallocatedWithSpending) {
+    if (bc.isUnallocatedWithSpending) {
       trailing = l.budgetsNoAvailableEnvelope;
       trailingColor = palette.warning;
-    } else if (bc.inheritsParentBudget) {
-      trailing = l.budgetsSharedBudget;
+    } else if (!bc.hasDerivedAmounts || bc.inheritsParentBudget || reached) {
+      trailing = '';
     } else if (!bc.isBudgeted) {
       trailing = l.budgetsNoLimit;
       if (over) trailingColor = palette.destructive;
@@ -130,9 +124,9 @@ class BudgetCategoryRow extends StatelessWidget {
                           label: l.budgetsNearLimit,
                           color: palette.warning,
                         )
-                      else if (reached || paid)
+                      else if (reached)
                         _Badge(
-                          label: paid ? l.budgetsPaid : l.budgetsLimitReached,
+                          label: l.budgetsLimitReached,
                           color: palette.textSecondary,
                         ),
                       if (trailingAction != null) ...[
@@ -179,15 +173,6 @@ class BudgetCategoryRow extends StatelessWidget {
                         ),
                     ],
                   ),
-                  if (sharedAvailableCents != null) ...[
-                    const SizedBox(height: SureSpacing.xs),
-                    Text(
-                      '${l.budgetsSharedBudget} · ${l.budgetsAmountLeft(money(sharedAvailableCents, null))}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: palette.textSecondary,
-                      ),
-                    ),
-                  ],
                   if (bc.hasDerivedAmounts &&
                       !bc.inheritsParentBudget &&
                       (bc.rolledOverAmountCents ?? 0) > 0) ...[
