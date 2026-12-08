@@ -228,7 +228,7 @@ void main() {
     await tester.pumpWidget(harness(cashFlowService: service(status: 500)));
     await tester.pumpAndSettle();
 
-    expect(find.text("Couldn't load cash flow"), findsOneWidget);
+    expect(find.text('Unable to load data'), findsOneWidget);
     expect(find.text('Try Again'), findsOneWidget);
   });
 
@@ -248,13 +248,13 @@ void main() {
     await tester.pumpWidget(harness(cashFlowService: recovering));
     await tester.pumpAndSettle();
     expect(calls, 1);
-    expect(find.text("Couldn't load cash flow"), findsOneWidget);
+    expect(find.text('Unable to load data'), findsOneWidget);
 
     await tester.tap(find.text('Try Again'));
     await tester.pumpAndSettle();
 
     expect(calls, 2);
-    expect(find.text("Couldn't load cash flow"), findsNothing);
+    expect(find.text('Unable to load data'), findsNothing);
     expect(find.text('Try Again'), findsNothing);
     expect(find.text(r'$3,500.00'), findsOneWidget);
   });
@@ -317,7 +317,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text("Couldn't load cash flow"), findsOneWidget);
+    expect(find.text('Unable to load data'), findsOneWidget);
     expect(find.text('Try Again'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });

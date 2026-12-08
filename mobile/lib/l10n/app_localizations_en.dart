@@ -1754,6 +1754,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get loadingFailed => 'Unable to load data';
+
+  @override
   String get refreshFailed => 'Refresh failed';
 
   @override

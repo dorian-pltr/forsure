@@ -1,3 +1,4 @@
+import '../widgets/sure_refresh_scroll_view.dart';
 import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -88,6 +89,7 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
   final Map<CashFlowPeriod, DateTime> _loadedAt = {};
   final Set<CashFlowPeriod> _stale = {};
   bool _loading = false;
+  bool _pullRefreshing = false;
   bool _offline = false;
   bool _failed = false;
   // Per period, so a response for one period is never dropped because the
@@ -249,6 +251,15 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
     if (unauthorized) await _handleUnauthorized();
   }
 
+  Future<void> _pullToRefresh() async {
+    setState(() => _pullRefreshing = true);
+    try {
+      await _load(force: true);
+    } finally {
+      if (mounted) setState(() => _pullRefreshing = false);
+    }
+  }
+
   void _selectPeriod(CashFlowPeriod period) {
     if (period == _period) return;
     setState(() {
@@ -270,77 +281,72 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
         title: SureAppBarTitle(
           title: l.cashFlowTitle,
           updatedAt: _loadedAt[_period],
-          isRefreshing: _loading,
-          refreshingLabel: _reports.containsKey(_period)
-              ? null
-              : l.loadingState,
+          isRefreshing: _loading || _pullRefreshing,
+          showRefreshSpinner: !_pullRefreshing && report != null,
+          refreshingLabel:
+              _reports.containsKey(_period) ? null : l.loadingState,
           isStale: _stale.contains(_period),
-          errorText: _stale.contains(_period)
-              ? l.refreshFailed
-              : null,
+          refreshFailed: _stale.contains(_period),
           onRetry: _stale.contains(_period) ? () => _load(force: true) : null,
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: () => _load(force: true),
-        child: ListView(
-          // Keep pull-to-refresh available even when content is short.
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            SureSpacing.xl,
-            SureSpacing.md,
-            SureSpacing.xl,
-            SureSpacing.huge,
-          ),
-          children: [
-            _PeriodSelector(selected: _period, onSelected: _selectPeriod),
+      body: SureRefreshScrollView.list(
+        onRefresh: _pullToRefresh,
+        padding: const EdgeInsets.fromLTRB(
+          SureSpacing.xl,
+          SureSpacing.md,
+          SureSpacing.xl,
+          SureSpacing.huge,
+        ),
+        children: [
+          _PeriodSelector(selected: _period, onSelected: _selectPeriod),
+          const SizedBox(height: SureSpacing.xl),
+          if (report == null)
+            _buildPlaceholder(context)
+          else ...[
+            _SummaryCard(
+              report: report,
+              stale: _stale.contains(_period),
+              isLoading: _loading,
+            ),
             const SizedBox(height: SureSpacing.xl),
-            if (report == null)
-              _buildPlaceholder(context)
+            if (report.isEmpty)
+              SureStatus(
+                icon: Icons.receipt_long_outlined,
+                title: l.cashFlowEmpty,
+                detail: l.cashFlowEmptySubtitle,
+              )
             else ...[
-              _SummaryCard(
-                report: report,
-                stale: _stale.contains(_period),
-                isLoading: _loading,
+              SureSegmentedControl<CashFlowSide>(
+                selected: _side,
+                onChanged: (side) => setState(() => _side = side),
+                segments: [
+                  SureSegment(
+                    value: CashFlowSide.expense,
+                    label: l.cashFlowExpenses,
+                  ),
+                  SureSegment(
+                    value: CashFlowSide.income,
+                    label: l.cashFlowIncome,
+                  ),
+                ],
               ),
               const SizedBox(height: SureSpacing.xl),
-              if (report.isEmpty)
-                SureStatus(
-                  icon: Icons.receipt_long_outlined,
-                  title: l.cashFlowEmpty,
-                  detail: l.cashFlowEmptySubtitle,
-                )
-              else ...[
-                SureSegmentedControl<CashFlowSide>(
-                  selected: _side,
-                  onChanged: (side) => setState(() => _side = side),
-                  segments: [
-                    SureSegment(
-                      value: CashFlowSide.expense,
-                      label: l.cashFlowExpenses,
-                    ),
-                    SureSegment(
-                      value: CashFlowSide.income,
-                      label: l.cashFlowIncome,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: SureSpacing.xl),
-                _CategoryBreakdown(
-                  report: report,
-                  side: _side,
-                  onCategoryTap: (category) => _openCategory(report, category),
-                ),
-              ],
+              _CategoryBreakdown(
+                report: report,
+                side: _side,
+                onCategoryTap: (category) => _openCategory(report, category),
+              ),
             ],
           ],
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildPlaceholder(BuildContext context) {
     final l = AppLocalizations.of(context);
+    if (_pullRefreshing) return const SizedBox.shrink();
     if (_loading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: SureSpacing.huge * 2),
@@ -348,8 +354,9 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
       );
     }
     if (_offline || _failed) {
-      return SureStatus(
-        title:l.cashFlowLoadFailed,detail:_offline ? l.cashFlowOffline : null,onRetry:()=>_load(force:true),
+      return SureStatus.loadError(
+        detail: _offline ? l.connectivityOffline : null,
+        onRetry: () => _load(force: true),
       );
     }
     return const SizedBox.shrink();

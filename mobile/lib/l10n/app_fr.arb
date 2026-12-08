@@ -518,6 +518,7 @@
   "portfolioTotalValue": "Valeur du portefeuille",
   "includeCash": "Inclure les liquidités",
   "cashAtClose": "Dont liquidités au {date} · {amount}",
+  "loadingFailed": "Chargement impossible",
   "refreshFailed": "Actualisation impossible",
   "transactionSavedLocally": "Enregistrée sur cet appareil. En attente de synchronisation.",
   "calendarShortTitle": "Calendrier",

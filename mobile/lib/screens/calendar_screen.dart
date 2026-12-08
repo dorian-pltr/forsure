@@ -1,3 +1,4 @@
+import '../widgets/sure_refresh_scroll_view.dart';
 import 'package:http/http.dart' as http;
 import '../widgets/sure_status.dart';
 import '../widgets/sure_select_field.dart';
@@ -40,6 +41,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Map<String, double?> _dailyChanges = {};
   bool _isLoading = false;
   bool _hasHistory = false;
+  bool _pullRefreshing = false;
   bool _historyFailed = false;
   DateTime? _historyUpdatedAt;
   String? _displayedHistoryKey;
@@ -177,6 +179,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
       if (isCurrent()) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  Future<void> _pullToRefresh() async {
+    if (_selectedAccount == null) return;
+    setState(() => _pullRefreshing = true);
+    try {
+      await _loadTransactionsForAccount();
+    } finally {
+      if (mounted) setState(() => _pullRefreshing = false);
     }
   }
 
@@ -403,12 +415,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
         title: SureAppBarTitle(
           title: l.calendarShortTitle,
           updatedAt: _historyUpdatedAt,
-          isRefreshing: _isLoading,
-          errorText: _historyFailed ? l.refreshFailed : null,
+          isRefreshing: _isLoading || _pullRefreshing,
+          showRefreshSpinner: !_pullRefreshing && _hasHistory,
+          refreshFailed: _historyFailed && _hasHistory,
           onRetry: _historyFailed ? _loadTransactionsForAccount : null,
         ),
       ),
-      body: Column(
+      body: SureRefreshScrollView.list(
+        onRefresh: _pullToRefresh,
+        padding: EdgeInsets.zero,
         children: [
           // Account type selector
           Container(
@@ -577,11 +592,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
 
           // Calendar
-          Expanded(
-            child: _isLoading && !_hasHistory
-                ? const SureLoading()
-                : _buildCalendar(colorScheme, hideAmounts),
-          ),
+          if (_isLoading && !_hasHistory) ...[
+            if (!_pullRefreshing) const SureLoading(),
+          ] else if (_historyFailed && !_hasHistory)
+            SureStatus.loadError(onRetry: _loadTransactionsForAccount)
+          else
+            _buildCalendar(colorScheme, hideAmounts),
         ],
       ),
     );
@@ -609,68 +625,64 @@ class _CalendarScreenState extends State<CalendarScreen> {
           .toUpperCase(),
     );
 
-    return SingleChildScrollView(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-            8, 8, 8, 8 + MediaQuery.paddingOf(context).bottom),
-        child: Column(
-          children: [
-            // Weekday headers
-            SizedBox(
-              height: 40,
-              child: Row(
-                children: weekdayLabels.map((day) {
-                  return Expanded(
-                    child: Center(
-                      child: Text(
-                        day,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          8, 8, 8, 8 + MediaQuery.paddingOf(context).bottom),
+      child: Column(
+        children: [
+          // Weekday headers
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: weekdayLabels.map((day) {
+                return Expanded(
+                  child: Center(
+                    child: Text(
+                      day,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSurfaceVariant,
                       ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+
+          // Calendar grid
+          ...List.generate((daysInMonth + startWeekday + 6) ~/ 7, (weekIndex) {
+            return SizedBox(
+              height: 70,
+              child: Row(
+                children: List.generate(7, (dayIndex) {
+                  final dayNumber = weekIndex * 7 + dayIndex - startWeekday + 1;
+
+                  if (dayNumber < 1 || dayNumber > daysInMonth) {
+                    return const Expanded(child: SizedBox.shrink());
+                  }
+
+                  final date = DateTime(
+                      _currentMonth.year, _currentMonth.month, dayNumber);
+                  final dateKey = DateFormat('yyyy-MM-dd').format(date);
+                  final change = _dailyChanges[dateKey];
+                  final hasChange = _dailyChanges.containsKey(dateKey);
+
+                  return Expanded(
+                    child: _buildDayCell(
+                      date,
+                      dayNumber,
+                      change,
+                      hasChange,
+                      colorScheme,
+                      hideAmounts,
                     ),
                   );
                 }).toList(),
               ),
-            ),
-
-            // Calendar grid
-            ...List.generate((daysInMonth + startWeekday + 6) ~/ 7,
-                (weekIndex) {
-              return SizedBox(
-                height: 70,
-                child: Row(
-                  children: List.generate(7, (dayIndex) {
-                    final dayNumber =
-                        weekIndex * 7 + dayIndex - startWeekday + 1;
-
-                    if (dayNumber < 1 || dayNumber > daysInMonth) {
-                      return const Expanded(child: SizedBox.shrink());
-                    }
-
-                    final date = DateTime(
-                        _currentMonth.year, _currentMonth.month, dayNumber);
-                    final dateKey = DateFormat('yyyy-MM-dd').format(date);
-                    final change = _dailyChanges[dateKey];
-                    final hasChange = _dailyChanges.containsKey(dateKey);
-
-                    return Expanded(
-                      child: _buildDayCell(
-                        date,
-                        dayNumber,
-                        change,
-                        hasChange,
-                        colorScheme,
-                        hideAmounts,
-                      ),
-                    );
-                  }).toList(),
-                ),
-              );
-            }),
-          ],
-        ),
+            );
+          }),
+        ],
       ),
     );
   }

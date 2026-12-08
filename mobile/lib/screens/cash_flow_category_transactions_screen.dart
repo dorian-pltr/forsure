@@ -1,3 +1,5 @@
+import '../widgets/sure_app_bar_title.dart';
+import '../widgets/sure_refresh_scroll_view.dart';
 import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -78,6 +80,8 @@ class _CashFlowCategoryTransactionsScreenState
   int? _totalPages;
   bool _loading = false;
   bool _failed = false;
+  bool _reloadFailed = false;
+  bool _pullRefreshing = false;
 
   /// Bumped by [_refresh]; a page response from an older generation is
   /// dropped so it can't land in the reset list.
@@ -117,23 +121,29 @@ class _CashFlowCategoryTransactionsScreenState
   @visibleForTesting
   Future<void> loadMoreForTest() => _loadMore();
 
-  Future<void> _refresh() async {
+  Future<void> _refresh({bool fromPull = false}) async {
     setState(() {
       _generation++;
-      _transactions.clear();
-      _page = 0;
-      _totalPages = null;
       _failed = false;
+      _reloadFailed = false;
       _loading = false;
+      _pullRefreshing = fromPull;
       _emptyPagesInARow = 0;
     });
-    await _loadMore();
+    final generation = _generation;
+    try {
+      await _loadMore(reload: true);
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() => _pullRefreshing = false);
+      }
+    }
   }
 
-  Future<void> _loadMore() async {
-    if (_loading || !_hasMore || _failed) return;
+  Future<void> _loadMore({bool reload = false}) async {
+    if (_loading || (!reload && (!_hasMore || _failed))) return;
     final generation = _generation;
-    final nextPage = _page + 1;
+    final nextPage = reload ? 1 : _page + 1;
     setState(() => _loading = true);
 
     Map<String, dynamic>? result;
@@ -171,6 +181,10 @@ class _CashFlowCategoryTransactionsScreenState
             .where(countsInCashFlow)
             .toList();
         shown = page.length;
+        if (reload) {
+          _transactions.clear();
+          _totalPages = null;
+        }
         _transactions.addAll(page);
         _page = nextPage;
         // GET /api/v1/transactions always returns pagination.total_pages.
@@ -180,6 +194,7 @@ class _CashFlowCategoryTransactionsScreenState
         }
       } else {
         _failed = true;
+        _reloadFailed = reload;
       }
     });
     if (unauthorized) {
@@ -241,67 +256,73 @@ class _CashFlowCategoryTransactionsScreenState
     final locale = Localizations.localeOf(context).toString();
     final dates = DateFormat.yMMMd(locale);
 
-    Widget body;
-    if (_transactions.isEmpty && _loading) {
-      body = const SureLoading();
-    } else if (_transactions.isEmpty) {
-      body = ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(SureSpacing.xxxl),
-        children: [
-          SureStatus(title:_failed ? l.cashFlowTransactionsLoadFailed : l.cashFlowTransactionsEmpty,
-              icon:_failed ? Icons.error_outline : Icons.receipt_long_outlined,onRetry:_failed ? _refresh : null),
-        ],
-      );
-    } else {
-      body = ListView(
-        controller: _scroll,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-          SureSpacing.xl,
-          SureSpacing.md,
-          SureSpacing.xl,
-          SureSpacing.huge,
-        ),
-        children: [
-          SureListGroup(
-            header:
-                '${dates.format(widget.range.start)} – ${dates.format(widget.range.end)}',
-            children: [
-              for (final transaction in _transactions)
-                SureListRow(
-                  title: transaction.name,
-                  subtitle: _subtitle(transaction, dates),
-                  trailing: _amount(context, transaction, hidden),
-                ),
-            ],
-          ),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(SureSpacing.xl),
-              child: SureLoading(),
-            ),
-          if (_failed)
-            Padding(
-              padding: const EdgeInsets.all(SureSpacing.xl),
-              child: Center(
-                child: SureButton(
-                  label: l.commonTryAgain,
-                  variant: SureButtonVariant.outline,
-                  onPressed: () {
-                    setState(() => _failed = false);
-                    _loadMore();
-                  },
-                ),
-              ),
-            ),
-        ],
-      );
-    }
-
     return Scaffold(
-      appBar: AppBar(title: Text(widget.category.name)),
-      body: RefreshIndicator(onRefresh: _refresh, child: body),
+      appBar: AppBar(
+        title: SureAppBarTitle(
+          title: widget.category.name,
+          isRefreshing: _pullRefreshing || (_loading && _transactions.isEmpty),
+          showRefreshSpinner: !_pullRefreshing && _transactions.isNotEmpty,
+          refreshFailed: _reloadFailed && _transactions.isNotEmpty,
+          onRetry: _refresh,
+        ),
+      ),
+      body: SureRefreshScrollView(
+        controller: _scroll,
+        onRefresh: () => _refresh(fromPull: true),
+        slivers: [
+          if (_transactions.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _pullRefreshing
+                  ? const SizedBox.shrink()
+                  : _loading
+                      ? const SureLoading()
+                      : _failed
+                          ? SureStatus.loadError(onRetry: _refresh)
+                          : SureStatus(
+                              title: l.cashFlowTransactionsEmpty,
+                              icon: Icons.receipt_long_outlined),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(SureSpacing.xl, SureSpacing.md,
+                  SureSpacing.xl, SureSpacing.huge),
+              sliver: SliverList.list(children: [
+                SureListGroup(
+                  header:
+                      '${dates.format(widget.range.start)} – ${dates.format(widget.range.end)}',
+                  children: [
+                    for (final transaction in _transactions)
+                      SureListRow(
+                        title: transaction.name,
+                        subtitle: _subtitle(transaction, dates),
+                        trailing: _amount(context, transaction, hidden),
+                      ),
+                  ],
+                ),
+                if (_loading && !_pullRefreshing)
+                  const Padding(
+                    padding: EdgeInsets.all(SureSpacing.xl),
+                    child: SureLoading(),
+                  ),
+                if (_failed && !_reloadFailed)
+                  Padding(
+                    padding: const EdgeInsets.all(SureSpacing.xl),
+                    child: Center(
+                      child: SureButton(
+                        label: l.commonTryAgain,
+                        variant: SureButtonVariant.outline,
+                        onPressed: () {
+                          setState(() => _failed = false);
+                          _loadMore();
+                        },
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
+        ],
+      ),
     );
   }
 

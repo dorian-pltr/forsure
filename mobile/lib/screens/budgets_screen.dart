@@ -1,3 +1,4 @@
+import '../widgets/sure_refresh_scroll_view.dart';
 import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -120,11 +121,11 @@ class BudgetsScreenState extends State<BudgetsScreen> {
         return;
       }
       await _provider.loadMonth(accessToken: token, forceRefresh: forceRefresh);
-      if (mounted && _provider.hasLoadedMonth) {
+      if (mounted && revision == _loadRevision && _provider.hasLoadedMonth) {
         _lastLoadedAt = _provider.lastUpdatedAt ?? DateTime.now();
       }
     } finally {
-      if (mounted && revision == _loadRevision && _isRefreshing) {
+      if (mounted && pullToRefresh) {
         setState(() => _isRefreshing = false);
       }
     }
@@ -197,16 +198,12 @@ class BudgetsScreenState extends State<BudgetsScreen> {
         title: SureAppBarTitle(
           title: l.budgetsTitle,
           updatedAt: provider.lastUpdatedAt ?? _lastLoadedAt,
-          isRefreshing: provider.isLoading,
-          refreshingLabel: provider.hasLoadedMonth
-              ? null
-              : l.loadingState,
+          isRefreshing: provider.isLoading || _isRefreshing,
+          showRefreshSpinner: !_isRefreshing && provider.hasLoadedMonth,
+          refreshingLabel: provider.hasLoadedMonth ? null : l.loadingState,
           isStale: provider.showingCachedWhileOffline || provider.refreshFailed,
-          errorText: provider.refreshFailed
-              ? l.refreshFailed
-              : provider.showingCachedWhileOffline
-                  ? l.connectivityOffline
-                  : null,
+          refreshFailed:
+              provider.refreshFailed || provider.showingCachedWhileOffline,
           onRetry: provider.refreshFailed || provider.showingCachedWhileOffline
               ? () => _load(forceRefresh: true)
               : null,
@@ -224,34 +221,27 @@ class BudgetsScreenState extends State<BudgetsScreen> {
           ...widget.appBarActions
         ],
       ),
-      body: RefreshIndicator(
+      body: SureRefreshScrollView(
         onRefresh: () => _load(forceRefresh: true, pullToRefresh: true),
-        child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  sliver: SliverToBoxAdapter(
-                      child: _buildMonthHeader(context, provider))),
-              if (provider.budget == null && !provider.refreshFailed)
-                SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                        child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children:
-                                _buildBody(context, provider, hideAmounts))))
-              else
-                SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                        16,
-                        0,
-                        16,
-                        SureSpacing.huge +
-                            MediaQuery.paddingOf(context).bottom),
-                    sliver: SliverList.list(
-                        children: _buildBody(context, provider, hideAmounts))),
-            ]),
+        slivers: [
+          SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              sliver: SliverToBoxAdapter(
+                  child: _buildMonthHeader(context, provider))),
+          if (provider.budget == null)
+            SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: _buildBody(context, provider, hideAmounts))))
+          else
+            SliverPadding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16,
+                    SureSpacing.huge + MediaQuery.paddingOf(context).bottom),
+                sliver: SliverList.list(
+                    children: _buildBody(context, provider, hideAmounts))),
+        ],
       ),
     );
   }
@@ -300,33 +290,17 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     switch (provider.refreshFailed ? null : provider.error) {
       case BudgetsLoadError.offline:
         return [
-          _message(
-            context,
-            icon: Icons.cloud_off_outlined,
-            title: l.budgetsOfflineTitle,
-            body: l.budgetsOfflineMessage,
+          SureStatus.loadError(
+            detail: l.connectivityOffline,
             onRetry: () => _load(forceRefresh: true),
           ),
         ];
       case BudgetsLoadError.unauthorized:
         return [
-          _message(
-            context,
-            icon: Icons.lock_outline,
-            title: l.budgetsLoadFailed,
-            body: l.budgetsSessionExpired,
-          ),
+          SureStatus(title: l.budgetsSessionExpired, icon: Icons.lock_outline)
         ];
       case BudgetsLoadError.failed:
-        return [
-          _message(
-            context,
-            icon: Icons.error_outline,
-            title: l.budgetsLoadFailed,
-            body: null,
-            onRetry: () => _load(forceRefresh: true),
-          ),
-        ];
+        return [SureStatus.loadError(onRetry: () => _load(forceRefresh: true))];
       case null:
         break;
     }

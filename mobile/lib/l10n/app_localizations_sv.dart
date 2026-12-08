@@ -1771,6 +1771,9 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get loadingFailed => 'Det gick inte att läsa in data';
+
+  @override
   String get refreshFailed => 'Det gick inte att uppdatera';
 
   @override

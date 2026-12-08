@@ -1,3 +1,4 @@
+import '../widgets/sure_refresh_scroll_view.dart';
 import 'dart:async';
 import '../widgets/sure_status.dart';
 import '../widgets/sure_app_bar_title.dart';
@@ -139,13 +140,23 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
     return result;
   }
 
-  Future<void> _refresh() async {
+  bool _pullRefreshing = false;
+
+  Future<void> _refresh({bool fromPull = false}) async {
     final next = _load(forceRefresh: true);
-    setState(() => data = next);
+    setState(() {
+      data = next;
+      _pullRefreshing = fromPull;
+    });
     try {
-      final result = await next;
-      _cachedRows = result;
-    } catch (_) {/* Shown by builder. */}
+      await next;
+    } catch (_) {
+      // The FutureBuilder displays the error and the retry action.
+    } finally {
+      if (mounted && identical(data, next)) {
+        setState(() => _pullRefreshing = false);
+      }
+    }
   }
 
   @override
@@ -165,44 +176,52 @@ class _FinanceActivityState extends State<FinanceActivityScreen> {
               title: isSync ? l.providerSync : l.billsDue,
               updatedAt: _fetchedAt,
               isRefreshing: loading,
-              errorText: rows != null && snap.hasError ? l.refreshFailed : null,
-              onRetry: rows != null && snap.hasError ? _refresh : null,
+              showRefreshSpinner: !_pullRefreshing && rows != null,
+              refreshFailed: rows != null && snap.hasError,
+              onRetry: _refresh,
             ),
           ),
-          body: loading && rows == null
-              ? const SureLoading()
-              : snap.hasError && rows == null
-                  ? SureStatus(
-                      title: expired
-                          ? l.transactionEditSessionExpired
-                          : l.activityUnavailable,
-                      onRetry: expired
-                          ? context.read<AuthProvider>().logout
-                          : _refresh,
-                      actionLabel: expired ? l.sessionReconnect : null,
-                    )
-                  : _activityList(context, rows ?? [], l, hidden, isSync),
+          body: SureRefreshScrollView(
+            onRefresh: () => _refresh(fromPull: true),
+            slivers: [
+              if (rows == null)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _pullRefreshing
+                      ? const SizedBox.shrink()
+                      : loading
+                          ? const SureLoading()
+                          : expired
+                              ? SureStatus(
+                                  title: l.transactionEditSessionExpired,
+                                  icon: Icons.lock_outline,
+                                  onRetry: context.read<AuthProvider>().logout,
+                                  actionLabel: l.sessionReconnect,
+                                )
+                              : SureStatus.loadError(onRetry: _refresh),
+                )
+              else
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                      16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
+                  sliver: SliverToBoxAdapter(
+                    child: SureListGroup(children: [
+                      if (rows.isEmpty)
+                        SureListRow(
+                            title: isSync ? l.noConnections : l.noBills),
+                      for (final row in rows)
+                        if (isSync)
+                          _connection(row, l)
+                        else
+                          _bill(row, l, hidden),
+                    ]),
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );
-  }
-
-  Widget _activityList(BuildContext context, List<JsonRow> list,
-      AppLocalizations l, bool hidden, bool isSync) {
-    return RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-                16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
-            children: [
-              SureListGroup(children: [
-                if (list.isEmpty)
-                  SureListRow(title: isSync ? l.noConnections : l.noBills),
-                for (final row in list)
-                  if (isSync) _connection(row, l) else _bill(row, l, hidden),
-              ])
-            ]));
   }
 
   Widget _connection(JsonRow r, AppLocalizations l) {

@@ -1,3 +1,4 @@
+import '../widgets/sure_refresh_scroll_view.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -65,6 +66,7 @@ class _BudgetCategoryTransactionsScreenState
   int _page = 0;
   int _totalPages = 1;
   bool _loading = false;
+  bool _pullRefreshing = false;
   bool _failed = false;
   final _cache = CacheRepository.instance;
   DateTime? _fetchedAt;
@@ -170,12 +172,24 @@ class _BudgetCategoryTransactionsScreenState
     });
     if (result['success'] == true) {
       unawaited(_cache.write(
-          key, {
+          key,
+          {
             'transactions': _transactions.map((row) => row.toJson()).toList(),
             'page': _page,
             'pages': _totalPages,
-          }, ttl: CacheTtls.transactions,
+          },
+          ttl: CacheTtls.transactions,
           tags: const [CacheTags.budgets, CacheTags.transactions]));
+    }
+  }
+
+  Future<void> _pullToRefresh() async {
+    if (_loading) return;
+    setState(() => _pullRefreshing = true);
+    try {
+      await _loadPage(reset: true);
+    } finally {
+      if (mounted) setState(() => _pullRefreshing = false);
     }
   }
 
@@ -185,17 +199,27 @@ class _BudgetCategoryTransactionsScreenState
     final palette = SureColors.of(context).palette;
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
 
-    Widget body;
-    if (_loading && _transactions.isEmpty) {
-      body = const SureLoading();
-    } else if (_failed && _transactions.isEmpty) {
-      body = SureStatus(title:l.budgetCategoryTransactionsLoadFailed,onRetry:()=>_loadPage(reset:true));
-    } else if (_transactions.isEmpty) {
-      body = SureStatus(title:l.budgetCategoryTransactionsEmpty(widget.periodLabel),icon:Icons.receipt_long_outlined);
+    final Widget sliver;
+    if (_transactions.isEmpty) {
+      sliver = SliverFillRemaining(
+        hasScrollBody: false,
+        child: _pullRefreshing
+            ? const SizedBox.shrink()
+            : _loading
+                ? const SureLoading()
+                : _failed
+                    ? SureStatus.loadError(
+                        onRetry: () => _loadPage(reset: true))
+                    : SureStatus(
+                        title: l.budgetCategoryTransactionsEmpty(
+                            widget.periodLabel),
+                        icon: Icons.receipt_long_outlined,
+                      ),
+      );
     } else {
-      body = ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: _transactions.length + (_hasMore || _failed ? 1 : 0),
+      sliver = SliverList.separated(
+        itemCount: _transactions.length +
+            (_hasMore || (_failed && !_failedWasReset) ? 1 : 0),
         separatorBuilder: (_, __) =>
             Divider(height: 1, color: palette.borderSecondary),
         itemBuilder: (context, index) {
@@ -204,13 +228,13 @@ class _BudgetCategoryTransactionsScreenState
               padding: const EdgeInsets.all(SureSpacing.xl),
               child: Center(
                 child: SureButton(
-                  label: _failed
+                  label: _failed && !_failedWasReset
                       ? l.commonTryAgain
                       : l.budgetCategoryTransactionsLoadMore,
-                  onPressed: _loading
+                  onPressed: _loading || (_failed && _failedWasReset)
                       ? null
-                      : () => _loadPage(reset: _failed && _failedWasReset),
-                  loading: _loading,
+                      : _loadPage,
+                  loading: _loading && !_pullRefreshing,
                   variant: SureButtonVariant.outline,
                   size: SureButtonSize.sm,
                 ),
@@ -230,19 +254,16 @@ class _BudgetCategoryTransactionsScreenState
         title: SureAppBarTitle(
           title: widget.title,
           contextLabel: widget.periodLabel,
-          isRefreshing: _loading && _transactions.isNotEmpty,
+          isRefreshing: _loading || _pullRefreshing,
+          showRefreshSpinner: !_pullRefreshing && _transactions.isNotEmpty,
           updatedAt: _fetchedAt,
-          errorText: _failed && _transactions.isNotEmpty ? l.refreshFailed : null,
-          onRetry: _failed ? () => _loadPage(reset: _failedWasReset) : null,
+          refreshFailed: _failed && _failedWasReset && _transactions.isNotEmpty,
+          onRetry: () => _loadPage(reset: true),
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: () => _loadPage(reset: true),
-        child: body,
-      ),
+      body: SureRefreshScrollView(onRefresh: _pullToRefresh, slivers: [sliver]),
     );
   }
-
 }
 
 class _TransactionTile extends StatelessWidget {
