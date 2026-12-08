@@ -71,7 +71,6 @@ class TagsProvider with ChangeNotifier {
           _cacheKey,
           _tags.map((t) => t.toJson()).toList(),
           ttl: CacheTtls.references,
-          maxAge: CacheTtls.longMaxAge,
           tags: const [CacheTags.references],
         ));
         _log.info('TagsProvider', 'Fetched ${_tags.length} tags');

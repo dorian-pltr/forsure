@@ -148,8 +148,9 @@ class BudgetsScreenState extends State<BudgetsScreen> {
     await _provider.selectBudget(accessToken: token, budgetId: budgetId);
   }
 
-  void _openCategory(Budget budget, BudgetCategory bc, List<String> ids) {
-    Navigator.push(
+  Future<void> _openCategory(
+      Budget budget, BudgetCategory bc, List<String> ids) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => BudgetCategoryTransactionsScreen(
@@ -162,6 +163,7 @@ class BudgetsScreenState extends State<BudgetsScreen> {
         ),
       ),
     );
+    if (mounted) await refreshIfStale();
   }
 
   static String _periodLabel(BuildContext context, DateTime month, Budget? b) {

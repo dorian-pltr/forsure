@@ -250,7 +250,6 @@ class AccountsProvider with ChangeNotifier {
             'liabilities': result['liabilities'],
           },
           ttl: CacheTtls.balanceSheet,
-          maxAge: CacheTtls.defaultMaxAge,
           tags: const [CacheTags.accounts, CacheTags.transactions],
         );
       } else {
@@ -287,7 +286,8 @@ class AccountsProvider with ChangeNotifier {
     if (snap?.payload is Map) {
       _applyBalanceSheetPayload(
           Map<String, dynamic>.from(snap!.payload as Map));
-      _isBalanceSheetStale = !snap.isFreshAt(DateTime.now());
+      _isBalanceSheetStale = !snap.isFreshAt(DateTime.now(),
+          currentTtl: CacheTtls.balanceSheet);
       _lastUpdatedAt ??= snap.fetchedAt;
     }
   }

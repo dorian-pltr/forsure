@@ -1,13 +1,10 @@
 import '../widgets/sure_refresh_scroll_view.dart';
 import 'dart:async';
 import '../widgets/sure_status.dart';
-import '../utils/finance_display.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import '../models/transaction.dart';
 import '../models/offline_transaction.dart';
-import '../widgets/sync_status_badge.dart';
 import 'transaction_edit_screen.dart';
 import '../models/account.dart';
 import '../services/cache_repository.dart';
@@ -20,10 +17,10 @@ import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import '../providers/privacy_provider.dart';
-import '../utils/money_masker.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_list_group.dart';
+import '../widgets/transaction_list_rows.dart';
 import '../l10n/app_localizations.dart';
 
 class RecentTransactionsScreen extends StatefulWidget {
@@ -89,7 +86,6 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         _transferCacheKey,
         pairs,
         ttl: CacheTtls.transactions,
-        maxAge: CacheTtls.defaultMaxAge,
         tags: const [CacheTags.transactions],
       ));
     } catch (_) {
@@ -146,7 +142,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         forceSync: true,
       );
       if (mounted) {
-        _lastLoadedAt = DateTime.now();
+        _lastLoadedAt = transactionsProvider.lastDownloadedAt;
         setState(() => _initialLoading = false);
         await _loadPairs(accessToken, transactionsProvider.transactions);
       }
@@ -187,7 +183,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
           forceSync: true,
         );
         if (mounted) {
-          _lastLoadedAt = DateTime.now();
+          _lastLoadedAt = transactionsProvider.lastDownloadedAt;
           await _loadPairs(accessToken, transactionsProvider.transactions);
         }
       }
@@ -327,29 +323,12 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     );
   }
 
-  String _dayHeader(BuildContext context, String rawDate) {
-    final l = AppLocalizations.of(context);
-    final parsed = DateTime.tryParse(rawDate);
-    if (parsed == null) return rawDate;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(parsed.year, parsed.month, parsed.day);
-    final diff = today.difference(day).inDays;
-    if (diff == 0) return l.performanceRangeToday;
-    if (diff == 1) return l.activityYesterday;
-    return DateFormat.yMMMd(l.localeName).format(day);
-  }
-
   Widget _buildGroupedTransactions(
     BuildContext context,
     AppLocalizations l,
     List<Transaction> recentTransactions,
     bool hideAmounts,
   ) {
-    final groups = <String, List<Transaction>>{};
-    for (final tx in recentTransactions) {
-      (groups[tx.date] ??= []).add(tx);
-    }
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(
         SureSpacing.xl,
@@ -357,31 +336,13 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         SureSpacing.xl,
         MediaQuery.paddingOf(context).bottom + 96,
       ),
-      sliver: SliverList.builder(
-        itemCount: groups.length,
-        itemBuilder: (context, index) {
-          final dateKey = groups.keys.elementAt(index);
-          final dayTxs = groups[dateKey]!;
-          return SureListGroup(
-            header: _dayHeader(context, dateKey),
-            margin: const EdgeInsets.only(bottom: SureSpacing.lg),
-            children: [
-              for (final transaction in dayTxs)
-                if (_transfers[transaction.id] != null)
-                  _buildTransferRow(
-                    context,
-                    l,
-                    _transfers[transaction.id]!,
-                    hideAmounts,
-                  )
-                else
-                  _buildTransactionItem(
-                    context,
-                    transaction,
-                    hideAmounts,
-                  ),
-            ],
-          );
+      sliver: TransactionDayGroups(
+        transactions: recentTransactions,
+        rowBuilder: (context, transaction) {
+          final transfer = _transfers[transaction.id];
+          return transfer == null
+              ? _buildTransactionItem(context, transaction, hideAmounts)
+              : _buildTransferRow(context, l, transfer, hideAmounts);
         },
       ),
     );
@@ -436,7 +397,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
           SureListRow(
             title: leg['name']?.toString() ?? l.internalTransfer,
             subtitle:
-                '${_dayHeader(context, leg['date']?.toString() ?? '')} · ${accountName(leg)}',
+                '${transactionDayLabel(context, leg['date']?.toString() ?? '')} · ${accountName(leg)}',
             trailing: Text(hideAmounts ? '•••' : '${leg['amount'] ?? '—'}'),
             onTap: stored.any((t) => t.id != null && t.id == leg['id'])
                 ? () => _openTransaction(
@@ -458,98 +419,15 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     final account = _getAccount(transaction.accountId);
     final accountName = account?.name ??
         AppLocalizations.of(context).recentTransactionsUnknownAccount;
-    final palette = SureColors.of(context).palette;
-    final theme = Theme.of(context).textTheme;
-
-    final amount = transactionDisplayAmount(transaction);
-
-    // Determine display properties based on final amount. The semantic color
-    // comes from the Sure design-system tokens (success/destructive/subdued)
-    // via MoneyTrend, instead of raw Colors.green/red.
-    final isPositive = amount == null || amount >= 0;
-    final moneyTrend = SureMoney.trendForAmount(amount);
-    final amountColor = SureMoney.color(context, moneyTrend);
-    final sign = amount == null
-        ? ''
-        : isPositive
-            ? '+'
-            : '-';
-
-    final subtitleText =
-        transaction.notes != null && transaction.notes!.isNotEmpty
-            ? '$accountName · ${transaction.notes!}'
-            : accountName;
-
+    final notes = transaction.notes;
     final editable = transaction is OfflineTransaction ? transaction : null;
-    return InkWell(
-      onTap:
-          editable == null ? null : () => _openTransaction(context, editable),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: amountColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                amount == null
-                    ? Icons.help_outline
-                    : isPositive
-                        ? Icons.arrow_upward
-                        : Icons.arrow_downward,
-                size: 18,
-                color: amountColor,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    transaction.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.bodyMedium?.copyWith(
-                      fontWeight: SureTokens.weightMedium,
-                      color: palette.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitleText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.bodySmall?.copyWith(
-                      color: palette.textSecondary,
-                    ),
-                  ),
-                  if (editable != null &&
-                      editable.syncStatus != SyncStatus.synced)
-                    SyncStatusBadge(syncStatus: editable.syncStatus),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            MoneyText(
-              MoneyMasker.mask(
-                amount == null
-                    ? transaction.amount
-                    : '$sign${displayMoney(context, amount.abs(), transaction.currency)}',
-                hidden: hideAmounts,
-              ),
-              trend: moneyTrend,
-              style: theme.titleSmall?.copyWith(
-                fontWeight: SureTokens.weightSemibold,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return TransactionListRow(
+      transaction: transaction,
+      subtitle: notes == null || notes.isEmpty
+          ? accountName
+          : '$accountName · $notes',
+      hideAmounts: hideAmounts,
+      onTap: editable == null ? null : () => _openTransaction(context, editable),
     );
   }
 }

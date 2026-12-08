@@ -70,7 +70,6 @@ class CategoriesProvider with ChangeNotifier {
           _cacheKey,
           _categories.map((c) => c.toJson()).toList(),
           ttl: CacheTtls.references,
-          maxAge: CacheTtls.longMaxAge,
           tags: const [CacheTags.references],
         ));
         _log.info('CategoriesProvider', 'Fetched ${_categories.length} categories');

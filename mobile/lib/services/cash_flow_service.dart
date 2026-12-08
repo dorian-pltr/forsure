@@ -67,7 +67,6 @@ class CashFlowService {
               cacheKey,
               day,
               ttl: CacheTtls.references,
-              maxAge: CacheTtls.longMaxAge,
               tags: const [CacheTags.references],
             ));
           }
@@ -136,7 +135,6 @@ class CashFlowService {
             cacheKey,
             map,
             ttl: CacheTtls.cashFlow,
-            maxAge: CacheTtls.longMaxAge,
             tags: const [CacheTags.cashFlow, CacheTags.transactions],
           ));
         }
@@ -178,7 +176,8 @@ class CashFlowService {
       allowExpired: allowExpired,
     );
     if (cached?.payload is! Map ||
-        (!allowExpired && !cached!.isFreshAt(DateTime.now()))) {
+        (!allowExpired &&
+            !cached!.isFreshAt(DateTime.now(), currentTtl: CacheTtls.cashFlow))) {
       return null;
     }
     return {

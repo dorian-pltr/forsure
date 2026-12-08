@@ -1,0 +1,4 @@
+• Lecture hors ligne : le cache standard passe à 30 jours, y compris pour les données déjà mises en cache par les versions précédentes.
+• Actualisation automatique à la réouverture : 5 minutes pour l’Accueil, l’Activité et les comptes, 15 minutes pour les investissements, 30 minutes pour le budget et les flux de trésorerie. Le geste manuel et le retour du réseau continuent de déclencher l’actualisation.
+• Budget : les opérations d’une catégorie reprennent les cartes d’Activité, groupées par jour. Un toucher ouvre la transaction.
+• Investissements : retrait du trait sous le graphique, au-dessus du sélecteur de période.

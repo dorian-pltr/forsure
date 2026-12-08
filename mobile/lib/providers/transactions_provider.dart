@@ -342,7 +342,6 @@ class TransactionsProvider with ChangeNotifier {
     List<String>? tagIds,
   }) async {
     _lastAccessToken = accessToken;
-    _currentAccountId = transaction.accountId;
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -394,10 +393,7 @@ class TransactionsProvider with ChangeNotifier {
           transactionToCache,
           accountId: transaction.accountId,
         );
-        final updatedTransactions = await _offlineStorage.getTransactions(
-          accountId: transaction.accountId,
-        );
-        _transactions = updatedTransactions;
+        _transactions = await _offlineStorage.getTransactions();
         _error = null;
         unawaited(CacheRepository.instance.invalidateTags(const [
           CacheTags.transactions,

@@ -74,7 +74,6 @@ class MerchantsProvider with ChangeNotifier {
           _cacheKey,
           _merchants.map((m) => m.toJson()).toList(),
           ttl: CacheTtls.references,
-          maxAge: CacheTtls.longMaxAge,
           tags: const [CacheTags.references],
         ));
         _log.info(
