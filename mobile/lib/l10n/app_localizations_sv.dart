@@ -9,7 +9,7 @@ class AppLocalizationsSv extends AppLocalizations {
   AppLocalizationsSv([String locale = 'sv']) : super(locale);
 
   @override
-  String get appTitle => 'For Sure';
+  String get appTitle => 'ForSure';
 
   @override
   String get commonCancel => 'Avbryt';
@@ -1882,7 +1882,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String settingsFlareStoreUpdate(String version) {
-    return 'Uppdatera källan For Sure i FlareStore för att installera version $version.';
+    return 'Uppdatera källan ForSure i FlareStore för att installera version $version.';
   }
 
   @override

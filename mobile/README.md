@@ -1,6 +1,6 @@
-# For Sure
+# ForSure
 
-For Sure is a Flutter companion for your self-hosted [Sure](https://github.com/we-promise/sure) server. See the [installation and release guide](../README.md) for the iOS build distributed through FlareStore.
+ForSure is a Flutter companion for your self-hosted [Sure](https://github.com/we-promise/sure) server. See the [installation and release guide](../README.md) for the iOS build distributed through FlareStore.
 
 ## About
 

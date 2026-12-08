@@ -1,0 +1,3 @@
+• ForSure s’affiche désormais en un seul mot sur l’iPhone et dans FlareStore.
+• Le calendrier reprend les cartes et sélecteurs communs. Les jours sans mouvement restent sans montant. Un zéro indique un solde net nul.
+• Un toucher ouvre la journée en plein écran. Les lignes reprennent le style d’Activité et du Budget et ouvrent le détail de chaque transaction.
