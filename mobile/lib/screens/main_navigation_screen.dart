@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
-import '../providers/accounts_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/cache_repository.dart';
 import '../theme/sure_colors.dart';
-import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_logo.dart';
 import '../widgets/sure_ios_tab_bar.dart';
 import 'budgets_screen.dart';
@@ -135,11 +133,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   Widget _screenFor(_Tab tab, bool assistantEnabled, List<Widget> actions) {
     return switch (tab) {
       _Tab.home => DashboardScreen(
-          key: _dashboardKey, onInvest: () => _selectTab(_Tab.invest)),
+          key: _dashboardKey,
+          onInvest: () => _selectTab(_Tab.invest),
+          appBarActions: actions),
       _Tab.invest =>
         InvestmentsScreen(key: _investmentsKey, appBarActions: actions),
-      _Tab.transactions => RecentTransactionsScreen(
-          key: _transactionsKey, appBarActions: actions),
+      _Tab.transactions =>
+        RecentTransactionsScreen(key: _transactionsKey, appBarActions: actions),
       _Tab.budgets => BudgetsScreen(key: _budgetsKey, appBarActions: actions),
       _Tab.more => MoreScreen(assistantEnabled: assistantEnabled),
       _Tab.intro => IntroScreen(
@@ -202,7 +202,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     final selectedTab =
         tabs.contains(_selectedTab) ? _selectedTab! : tabs.first;
     final selectedIndex = tabs.indexOf(selectedTab);
-    final hasScreenAppBar = selectedTab == _Tab.transactions ||
+    final hasScreenAppBar = selectedTab == _Tab.home ||
+        selectedTab == _Tab.transactions ||
         selectedTab == _Tab.invest ||
         selectedTab == _Tab.budgets;
 
@@ -219,32 +220,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               : AppBar(
                   automaticallyImplyLeading: false,
                   centerTitle: false,
-                  title: selectedTab == _Tab.home
-                      ? Consumer<AccountsProvider>(
-                          builder: (_, accounts, __) => SureAppBarTitle(
-                            title: l.navHome,
-                            updatedAt: accounts.lastUpdatedAt,
-                            isRefreshing: accounts.isLoading,
-                            refreshingLabel: accounts.isInitializing &&
-                                    accounts.accounts.isEmpty
-                                ? l.loadingState
-                                : null,
-                            isStale: accounts.isBalanceSheetStale,
-                            errorText: (accounts.isBalanceSheetStale || accounts.errorMessage != null) &&
-                                    accounts.accounts.isNotEmpty
-                                ? l.refreshFailed
-                                : null,
-                            onRetry: (accounts.isBalanceSheetStale || accounts.errorMessage != null) &&
-                                    accounts.accounts.isNotEmpty
-                                ? () => _dashboardKey.currentState
-                                    ?.refreshIfStale()
-                                : null,
-                          ),
-                        )
-                      : selectedTab == _Tab.more
-                          ? Text(l.navMore)
-                          : const SizedBox(
-                              width: 40, height: 40, child: SureLogo()),
+                  title: selectedTab == _Tab.more
+                      ? Text(l.navMore)
+                      : const SizedBox(
+                          width: 40, height: 40, child: SureLogo()),
                   actions: actions,
                 ),
       body: IndexedStack(

@@ -1,3 +1,4 @@
+import '../widgets/sure_refresh_scroll_view.dart';
 import 'dart:async';
 import '../widgets/sure_status.dart';
 import '../utils/finance_display.dart';
@@ -42,6 +43,8 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
   Map<String, JsonRow> _transfers = {};
   DateTime? _lastLoadedAt;
   bool _isRefreshing = false;
+  bool _pullRefreshing = false;
+  bool _refreshFailed = false;
   bool _sessionUnavailable = false;
 
   void _onCacheInvalidated(Set<String> tags) {
@@ -159,9 +162,13 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     }
   }
 
-  Future<void> _refreshTransactions() async {
+  Future<void> _refreshTransactions({bool fromPull = false}) async {
     if (_isRefreshing) return;
-    _isRefreshing = true;
+    setState(() {
+      _isRefreshing = true;
+      _pullRefreshing = fromPull;
+      _refreshFailed = false;
+    });
     try {
       final authProvider = context.read<AuthProvider>();
       final transactionsProvider = context.read<TransactionsProvider>();
@@ -169,12 +176,12 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
       final accessToken = await authProvider.getValidAccessToken();
 
       if (!mounted) return;
-      setState(() =>
-          _sessionUnavailable = accessToken == null && !authProvider.isAuthenticated);
+      setState(() => _sessionUnavailable =
+          accessToken == null && !authProvider.isAuthenticated);
       if (accessToken == null) {
         await transactionsProvider.fetchTransactions(accessToken: null);
-      }
-      if (accessToken != null) {
+        if (mounted) _refreshFailed = !_sessionUnavailable;
+      } else {
         await transactionsProvider.fetchTransactions(
           accessToken: accessToken,
           forceSync: true,
@@ -184,8 +191,15 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
           await _loadPairs(accessToken, transactionsProvider.transactions);
         }
       }
+    } catch (_) {
+      if (mounted) _refreshFailed = true;
     } finally {
-      if (mounted) setState(() => _isRefreshing = false);
+      if (mounted) {
+        setState(() {
+          _isRefreshing = false;
+          _pullRefreshing = false;
+        });
+      }
     }
   }
 
@@ -232,6 +246,10 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
       transactionsProvider.offlineTransactions,
     );
 
+    final loading =
+        _initialLoading || _isRefreshing || transactionsProvider.isLoading;
+    final loadFailed = _refreshFailed || transactionsProvider.error != null;
+
     return Scaffold(
       appBar: AppBar(
         title: SureAppBarTitle(
@@ -239,20 +257,13 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
               ? l.recentTransactionsTitle
               : l.navTransactions,
           updatedAt: transactionsProvider.lastDownloadedAt,
-          isRefreshing: _initialLoading ||
-              _isRefreshing ||
-              transactionsProvider.isLoading,
+          isRefreshing: loading,
+          showRefreshSpinner: !_pullRefreshing && recentTransactions.isNotEmpty,
           refreshingLabel: _initialLoading && recentTransactions.isEmpty
               ? l.loadingState
               : null,
-          errorText: transactionsProvider.error != null &&
-                  recentTransactions.isNotEmpty
-              ? l.refreshFailed
-              : null,
-          onRetry: transactionsProvider.error != null &&
-                  recentTransactions.isNotEmpty
-              ? _refreshTransactions
-              : null,
+          refreshFailed: loadFailed && recentTransactions.isNotEmpty,
+          onRetry: _refreshTransactions,
         ),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
         actions: [
@@ -284,39 +295,34 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
           ...widget.appBarActions,
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _refreshTransactions,
-        child: (_initialLoading || transactionsProvider.isLoading) &&
-                recentTransactions.isEmpty
-            ? (_isRefreshing ? const SizedBox.shrink() : const SureLoading())
-            : recentTransactions.isEmpty
-                ? ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                        16, 48, 16, 48 + MediaQuery.paddingOf(context).bottom),
-                    children: [
-                      _sessionUnavailable
-                          ? SureStatus(
-                              title: l.transactionEditSessionExpired,
-                              onRetry: context.read<AuthProvider>().logout,
-                              actionLabel: l.sessionReconnect,
-                            )
-                          : transactionsProvider.error != null
-                              ? SureStatus(
-                                  title: l.activityUnavailable,
-                                  onRetry: _refreshTransactions)
-                              : SureStatus(
-                                  icon: Icons.receipt_long_outlined,
-                                  title: l.recentTransactionsEmpty,
-                                  detail: l.recentTransactionsPullToRefresh),
-                    ],
-                  )
-                : _buildGroupedTransactionsList(
-                    context,
-                    l,
-                    recentTransactions,
-                    hideAmounts,
-                  ),
+      body: SureRefreshScrollView(
+        onRefresh: () => _refreshTransactions(fromPull: true),
+        slivers: [
+          if (recentTransactions.isNotEmpty)
+            _buildGroupedTransactions(
+                context, l, recentTransactions, hideAmounts)
+          else
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: loading
+                  ? (_pullRefreshing
+                      ? const SizedBox.shrink()
+                      : const SureLoading())
+                  : _sessionUnavailable
+                      ? SureStatus(
+                          title: l.transactionEditSessionExpired,
+                          onRetry: context.read<AuthProvider>().logout,
+                          actionLabel: l.sessionReconnect,
+                        )
+                      : loadFailed
+                          ? SureStatus.loadError(onRetry: _refreshTransactions)
+                          : SureStatus(
+                              icon: Icons.receipt_long_outlined,
+                              title: l.recentTransactionsEmpty,
+                              detail: l.recentTransactionsPullToRefresh,
+                            ),
+            ),
+        ],
       ),
     );
   }
@@ -334,7 +340,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     return DateFormat.yMMMd(l.localeName).format(day);
   }
 
-  Widget _buildGroupedTransactionsList(
+  Widget _buildGroupedTransactions(
     BuildContext context,
     AppLocalizations l,
     List<Transaction> recentTransactions,
@@ -344,39 +350,40 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     for (final tx in recentTransactions) {
       (groups[tx.date] ??= []).add(tx);
     }
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return SliverPadding(
       padding: EdgeInsets.fromLTRB(
         SureSpacing.xl,
         SureSpacing.md,
         SureSpacing.xl,
         MediaQuery.paddingOf(context).bottom + 96,
       ),
-      itemCount: groups.length,
-      itemBuilder: (context, index) {
-        final dateKey = groups.keys.elementAt(index);
-        final dayTxs = groups[dateKey]!;
-        return SureListGroup(
-          header: _dayHeader(context, dateKey),
-          margin: const EdgeInsets.only(bottom: SureSpacing.lg),
-          children: [
-            for (final transaction in dayTxs)
-              if (_transfers[transaction.id] != null)
-                _buildTransferRow(
-                  context,
-                  l,
-                  _transfers[transaction.id]!,
-                  hideAmounts,
-                )
-              else
-                _buildTransactionItem(
-                  context,
-                  transaction,
-                  hideAmounts,
-                ),
-          ],
-        );
-      },
+      sliver: SliverList.builder(
+        itemCount: groups.length,
+        itemBuilder: (context, index) {
+          final dateKey = groups.keys.elementAt(index);
+          final dayTxs = groups[dateKey]!;
+          return SureListGroup(
+            header: _dayHeader(context, dateKey),
+            margin: const EdgeInsets.only(bottom: SureSpacing.lg),
+            children: [
+              for (final transaction in dayTxs)
+                if (_transfers[transaction.id] != null)
+                  _buildTransferRow(
+                    context,
+                    l,
+                    _transfers[transaction.id]!,
+                    hideAmounts,
+                  )
+                else
+                  _buildTransactionItem(
+                    context,
+                    transaction,
+                    hideAmounts,
+                  ),
+            ],
+          );
+        },
+      ),
     );
   }
 

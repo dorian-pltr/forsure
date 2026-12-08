@@ -4,6 +4,8 @@ import 'package:sure_mobile/widgets/sure_status.dart';
 import 'dart:io';
 import '../support/mobile_preview.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/cupertino.dart'
+    show CupertinoActivityIndicator, CupertinoSliverRefreshControl;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -105,6 +107,19 @@ class _RetryFixture extends _Fixtures {
   @override
   Future<List<InvestmentAccount>> positions(String token) =>
       ++requests == 1 ? initial.future : super.positions(token);
+}
+
+class _DelayedHistoryFixture extends _Fixtures {
+  final resume = Completer<void>();
+  int historyRequests = 0;
+
+  @override
+  Future<PortfolioReport> report(List<InvestmentAccount> wallets, String token,
+      DateTime? start, DateTime end,
+      {bool Function()? cancelled}) async {
+    if (++historyRequests > 1) await resume.future;
+    return super.report(wallets, token, start, end, cancelled: cancelled);
+  }
 }
 
 class _PartialFixtures extends _Fixtures {
@@ -251,10 +266,53 @@ void main() {
     service.initial.completeError(StateError('offline'));
     await tester.pumpAndSettle();
     expect(find.byType(SureStatus), findsOneWidget);
+    expect(find.text('Chargement impossible'), findsOneWidget);
+    expect(find.text('Actualisation impossible'), findsNothing);
     await capture(tester, 'erreur-investissements-390');
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
     expect(service.requests, 2);
+    expect(find.text('ALP'), findsOneWidget);
+  });
+
+  testWidgets('iOS pull stays visible until investment history is ready',
+      (tester) async {
+    final service = _DelayedHistoryFixture();
+    addTearDown(service.close);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth()),
+        ChangeNotifierProvider<PrivacyProvider>(
+            create: (_) => PrivacyProvider(initialHidden: false)),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: SureTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: InvestmentsScreen(service: service),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(service.historyRequests, 1);
+    final spinner = find.descendant(
+        of: find.byType(CupertinoSliverRefreshControl),
+        matching: find.byType(CupertinoActivityIndicator));
+
+    await tester.timedDragFrom(tester.getCenter(find.text('ALP')),
+        const Offset(0, 360), const Duration(milliseconds: 650));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(service.historyRequests, 2);
+    expect(find.text('ALP'), findsOneWidget);
+    expect(spinner, findsOneWidget);
+    service.resume.complete();
+    await tester.pumpAndSettle();
+    expect(spinner, findsNothing);
     expect(find.text('ALP'), findsOneWidget);
   });
   testWidgets('positions use earlier wallets while cash keeps common coverage',

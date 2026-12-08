@@ -1,3 +1,4 @@
+import '../widgets/sure_refresh_scroll_view.dart';
 import '../widgets/sure_status.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -56,11 +57,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   List<InvestmentAccount>? _cachedPositions;
   DateTime? _lastPositionsAt;
   bool _isRefreshing = false;
+  bool _pullRefreshing = false;
+  Future<void>? _refreshTask;
   bool _isPositionsLoading = false;
   bool _hasPositionsError = false;
   bool _forceHistoryRefresh = false;
-  bool _isHistoryLoading = false;
-  bool _hasHistoryError = false;
   Future<PortfolioReport>? _history;
   final _recentReports = <(DateTime?, DateTime), PortfolioReport>{};
   final _reportLoadedAt = <(DateTime?, DateTime), DateTime>{};
@@ -196,24 +197,55 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     }
   }
 
-  Future<void> _refresh() async {
-    if (_isRefreshing || _isPositionsLoading) return;
+  Future<void> _pullToRefresh() async {
+    setState(() => _pullRefreshing = true);
+    try {
+      await _refresh();
+    } finally {
+      if (mounted) setState(() => _pullRefreshing = false);
+    }
+  }
+
+  Future<void> _refresh() => _refreshTask ??= _reload().whenComplete(() {
+        _refreshTask = null;
+      });
+
+  Future<void> _reload() async {
+    if (_isPositionsLoading) {
+      try {
+        final accounts = await _positions;
+        if (mounted && accounts.isNotEmpty && _view != _View.allocation) {
+          final history = _history ?? _loadHistory(accounts);
+          setState(() {
+            _history = history;
+          });
+          await history;
+        }
+      } catch (_) {
+        // The current load already reports its error in the layout.
+      }
+      return;
+    }
     _isRefreshing = true;
     final next = _loadPositions();
     setState(() {
       _revision++;
       _forceHistoryRefresh = true;
-      _hasHistoryError = false;
       _positions = next;
       _history = null;
     });
     try {
-      await next;
+      final accounts = await next;
+      if (!mounted || accounts.isEmpty || _view == _View.allocation) return;
+      final history = _loadHistory(accounts);
+      setState(() {
+        _history = history;
+      });
+      await history;
     } catch (_) {
-      // The FutureBuilder displays the error and the retry action.
+      // The FutureBuilders display the error and the retry action.
     } finally {
-      _isRefreshing = false;
-      if (mounted) setState(() {});
+      if (mounted) setState(() => _isRefreshing = false);
     }
   }
 
@@ -323,106 +355,111 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final hidden = context.watch<PrivacyProvider>().hidden;
-    return Scaffold(
-      appBar: AppBar(
-        title: SureAppBarTitle(
-          title: l.investmentsTitle,
-          updatedAt: _reportLoadedAt[_range()] ?? _lastPositionsAt,
-          isRefreshing:
-              _isRefreshing || _isPositionsLoading || _isHistoryLoading,
-          errorText: _hasPositionsError || _hasHistoryError ? l.refreshFailed : null,
-          onRetry: _hasPositionsError
-              ? _refresh
-              : _hasHistoryError
-                  ? _retryHistory
-                  : null,
-        ),
-        actions: widget.appBarActions ??
-            [
-              IconButton(
-                tooltip: hidden
-                    ? l.navShowAmounts
-                    : l.settingsPrivacyHideAmountsLabel,
-                icon: Icon(hidden
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined),
-                onPressed: context.read<PrivacyProvider>().toggle,
+    return FutureBuilder<List<InvestmentAccount>>(
+      future: _positions,
+      builder: (context, snapshot) {
+        final accounts = snapshot.data ?? _cachedPositions;
+        final hasAccounts = accounts != null && accounts.isNotEmpty;
+        final showsHistory = hasAccounts && _view != _View.allocation;
+        if (showsHistory && !(_isRefreshing && _isPositionsLoading)) {
+          _history ??= _loadHistory(accounts);
+        }
+        return FutureBuilder<PortfolioReport>(
+          future: showsHistory ? _history : null,
+          builder: (context, history) {
+            final range = _range();
+            final report = _recentReports[range];
+            final positionsFailed = _hasPositionsError && hasAccounts;
+            final historyLoading = showsHistory &&
+                history.connectionState != ConnectionState.done;
+            final historyFailed =
+                showsHistory && !historyLoading && history.hasError;
+            final showRangeError =
+                _view == _View.performance && report == null && historyFailed;
+            final isPeriodLoading =
+                historyLoading && report == null && !_pullRefreshing;
+            return Scaffold(
+              appBar: AppBar(
+                title: SureAppBarTitle(
+                  title: l.investmentsTitle,
+                  updatedAt: (showsHistory ? _reportLoadedAt[range] : null) ??
+                      _lastPositionsAt,
+                  isRefreshing: _isRefreshing ||
+                      _isPositionsLoading ||
+                      historyLoading,
+                  showRefreshSpinner: !_pullRefreshing &&
+                      hasAccounts &&
+                      (_view != _View.performance || report != null),
+                  refreshFailed:
+                      positionsFailed || (historyFailed && !showRangeError),
+                  onRetry: positionsFailed ? _refresh : _retryHistory,
+                ),
+                actions: widget.appBarActions ??
+                    [
+                      IconButton(
+                        tooltip: hidden
+                            ? l.navShowAmounts
+                            : l.settingsPrivacyHideAmountsLabel,
+                        icon: Icon(hidden
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined),
+                        onPressed: context.read<PrivacyProvider>().toggle,
+                      ),
+                    ],
               ),
-            ],
-      ),
-      body: FutureBuilder<List<InvestmentAccount>>(
-        future: _positions,
-        builder: (context, snapshot) {
-          final accounts = snapshot.data ?? _cachedPositions;
-          if (snapshot.connectionState != ConnectionState.done &&
-              accounts == null) {
-            return const SureLoading();
-          }
-          if (snapshot.hasError && accounts == null) {
-            return _error(l, snapshot.error, _refresh);
-          }
-          if (accounts == null || accounts.isEmpty) {
-            return SureStatus(
-                title: l.investmentsNoAccounts,
-                icon: Icons.account_balance_wallet_outlined);
-          }
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    SureSpacing.xl, SureSpacing.xs, SureSpacing.xl, SureSpacing.lg),
-                child: _viewSelector(l),
+              body: SureRefreshScrollView(
+                onRefresh: _pullToRefresh,
+                slivers: [
+                  if (!hasAccounts)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _pullRefreshing
+                          ? const SizedBox.shrink()
+                          : _isPositionsLoading
+                              ? const SureLoading()
+                              : snapshot.hasError
+                                  ? _error(l, snapshot.error, _refresh)
+                                  : SureStatus(
+                                      title: l.investmentsNoAccounts,
+                                      icon:
+                                          Icons.account_balance_wallet_outlined,
+                                    ),
+                    )
+                  else ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(SureSpacing.xl,
+                            SureSpacing.xs, SureSpacing.xl, SureSpacing.lg),
+                        child: _viewSelector(l),
+                      ),
+                    ),
+                    SliverToBoxAdapter(child: _controls(l)),
+                    SliverPadding(
+                      padding: _scrollPadding(SureSpacing.xl),
+                      sliver: SliverList.list(
+                        children: switch (_view) {
+                          _View.allocation => _allocation(accounts, l, hidden),
+                          _View.positions => _positionList(
+                              accounts, l, hidden, report,
+                              isLoading: isPeriodLoading),
+                          _View.performance => _performanceView(
+                              accounts, l, hidden, report,
+                              isLoading: isPeriodLoading,
+                              status: showRangeError
+                                  ? _error(l, history.error, _retryHistory)
+                                  : isPeriodLoading
+                                      ? const SureLoading()
+                                      : null),
+                        },
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              _controls(l),
-              Expanded(
-                  child: _view == _View.allocation
-                      ? _allocation(accounts, l, hidden)
-                      : FutureBuilder<PortfolioReport>(
-                          future: _history ??= _loadHistory(accounts),
-                          builder: (context, snap) {
-                            final range = _range();
-                            final cachedForRange = _recentReports[range];
-                            final isPeriodLoading =
-                                snap.connectionState != ConnectionState.done &&
-                                    cachedForRange == null;
-                            final report = cachedForRange;
-                            final status = snap.connectionState == ConnectionState.done &&
-                                    snap.hasError && report == null &&
-                                    _view != _View.positions
-                                ? _error(
-                                    l,
-                                    snap.error,
-                                    _retryHistory)
-                                : isPeriodLoading &&
-                                        report == null &&
-                                        _view != _View.positions &&
-                                        !_isRefreshing
-                                    ? const SureLoading()
-                                    : const SizedBox.shrink();
-                            return RefreshIndicator(
-                                onRefresh: _refresh,
-                                child: ListView(
-                                    physics:
-                                        const AlwaysScrollableScrollPhysics(),
-                                    padding: _scrollPadding(SureSpacing.xl),
-                                    children: [
-                                      status,
-                                      if (_view == _View.positions)
-                                        ..._positionList(
-                                            accounts, l, hidden, report,
-                                            isLoading: isPeriodLoading &&
-                                                !_isRefreshing)
-                                      else
-                                        ..._performanceView(
-                                            accounts, l, hidden, report,
-                                            isLoading: isPeriodLoading &&
-                                                !_isRefreshing)
-                                    ]));
-                          })),
-            ],
-          );
-        },
-      ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -490,7 +527,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     setState(() {
       _revision++;
       _forceHistoryRefresh = true;
-      _hasHistoryError = false;
       _history = null;
     });
   }
@@ -520,40 +556,25 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         DateTime.now().difference(loadedAt) <= CacheTtls.investmentsReport) {
       return inMemory;
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (isCurrent()) {
-        setState(() {
-          _isHistoryLoading = true;
-          _hasHistoryError = false;
-        });
-      }
-    });
-    try {
-      if (inMemory == null) {
-        final disk = await _service.readCachedReport(wallets, range.$1, range.$2);
-        if (!isCurrent()) throw StateError('Superseded');
-        if (disk != null) {
-          setState(() => _rememberReport(range, disk.report, disk.snapshot.fetchedAt));
-          if (!forceRefresh && disk.snapshot.isFreshAt(DateTime.now())) {
-            return disk.report;
-          }
+    if (inMemory == null) {
+      final disk = await _service.readCachedReport(wallets, range.$1, range.$2);
+      if (!isCurrent()) throw StateError('Superseded');
+      if (disk != null) {
+        setState(() =>
+            _rememberReport(range, disk.report, disk.snapshot.fetchedAt));
+        if (!forceRefresh && disk.snapshot.isFreshAt(DateTime.now())) {
+          return disk.report;
         }
       }
-      final token = await _token();
-      if (!isCurrent()) throw StateError('Superseded');
-      final report = await _service.report(
-          wallets, token, range.$1, range.$2, cancelled: () => !isCurrent());
-      if (isCurrent()) {
-        _rememberReport(range, report, DateTime.now());
-        _hasHistoryError = false;
-      }
-      return report;
-    } catch (_) {
-      if (isCurrent()) _hasHistoryError = true;
-      rethrow;
-    } finally {
-      if (isCurrent()) setState(() => _isHistoryLoading = false);
     }
+    final token = await _token();
+    if (!isCurrent()) throw StateError('Superseded');
+    final report = await _service.report(
+        wallets, token, range.$1, range.$2, cancelled: () => !isCurrent());
+    if (isCurrent()) {
+      _rememberReport(range, report, DateTime.now());
+    }
+    return report;
   }
 
   Future<void> _selectPeriod(int? p) async {
@@ -571,8 +592,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       _revision++;
       _period = p;
       _history = null;
-      _hasHistoryError = false;
-      _isHistoryLoading = !_recentReports.containsKey(_range());
     });
   }
 
@@ -1373,7 +1392,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 ])));
   }
 
-  Widget _allocation(
+  List<Widget> _allocation(
       List<InvestmentAccount> wallets, AppLocalizations l, bool hidden) {
     final types = wallets.map((w) => w.account.accountType).toSet();
     final type = types.contains(_allocationType) ? _allocationType : null;
@@ -1438,7 +1457,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             rows.values.first.length;
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
-    return ListView(padding: _scrollPadding(SureSpacing.xl), children: [
+    return [
       if (types.length > 1) ...[
         SureSegmentedControl<String>(
             selected: type ?? 'all',
@@ -1548,7 +1567,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     trailing: Text(_ratio(0, hidden))),
           ]);
         }),
-    ]);
+    ];
   }
 
   String _targetText(
@@ -1563,7 +1582,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   List<Widget> _performanceView(List<InvestmentAccount> wallets,
       AppLocalizations l, bool hidden, PortfolioReport? report,
-      {bool isLoading = false}) {
+      {bool isLoading = false, Widget? status}) {
     final types = wallets.map((w) => w.account.accountType).toSet();
     final type = types.contains(_performanceType) ? _performanceType : null;
     final visible = wallets
@@ -1664,6 +1683,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         value: _includeCash,
         onChanged: _setIncludeCash,
       ),
+      if (status != null) status,
       if (report != null)
       for (final c in (scope == null
           ? visible.map((w) => w.account.currency).toSet()
@@ -2024,9 +2044,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Widget _error(AppLocalizations l, Object? error, VoidCallback retry) {
     final unauthorized = error is InvestmentLoadException && error.unauthorized;
-    return SureStatus(
-        title: unauthorized ? l.investmentsSignIn : l.investmentsUnavailable,
-        onRetry: retry);
+    return unauthorized
+        ? SureStatus(
+            title: l.investmentsSignIn,
+            icon: Icons.lock_outline,
+            onRetry: retry)
+        : SureStatus.loadError(onRetry: retry);
   }
 
   String _masked(String value, bool hidden) =>

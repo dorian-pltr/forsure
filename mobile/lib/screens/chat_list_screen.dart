@@ -1,3 +1,4 @@
+import '../widgets/sure_refresh_scroll_view.dart';
 import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -211,130 +212,146 @@ class _ChatListScreenState extends State<ChatListScreen> {
           }
 
           if (chatProvider.errorMessage != null && chatProvider.chats.isEmpty) {
-            return SureStatus(title:l.chatListError,detail:chatProvider.errorMessage,onRetry:_handleRefresh);
+            return SureStatus.loadError(onRetry: _handleRefresh);
           }
 
           if (chatProvider.chats.isEmpty) {
-            return SureStatus(icon:Icons.chat_bubble_outline,title:l.chatListEmpty,detail:l.chatListEmptySubtitle);
+            return SureStatus(
+                icon: Icons.chat_bubble_outline,
+                title: l.chatListEmpty,
+                detail: l.chatListEmptySubtitle);
           }
 
-          final chatListView = RefreshIndicator(
+          final chatListView = SureRefreshScrollView(
             onRefresh: _handleRefresh,
-            child: ListView.builder(
-              padding: EdgeInsets.only(top: 8, bottom: 8 + MediaQuery.paddingOf(context).bottom),
-              itemCount: chatProvider.chats.length,
-              itemBuilder: (context, index) {
-                final chat = chatProvider.chats[index];
-                final isSelected = _selectedChatIds.contains(chat.id);
-                return Dismissible(
-                  key: Key(chat.id),
-                  direction: _isSelectionMode
-                      ? DismissDirection.none
-                      : DismissDirection.endToStart,
-                  background: Container(
-                    color: Colors.red,
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 16),
-                    child: const Icon(
-                      Icons.delete,
-                      color: Colors.white,
-                    ),
-                  ),
-                  confirmDismiss: (direction) async {
-                    return await showDialog<bool>(
-                      context: context,
-                      builder: (context) {
-                        final l = AppLocalizations.of(context);
-                        return AlertDialog(
-                          title: Text(l.chatListDeleteTitle),
-                          content: Text(l.chatListDeleteSingleContent(chat.title)),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context, false),
-                              child: Text(l.commonCancel),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(context, true),
-                              child: Text(l.commonDelete, style: const TextStyle(color: Colors.red)),
-                            ),
-                          ],
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.only(
+                    top: 8, bottom: 8 + MediaQuery.paddingOf(context).bottom),
+                sliver: SliverList.builder(
+                  itemCount: chatProvider.chats.length,
+                  itemBuilder: (context, index) {
+                    final chat = chatProvider.chats[index];
+                    final isSelected = _selectedChatIds.contains(chat.id);
+                    return Dismissible(
+                      key: Key(chat.id),
+                      direction: _isSelectionMode
+                          ? DismissDirection.none
+                          : DismissDirection.endToStart,
+                      background: Container(
+                        color: Colors.red,
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 16),
+                        child: const Icon(
+                          Icons.delete,
+                          color: Colors.white,
+                        ),
+                      ),
+                      confirmDismiss: (direction) async {
+                        return await showDialog<bool>(
+                          context: context,
+                          builder: (context) {
+                            final l = AppLocalizations.of(context);
+                            return AlertDialog(
+                              title: Text(l.chatListDeleteTitle),
+                              content: Text(
+                                  l.chatListDeleteSingleContent(chat.title)),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.pop(context, false),
+                                  child: Text(l.commonCancel),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context, true),
+                                  child: Text(l.commonDelete,
+                                      style:
+                                          const TextStyle(color: Colors.red)),
+                                ),
+                              ],
+                            );
+                          },
                         );
                       },
+                      onDismissed: (direction) async {
+                        final authProvider =
+                            Provider.of<AuthProvider>(context, listen: false);
+                        final accessToken =
+                            await authProvider.getValidAccessToken();
+                        if (accessToken != null) {
+                          await chatProvider.deleteChat(
+                            accessToken: accessToken,
+                            chatId: chat.id,
+                          );
+                        }
+                      },
+                      child: ListTile(
+                        leading: _isSelectionMode
+                            ? Checkbox(
+                                value: isSelected,
+                                onChanged: (_) => _toggleChatSelection(chat.id),
+                              )
+                            : CircleAvatar(
+                                backgroundColor: colorScheme.primaryContainer,
+                                child: Icon(
+                                  Icons.chat,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
+                              ),
+                        title: Text(
+                          chat.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: chat.lastMessageAt != null
+                            ? Text(_formatDateTime(chat.lastMessageAt!))
+                            : null,
+                        trailing: chat.messageCount != null && !_isSelectionMode
+                            ? Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '${chat.messageCount}',
+                                  style: TextStyle(
+                                    color: colorScheme.onSecondaryContainer,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              )
+                            : null,
+                        onTap: () async {
+                          if (_isSelectionMode) {
+                            _toggleChatSelection(chat.id);
+                            return;
+                          }
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ChatConversationScreen(chatId: chat.id),
+                            ),
+                          );
+                          _loadChats();
+                        },
+                        onLongPress: _isSelectionMode
+                            ? null
+                            : () {
+                                setState(() {
+                                  _isSelectionMode = true;
+                                  _selectedChatIds.add(chat.id);
+                                });
+                              },
+                      ),
                     );
                   },
-                  onDismissed: (direction) async {
-                    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-                    final accessToken = await authProvider.getValidAccessToken();
-                    if (accessToken != null) {
-                      await chatProvider.deleteChat(
-                        accessToken: accessToken,
-                        chatId: chat.id,
-                      );
-                    }
-                  },
-                  child: ListTile(
-                    leading: _isSelectionMode
-                        ? Checkbox(
-                            value: isSelected,
-                            onChanged: (_) => _toggleChatSelection(chat.id),
-                          )
-                        : CircleAvatar(
-                            backgroundColor: colorScheme.primaryContainer,
-                            child: Icon(
-                              Icons.chat,
-                              color: colorScheme.onPrimaryContainer,
-                            ),
-                          ),
-                    title: Text(
-                      chat.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: chat.lastMessageAt != null
-                        ? Text(_formatDateTime(chat.lastMessageAt!))
-                        : null,
-                    trailing: chat.messageCount != null && !_isSelectionMode
-                        ? Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: colorScheme.secondaryContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${chat.messageCount}',
-                              style: TextStyle(
-                                color: colorScheme.onSecondaryContainer,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          )
-                        : null,
-                    onTap: () async {
-                      if (_isSelectionMode) {
-                        _toggleChatSelection(chat.id);
-                        return;
-                      }
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ChatConversationScreen(chatId: chat.id),
-                        ),
-                      );
-                      _loadChats();
-                    },
-                    onLongPress: _isSelectionMode
-                        ? null
-                        : () {
-                            setState(() {
-                              _isSelectionMode = true;
-                              _selectedChatIds.add(chat.id);
-                            });
-                          },
-                  ),
-                );
-              },
-            ),
+                ),
+              ),
+            ],
           );
 
           if (!chatProvider.hasIncompleteChatList) return chatListView;

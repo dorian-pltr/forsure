@@ -1,3 +1,5 @@
+import '../widgets/sure_app_bar_title.dart';
+import '../widgets/sure_refresh_scroll_view.dart';
 import '../widgets/sure_status.dart';
 import '../utils/finance_display.dart';
 
@@ -27,9 +29,10 @@ import 'transactions_list_screen.dart';
 import '../l10n/app_localizations.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, this.onInvest});
+  const DashboardScreen({super.key, this.onInvest, this.appBarActions});
 
   final VoidCallback? onInvest;
+  final List<Widget>? appBarActions;
 
   @override
   DashboardScreenState createState() => DashboardScreenState();
@@ -93,12 +96,16 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   static const _staleAfter = CacheTtls.accounts;
   DateTime? _lastAutoRefreshAt;
+  bool _isRefreshing = false;
+  bool _pullRefreshing = false;
+  bool _refreshFailed = false;
 
   void reloadPreferences() {
     _loadPreferences();
   }
 
   Future<void> refreshIfStale() async {
+    if (_isRefreshing) return;
     if (_lastAutoRefreshAt != null &&
         DateTime.now().difference(_lastAutoRefreshAt!) <= _staleAfter) {
       return;
@@ -115,25 +122,43 @@ class DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Future<void> _handleRefresh() async {
+  Future<void> _handleRefresh({bool fromPull = false}) async {
+    if (_isRefreshing) return;
     final auth = context.read<AuthProvider>();
     final transactions = context.read<TransactionsProvider>();
     final accounts = context.read<AccountsProvider>();
-    final l = AppLocalizations.of(context);
-    final token = await auth.getValidAccessToken();
-    if (!mounted || token == null) return;
-    await transactions.syncTransactions(accessToken: token);
-    if (!mounted) return;
-    await accounts.fetchAccounts(accessToken: token, forceSync: true);
-    if (!mounted) return;
-    if (transactions.error != null || accounts.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.refreshFailed)),
-      );
+    setState(() {
+      _isRefreshing = true;
+      _pullRefreshing = fromPull;
+      _refreshFailed = false;
+    });
+    var failed = false;
+    try {
+      final token = await auth.getValidAccessToken();
+      if (!mounted) return;
+      if (token == null) {
+        failed = true;
+        return;
+      }
+      await transactions.syncTransactions(accessToken: token);
+      if (!mounted) return;
+      await accounts.fetchAccounts(accessToken: token, forceSync: true);
+      failed = transactions.error != null || accounts.errorMessage != null;
+    } catch (_) {
+      failed = true;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshing = false;
+          _pullRefreshing = false;
+          _refreshFailed = failed;
+        });
+      }
     }
   }
 
-  String _formatAmount(String currency, double amount) => displayMoney(context, amount, currency);
+  String _formatAmount(String currency, double amount) =>
+      displayMoney(context, amount, currency);
 
   Set<String> _getAllCurrencies(AccountsProvider accountsProvider) {
     final currencies = <String>{};
@@ -186,89 +211,118 @@ class DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
 
+    final accountsProvider = context.watch<AccountsProvider>();
+    final hasAccounts = accountsProvider.accounts.isNotEmpty;
+    final loading = _isRefreshing ||
+        accountsProvider.isLoading ||
+        accountsProvider.isInitializing;
+    final loadFailed = _refreshFailed || accountsProvider.errorMessage != null;
+    final refreshFailed = loadFailed || accountsProvider.isBalanceSheetStale;
     return Scaffold(
+      appBar: widget.appBarActions == null
+          ? null
+          : AppBar(
+              automaticallyImplyLeading: false,
+              centerTitle: false,
+              title: SureAppBarTitle(
+                title: l.navHome,
+                updatedAt: accountsProvider.lastUpdatedAt,
+                isRefreshing: loading,
+                showRefreshSpinner: !_pullRefreshing && hasAccounts,
+                refreshingLabel: hasAccounts ? null : l.loadingState,
+                isStale: accountsProvider.isBalanceSheetStale,
+                refreshFailed: hasAccounts && refreshFailed,
+                onRetry: _handleRefresh,
+              ),
+              actions: widget.appBarActions,
+            ),
       body: Column(
         children: [
           const ConnectivityBanner(),
           Expanded(
-            child: Consumer2<AuthProvider, AccountsProvider>(
-              builder: (context, authProvider, accountsProvider, _) {
-                // Show loading state only when no accounts are cached yet (avoid double loader on pull-to-refresh)
-                if ((accountsProvider.isInitializing ||
-                        accountsProvider.isLoading) &&
-                    accountsProvider.accounts.isEmpty) {
-                  return const SureLoading();
-                }
-
-          // Show error state
-          if (accountsProvider.accounts.isEmpty && accountsProvider.errorMessage != null &&
-              accountsProvider.errorMessage != 'unauthorized') {
-            return SureStatus(
-                title: l.dashboardErrorLoadingAccounts, onRetry: _loadAccounts);
-          }
-          if (accountsProvider.accounts.isEmpty) {
-            return SureStatus(icon:Icons.account_balance_wallet_outlined,title:l.dashboardNoAccounts,detail:l.dashboardNoAccountsSubtitle,onRetry:_handleRefresh,actionLabel:l.commonRefresh);
-          }
-
-          // Show accounts list
-          return RefreshIndicator(
-            onRefresh: _handleRefresh,
-            child: CustomScrollView(
+            child: SureRefreshScrollView(
+              onRefresh: () => _handleRefresh(fromPull: true),
               slivers: [
-                // Net Worth Card with Asset/Liability filter
-                SliverToBoxAdapter(
-                  child: NetWorthCard(
-                    assetTotalsByCurrency: accountsProvider.assetTotalsByCurrency,
-                    liabilityTotalsByCurrency: accountsProvider.liabilityTotalsByCurrency,
-                    currentFilter: _accountFilter,
-                    onFilterChanged: (filter) {
-                      setState(() {
-                        _accountFilter = filter;
-                      });
-                    },
-                    formatAmount: _formatAmount,
-                    netWorthFormatted: accountsProvider.netWorthAmount != null && accountsProvider.familyCurrency != null ? displayMoney(context, accountsProvider.netWorthAmount!, accountsProvider.familyCurrency!) : accountsProvider.netWorthFormatted,
-                    isStale: accountsProvider.isBalanceSheetStale,
-                    isLoading: accountsProvider.isLoading,
+                if (!hasAccounts)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: loading
+                        ? (_pullRefreshing
+                            ? const SizedBox.shrink()
+                            : const SureLoading())
+                        : loadFailed
+                            ? SureStatus.loadError(onRetry: _handleRefresh)
+                            : SureStatus(
+                                icon: Icons.account_balance_wallet_outlined,
+                                title: l.dashboardNoAccounts,
+                                detail: l.dashboardNoAccountsSubtitle,
+                                onRetry: _handleRefresh,
+                                actionLabel: l.commonRefresh,
+                              ),
+                  )
+                else ...[
+                  // Net Worth Card with Asset/Liability filter
+                  SliverToBoxAdapter(
+                    child: NetWorthCard(
+                      assetTotalsByCurrency:
+                          accountsProvider.assetTotalsByCurrency,
+                      liabilityTotalsByCurrency:
+                          accountsProvider.liabilityTotalsByCurrency,
+                      currentFilter: _accountFilter,
+                      onFilterChanged: (filter) {
+                        setState(() {
+                          _accountFilter = filter;
+                        });
+                      },
+                      formatAmount: _formatAmount,
+                      netWorthFormatted:
+                          accountsProvider.netWorthAmount != null &&
+                                  accountsProvider.familyCurrency != null
+                              ? displayMoney(
+                                  context,
+                                  accountsProvider.netWorthAmount!,
+                                  accountsProvider.familyCurrency!)
+                              : accountsProvider.netWorthFormatted,
+                      isStale: accountsProvider.isBalanceSheetStale,
+                      isLoading: accountsProvider.isLoading,
+                    ),
                   ),
-                ),
 
-                SliverToBoxAdapter(
-                  child: PortfolioOverview(
-                    accounts: accountsProvider.accounts,
-                    onInvest: widget.onInvest,
+                  SliverToBoxAdapter(
+                    child: PortfolioOverview(
+                      accounts: accountsProvider.accounts,
+                      onInvest: widget.onInvest,
+                    ),
                   ),
-                ),
 
-                // Currency filter
-                SliverToBoxAdapter(
-                  child: CurrencyFilter(
-                    availableCurrencies: _getAllCurrencies(accountsProvider),
-                    selectedCurrencies: _selectedCurrencies,
-                    onSelectionChanged: (currencies) {
-                      setState(() {
-                        _selectedCurrencies = currencies;
-                      });
-                    },
+                  // Currency filter
+                  SliverToBoxAdapter(
+                    child: CurrencyFilter(
+                      availableCurrencies: _getAllCurrencies(accountsProvider),
+                      selectedCurrencies: _selectedCurrencies,
+                      onSelectionChanged: (currencies) {
+                        setState(() {
+                          _selectedCurrencies = currencies;
+                        });
+                      },
+                    ),
                   ),
-                ),
 
-                // Spacing
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: 8),
-                ),
+                  // Spacing
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: 8),
+                  ),
 
-                // Filtered accounts section
-                ..._buildFilteredAccountsSection(accountsProvider),
+                  // Filtered accounts section
+                  ..._buildFilteredAccountsSection(accountsProvider),
 
-                // Bottom padding
-                SliverToBoxAdapter(
-                  child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
-                ),
+                  // Bottom padding
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                        height: 24 + MediaQuery.paddingOf(context).bottom),
+                  ),
+                ],
               ],
-            ),
-          );
-              },
             ),
           ),
         ],
@@ -276,7 +330,8 @@ class DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  List<Widget> _buildFilteredAccountsSection(AccountsProvider accountsProvider) {
+  List<Widget> _buildFilteredAccountsSection(
+      AccountsProvider accountsProvider) {
     final filteredAccounts = _getFilteredAccounts(accountsProvider);
     final l = AppLocalizations.of(context);
 

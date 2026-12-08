@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart'
+    show CupertinoActivityIndicator, CupertinoSliverRefreshControl;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +18,7 @@ import 'package:sure_mobile/services/preferences_service.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
 import 'package:sure_mobile/widgets/budget_category_row.dart';
 import 'package:sure_mobile/widgets/budget_progress_bar.dart';
+import 'package:sure_mobile/widgets/sure_app_bar_title.dart';
 
 import '../support/budget_fixtures.dart';
 
@@ -37,11 +40,12 @@ void main() {
     required bool hidden,
     Future<String?> Function()? loader,
     Locale locale = const Locale('en'),
+    TargetPlatform platform = TargetPlatform.android,
   }) {
     return ChangeNotifierProvider<PrivacyProvider>(
       create: (_) => PrivacyProvider(initialHidden: hidden),
       child: MaterialApp(
-        theme: SureTheme.light,
+        theme: SureTheme.light.copyWith(platform: platform),
         locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
@@ -64,12 +68,14 @@ void main() {
     bool hidden = false,
     Future<String?> Function()? loader,
     Locale locale = const Locale('en'),
+    TargetPlatform platform = TargetPlatform.android,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      harness(provider, hidden: hidden, loader: loader, locale: locale),
+      harness(provider,
+          hidden: hidden, loader: loader, locale: locale, platform: platform),
     );
     await tester.pumpAndSettle();
   }
@@ -207,32 +213,58 @@ void main() {
     expect(screen.endDate, DateTime(2026, 10, 31));
   });
 
-  testWidgets('a failed refresh keeps the loaded month with a banner',
+  testWidgets('iOS pull keeps the budget visible through refresh and failure',
       (tester) async {
     final inner = budgetsMockHandler();
-    var fail = false;
+    Completer<http.Response>? pending;
+    var pendingRequests = 0;
     final provider = BudgetsProvider(
       service: BudgetsService(
         client: MockClient((request) async {
-          if (fail) throw http.ClientException('connection reset');
+          if (pending case final waiting?) {
+            pendingRequests++;
+            return waiting.future;
+          }
           return inner(request);
         }),
       ),
       clock: () => DateTime(2026, 10, 19),
     );
-    await pumpScreen(tester, provider);
+    await pumpScreen(tester, provider, platform: TargetPlatform.iOS);
     expect(find.text('Budgeted'), findsOneWidget);
+    final control = find.byType(CupertinoSliverRefreshControl);
+    final spinner = find.descendant(
+        of: control, matching: find.byType(CupertinoActivityIndicator));
+    final titleSpinner = find.descendant(
+        of: find.byType(SureAppBarTitle),
+        matching: find.byType(CupertinoActivityIndicator));
+    final contentTop = tester.getTopLeft(find.text('Budgeted')).dy;
 
-    fail = true;
-    await provider.loadMonth(accessToken: 'token', forceRefresh: true);
+    pending = Completer<http.Response>();
+    final start =
+        tester.getTopLeft(find.byType(CustomScrollView)) + const Offset(80, 65);
+    await tester.timedDragFrom(
+        start, const Offset(0, 360), const Duration(milliseconds: 650));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(seconds: 1));
+    expect(pendingRequests, 1);
+    expect(spinner, findsOneWidget);
+    expect(titleSpinner, findsNothing);
+    expect(
+        tester.getTopLeft(find.text('Budgeted')).dy, greaterThan(contentTop));
+    expect(find.text('Refresh failed'), findsNothing);
+
+    pending.complete(http.Response('{}', 500));
+    pending = null;
     await tester.pumpAndSettle();
 
-    expect(find.text("Couldn't load budgets"), findsNothing);
+    expect(spinner, findsNothing);
+    expect(find.text('Unable to load data'), findsNothing);
     expect(find.text('Budgeted'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Budgeted')).dy, closeTo(contentTop, 1));
     expect(find.text('Refresh failed'), findsOneWidget);
     expect(find.byTooltip('Try Again'), findsOneWidget);
 
-    fail = false;
     await tester.tap(find.byTooltip('Try Again'));
     await tester.pumpAndSettle();
     expect(find.text('Refresh failed'), findsNothing);

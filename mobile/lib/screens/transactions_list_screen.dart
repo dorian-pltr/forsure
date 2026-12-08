@@ -1,3 +1,5 @@
+import '../widgets/sure_app_bar_title.dart';
+import '../widgets/sure_refresh_scroll_view.dart';
 import '../widgets/sure_status.dart';
 import 'dart:async';
 
@@ -46,6 +48,7 @@ class TransactionsListScreen extends StatefulWidget {
 
 class _TransactionsListScreenState extends State<TransactionsListScreen> {
   bool _isSelectionMode = false;
+  bool _pullRefreshing = false;
   final Set<String> _selectedTransactions = {};
   Set<String> _selectedCategoryIds = {};
 
@@ -139,6 +142,15 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
             t.id!,
       ],
     ));
+  }
+
+  Future<void> _pullToRefresh() async {
+    setState(() => _pullRefreshing = true);
+    try {
+      await _loadTransactions();
+    } finally {
+      if (mounted) setState(() => _pullRefreshing = false);
+    }
   }
 
   /// Ids of cached rows the transactions index flags as split parents.
@@ -517,7 +529,13 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.account.name),
+        title: SureAppBarTitle(
+          title: widget.account.name,
+          isRefreshing: provider.isLoading || _pullRefreshing,
+          showRefreshSpinner: !_pullRefreshing && allTransactions.isNotEmpty,
+          refreshFailed: allTransactions.isNotEmpty && provider.error != null,
+          onRetry: _loadTransactions,
+        ),
         actions: [
           if (_isSelectionMode)
             IconButton(
@@ -532,70 +550,66 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadTransactions,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
+      body: SureRefreshScrollView(
+        onRefresh: _pullToRefresh,
+        slivers: [
+          SliverToBoxAdapter(
+            child: AccountDetailHeader(
+              account: widget.account,
+              accountDetailService: widget.accountDetailService,
+            ),
+          ),
+          if (allTransactions.isNotEmpty &&
+              !categories.isLoading &&
+              categories.categories.isNotEmpty)
             SliverToBoxAdapter(
-              child: AccountDetailHeader(
-                account: widget.account,
-                accountDetailService: widget.accountDetailService,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: SureSpacing.sm),
+                child: CategoryFilter(
+                  availableCategories: categories.categories,
+                  selectedCategoryIds: _selectedCategoryIds,
+                  onSelectionChanged: (ids) =>
+                      setState(() => _selectedCategoryIds = ids),
+                ),
               ),
             ),
-            if (allTransactions.isNotEmpty &&
-                !categories.isLoading &&
-                categories.categories.isNotEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: SureSpacing.sm),
-                  child: CategoryFilter(
-                    availableCategories: categories.categories,
-                    selectedCategoryIds: _selectedCategoryIds,
-                    onSelectionChanged: (ids) =>
-                        setState(() => _selectedCategoryIds = ids),
-                  ),
-                ),
+          if (entries.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _pullRefreshing && allTransactions.isEmpty
+                  ? const SizedBox.shrink()
+                  : provider.isLoading && allTransactions.isEmpty
+                      ? const SureLoading()
+                      : provider.error != null && allTransactions.isEmpty
+                          ? SureStatus.loadError(onRetry: _loadTransactions)
+                          : SureStatus(
+                              icon: Icons.receipt_long_outlined,
+                              title: allTransactions.isEmpty
+                                  ? l.transactionsListNoTransactionsYet
+                                  : l.transactionsListNoCategoryMatch,
+                              detail: allTransactions.isEmpty
+                                  ? l.transactionsListEmptyAddFirst
+                                  : null,
+                            ),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                  16, 8, 16, 88 + MediaQuery.paddingOf(context).bottom),
+              sliver: SliverList.builder(
+                itemCount: entries.length,
+                itemBuilder: (context, index) {
+                  final entry = entries[index];
+                  return _transactionRow(
+                    entry.item,
+                    role: entry.role,
+                    grouped: entry.grouped,
+                    hideAmounts: hideAmounts,
+                  );
+                },
               ),
-            if (entries.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: provider.isLoading && allTransactions.isEmpty
-                    ? const SureLoading()
-                    : provider.error != null && allTransactions.isEmpty
-                        ? SureStatus(
-                            title: l.activityUnavailable,
-                            onRetry: _loadTransactions,
-                          )
-                        : SureStatus(
-                            icon: Icons.receipt_long_outlined,
-                            title: allTransactions.isEmpty
-                                ? l.transactionsListNoTransactionsYet
-                                : l.transactionsListNoCategoryMatch,
-                            detail: allTransactions.isEmpty
-                                ? l.transactionsListEmptyAddFirst
-                                : null,
-                          ),
-              )
-            else
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                    16, 8, 16, 88 + MediaQuery.paddingOf(context).bottom),
-                sliver: SliverList.builder(
-                  itemCount: entries.length,
-                  itemBuilder: (context, index) {
-                    final entry = entries[index];
-                    return _transactionRow(
-                      entry.item,
-                      role: entry.role,
-                      grouped: entry.grouped,
-                      hideAmounts: hideAmounts,
-                    );
-                  },
-                ),
-              ),
-          ],
-        ),
+            ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddTransactionForm,

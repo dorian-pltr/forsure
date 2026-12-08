@@ -1,9 +1,9 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/sure_colors.dart';
+import 'sure_spinner.dart';
 
 /// Standard AppBar title with a subtle data-freshness subtitle underneath.
 ///
@@ -15,9 +15,10 @@ class SureAppBarTitle extends StatelessWidget {
     required this.title,
     this.updatedAt,
     this.isRefreshing = false,
+    this.showRefreshSpinner = true,
     this.refreshingLabel,
     this.isStale = false,
-    this.errorText,
+    this.refreshFailed = false,
     this.onRetry,
     this.contextLabel,
     this.crossAxisAlignment = CrossAxisAlignment.start,
@@ -26,9 +27,10 @@ class SureAppBarTitle extends StatelessWidget {
   final String title;
   final DateTime? updatedAt;
   final bool isRefreshing;
+  final bool showRefreshSpinner;
   final String? refreshingLabel;
   final bool isStale;
-  final String? errorText;
+  final bool refreshFailed;
   final VoidCallback? onRetry;
   final String? contextLabel;
   final CrossAxisAlignment crossAxisAlignment;
@@ -60,18 +62,20 @@ class SureAppBarTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasError =
-        errorText != null && errorText!.isNotEmpty && !isRefreshing;
+    final l = AppLocalizations.of(context);
+    final hasError = refreshFailed && !isRefreshing;
     final status = hasError
-        ? errorText
+        ? l.refreshFailed
         : formatFreshness(
             context,
             updatedAt: updatedAt,
             isRefreshing: isRefreshing,
             refreshingLabel: refreshingLabel,
           );
-    final subtitle = [if (contextLabel != null) contextLabel, if (status != null) status]
-        .join(' · ');
+    final subtitle = [
+      if (contextLabel != null) contextLabel,
+      if (status != null) status
+    ].join(' · ');
     if (subtitle.isEmpty) {
       return Text(title);
     }
@@ -86,11 +90,9 @@ class SureAppBarTitle extends StatelessWidget {
     final subtitleRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (isRefreshing) ...[
-          CupertinoActivityIndicator(
-            radius: 5.5,
-            color: palette.textSubdued,
-          ),
+        if (isRefreshing && showRefreshSpinner) ...[
+          ExcludeSemantics(
+              child: SureSpinner(size: 11, color: palette.textSubdued)),
           const SizedBox(width: 6),
         ] else if (showDot) ...[
           Container(
@@ -132,7 +134,7 @@ class SureAppBarTitle extends StatelessWidget {
         ),
         if (hasError && onRetry != null)
           Tooltip(
-            message: AppLocalizations.of(context).commonTryAgain,
+            message: l.commonTryAgain,
             child: InkWell(
               onTap: onRetry,
               borderRadius: BorderRadius.circular(4),

@@ -1472,6 +1472,7 @@
   "includeCash": "Include cash",
   "cashAtClose": "Cash as of {date} · {amount}",
   "@cashAtClose": {"placeholders": {"date": {"type": "String"}, "amount": {"type": "String"}}},
+  "loadingFailed": "Unable to load data",
   "refreshFailed": "Refresh failed",
   "transactionSavedLocally": "Saved on this device. Waiting to sync.",
   "calendarShortTitle": "Calendar",

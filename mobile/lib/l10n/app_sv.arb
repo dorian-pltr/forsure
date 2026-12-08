@@ -482,6 +482,7 @@
   "portfolioTotalValue": "Portföljvärde",
   "includeCash": "Inkludera likvida medel",
   "cashAtClose": "Likvida medel den {date} · {amount}",
+  "loadingFailed": "Det gick inte att läsa in data",
   "refreshFailed": "Det gick inte att uppdatera",
   "transactionSavedLocally": "Sparad på den här enheten. Väntar på synkning.",
   "calendarShortTitle": "Kalender",

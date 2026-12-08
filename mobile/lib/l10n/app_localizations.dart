@@ -3214,6 +3214,12 @@ abstract class AppLocalizations {
   /// **'Cash as of {date} · {amount}'**
   String cashAtClose(String date, String amount);
 
+  /// No description provided for @loadingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load data'**
+  String get loadingFailed;
+
   /// No description provided for @refreshFailed.
   ///
   /// In en, this message translates to:

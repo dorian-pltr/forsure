@@ -14,16 +14,26 @@ class SureStatus extends StatelessWidget {
       this.detail,
       this.icon = Icons.error_outline,
       this.onRetry,
-      this.actionLabel});
+      this.actionLabel})
+      : _loadFailed = false;
+
+  const SureStatus.loadError({super.key, required this.onRetry, this.detail})
+      : _loadFailed = true,
+        title = null,
+        icon = Icons.error_outline,
+        actionLabel = null;
 
   final String? title, detail, actionLabel;
   final IconData icon;
   final VoidCallback? onRetry;
+  final bool _loadFailed;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
     final palette = SureColors.of(context).palette;
+    final heading =
+        _loadFailed ? AppLocalizations.of(context).loadingFailed : title;
     return Center(
         child: SingleChildScrollView(
             primary: false,
@@ -32,9 +42,9 @@ class SureStatus extends StatelessWidget {
                     horizontal: SureSpacing.xl, vertical: SureSpacing.xxl),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(icon, size: 32, color: palette.textSecondary),
-                  if (title != null) ...[
+                  if (heading != null) ...[
                     const SizedBox(height: SureSpacing.md),
-                    Text(title!,
+                    Text(heading,
                         textAlign: TextAlign.center, style: theme.titleMedium)
                   ],
                   if (detail != null && detail!.isNotEmpty) ...[

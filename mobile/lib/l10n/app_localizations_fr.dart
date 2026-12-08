@@ -1777,6 +1777,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get loadingFailed => 'Chargement impossible';
+
+  @override
   String get refreshFailed => 'Actualisation impossible';
 
   @override
