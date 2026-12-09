@@ -80,6 +80,14 @@ class PeriodReturn {
       gain == null ? null : points.last.capital! - days.first.open;
   double? get twr => points.lastOrNull?.rate;
 
+  bool get hasReturn => gain != null || twr != null;
+  PeriodReturn get availableReturn => hasReturn ? this : partialReturn;
+
+  bool coversPeriod(DateTime? start, DateTime end) =>
+      days.isNotEmpty &&
+      (start == null || !days.first.date.isAfter(start)) &&
+      !days.last.date.isBefore(end);
+
   /// Link usable daily returns across breaks in coverage for the estimated
   /// chart. An omitted day has no point and contributes no factor.
   List<ReturnPoint> estimateCurve() {
@@ -194,28 +202,41 @@ PeriodReturn combineSeries(List<List<ReturnDay>> series) {
 PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) =>
     _combineSeriesUnion(series, useObservedAccounts: false);
 
-/// Dates whose valuation includes an older close or a missing account.
-/// The value is the oldest close used, or null if an account has no close yet.
-Map<DateTime, DateTime?> partialPortfolioValueDates(
+typedef PortfolioValueCoverage = ({
+  DateTime? oldestCarriedClose,
+  bool missingAccount,
+});
+
+/// Records older closes and accounts without an observation independently.
+Map<DateTime, PortfolioValueCoverage> partialPortfolioValueDates(
     Iterable<DateTime> dates, List<List<ReturnDay>> series) {
   final observed = [
-    for (final days in series) days.map((d) => d.date).toSet(),
+    for (final days in series) {for (final day in days) day.date: day},
   ];
-  final lastClose = List<DateTime?>.filled(series.length, null);
-  final partial = <DateTime, DateTime?>{};
+  final lastClose = List<ReturnDay?>.filled(series.length, null);
+  final partial = <DateTime, PortfolioValueCoverage>{};
   for (final date in dates) {
     var oldest = date;
     var missing = false;
     for (var i = 0; i < observed.length; i++) {
-      if (observed[i].contains(date)) lastClose[i] = date;
+      if (observed[i][date] case final day?) lastClose[i] = day;
       final close = lastClose[i];
       if (close == null) {
         missing = true;
-      } else if (close.isBefore(oldest)) {
-        oldest = close;
+      } else if (close.date.isBefore(date)) {
+        if (close.close == 0) {
+          missing = true;
+        } else if (close.date.isBefore(oldest)) {
+          oldest = close.date;
+        }
       }
     }
-    if (missing || oldest != date) partial[date] = missing ? null : oldest;
+    if (missing || oldest != date) {
+      partial[date] = (
+        oldestCarriedClose: oldest == date ? null : oldest,
+        missingAccount: missing,
+      );
+    }
   }
   return partial;
 }

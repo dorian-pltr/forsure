@@ -24,7 +24,7 @@ import 'package:sure_mobile/theme/sure_theme.dart';
 import 'package:sure_mobile/widgets/cash_flow_donut_chart.dart';
 import 'package:sure_mobile/widgets/portfolio_curve.dart';
 import 'package:sure_mobile/widgets/sure_card.dart';
-import 'package:sure_mobile/widgets/sure_return_text.dart';
+import 'package:sure_mobile/widgets/sure_gain_badge.dart';
 import 'package:sure_mobile/widgets/sure_time_series_chart.dart';
 
 class _Auth extends AuthProvider {
@@ -39,9 +39,11 @@ class _Auth extends AuthProvider {
 }
 
 class _Fixtures extends InvestmentsService {
-  _Fixtures({DateTime? date}) : date = date ?? DateTime.utc(2026, 10, 5);
+  _Fixtures({DateTime? date, this.completeOneMonth = false})
+      : date = date ?? DateTime.utc(2026, 10, 5);
 
   final DateTime date;
+  final bool completeOneMonth;
   @override
   Future<List<InvestmentAccount>> positions(String token) async {
     return [
@@ -87,11 +89,26 @@ class _Fixtures extends InvestmentsService {
             ReturnDay(
                 date.add(Duration(days: i - 1)), amounts[i - 1], amounts[i])
         ];
+    List<ReturnDay> positionDays(List<int> amounts) {
+      if (!completeOneMonth || start == null || end.difference(start).inDays > 31) {
+        return days(amounts);
+      }
+      final firstChange =
+          end.subtract(Duration(days: amounts.length - 2));
+      return [
+        for (var day = start; day.isBefore(firstChange);
+            day = day.add(const Duration(days: 1)))
+          ReturnDay(day, amounts.first, amounts.first),
+        for (var i = 1; i < amounts.length; i++)
+          ReturnDay(firstChange.add(Duration(days: i - 1)),
+              amounts[i - 1], amounts[i]),
+      ];
+    }
     report.securities[(currency: 'EUR', security: 'ALP')] = [
-      days([95000, 96350, 96830, 95780, 99900, 102000])
+      positionDays([95000, 96350, 96830, 95780, 99900, 102000])
     ];
     report.securities[(currency: 'EUR', security: 'NOVA')] = [
-      days([51000, 51800, 50200, 51300, 51000, 50000])
+      positionDays([51000, 51800, 50200, 51300, 51000, 50000])
     ];
     for (final entry in report.securities.entries) {
       report.positionWallets[('demo', entry.key)] = entry.value.single;
@@ -407,6 +424,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Performance').first);
     await tester.pumpAndSettle();
+    final valueChart = tester.widget<SureTimeSeriesChart>(
+        find.byType(SureTimeSeriesChart));
+    expect(valueChart.partialDateLabels, isNotEmpty);
+    expect(valueChart.carriedDates, isEmpty);
     final details = find.byKey(const ValueKey('portfolio-history-details'));
     final coverage = find.textContaining('Historique · 5/');
     expect(coverage, findsNothing);
@@ -551,6 +572,8 @@ void main() {
     expect(series().headline?.value, 1520);
     expect(series().points.last.value, 1480);
     expect(series().partialDateLabels.keys, [service.date]);
+    expect(series().carriedDates, {service.date});
+    expect(find.text('Performance indisponible'), findsOneWidget);
     final plotFinder = find.byKey(const ValueKey('portfolio-plot'));
     expect(
         find.descendant(of: plotFinder, matching: find.byType(CustomPaint)),
@@ -568,6 +591,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Valeur actuelle'), findsOneWidget);
 
+    final details = find.byKey(const ValueKey('portfolio-history-details'));
+    await tester.tap(details);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Jours rapprochés uniquement'), findsOneWidget);
+    expect(tester.widget<SureGainBadge>(
+        find.descendant(of: find.byType(BottomSheet),
+            matching: find.byType(SureGainBadge))).amount, 30);
+    Navigator.of(tester.element(details)).pop();
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Inclure les liquidités'));
     await tester.pumpAndSettle();
     expect(series().headline?.value, 1570);
@@ -584,7 +617,7 @@ void main() {
       await loadPreviewFonts(tester);
       SharedPreferences.setMockInitialValues({});
       final privacy = PrivacyProvider(initialHidden: false);
-      final fixtures = _Fixtures();
+      final fixtures = _Fixtures(completeOneMonth: true);
       addTearDown(fixtures.close);
       await tester.pumpWidget(MultiProvider(
           providers: [
@@ -610,14 +643,14 @@ void main() {
           of: find.text('Valeur des positions · EUR'),
           matching: find.byType(SureCard));
       final totalReturn =
-          find.descendant(of: totalCard, matching: find.byType(SureReturnText));
-      final gain = tester.widget<SureReturnText>(totalReturn);
+          find.descendant(of: totalCard, matching: find.byType(SureGainBadge));
+      final gain = tester.widget<SureGainBadge>(totalReturn);
       expect(gain.amount, 60);
       expect(gain.percent, closeTo(60 / 1460, 1e-10));
       expect(gain.hidden, isFalse);
       await privacy.toggle();
       await tester.pumpAndSettle();
-      expect(tester.widget<SureReturnText>(totalReturn).hidden, isTrue);
+      expect(tester.widget<SureGainBadge>(totalReturn).hidden, isTrue);
       await privacy.toggle();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -640,11 +673,15 @@ void main() {
       await choice('Par portefeuille', 'Par titre');
       await choice('Valeur', 'Rendement');
       await choice('1 mois', 'Tout');
-      final unrealized = tester.widget<SureReturnText>(totalReturn);
+      final unrealized = tester.widget<SureGainBadge>(totalReturn);
       expect(unrealized.amount, 70);
       expect(unrealized.percent, closeTo(70 / 1450, 1e-10));
       await choice('Tout', '1 mois');
       await choice('1 mois', '3 mois');
+      expect(tester.widget<SureGainBadge>(totalReturn).amount, isNull);
+      expect(find.descendant(
+          of: totalCard, matching: find.text('Performance indisponible')),
+          findsOneWidget);
       await choice('3 mois', 'Dates libres');
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
       await tester.binding.handlePopRoute();

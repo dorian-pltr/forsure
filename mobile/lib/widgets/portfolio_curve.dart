@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/portfolio_history.dart';
+import 'sure_gain_badge.dart';
 import 'sure_time_series_chart.dart';
 
 class PortfolioCurve extends StatelessWidget {
@@ -14,6 +15,7 @@ class PortfolioCurve extends StatelessWidget {
     this.headerAction,
     this.headline,
     this.partialDateLabels = const {},
+    this.carriedDates = const {},
     required this.points,
     required this.rate,
     required this.currency,
@@ -27,6 +29,7 @@ class PortfolioCurve extends StatelessWidget {
   final Widget? headerAction;
   final ChartHeadline? headline;
   final Map<DateTime, String> partialDateLabels;
+  final Set<DateTime> carriedDates;
   final List<ReturnPoint> points;
   final bool rate;
   final String currency, locale;
@@ -72,6 +75,17 @@ class PortfolioCurve extends StatelessWidget {
         if (openingLabel != null && partialDateLabels.containsKey(first.date))
           openingDate: '$openingLabel · ${l.portfolioPartialValue}',
       },
+      carriedDates: {
+        ...carriedDates,
+        if (includeOpening && carriedDates.contains(first.date)) openingDate,
+      },
+      valueBuilder: rate
+          ? (value) => SureGainBadge(
+                percent: value,
+                style: Theme.of(context).textTheme.headlineMedium,
+                textAlign: TextAlign.start,
+              )
+          : null,
       showEstimatedGaps: estimatedRange != null && connectEstimatedGaps,
       colorBySign: rate,
       openingLabel: openingLabel,

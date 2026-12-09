@@ -25,7 +25,7 @@ import '../utils/finance_display.dart';
 
 import '../widgets/sure_card.dart';
 import '../widgets/sure_app_bar_title.dart';
-import '../widgets/sure_return_text.dart';
+import '../widgets/sure_gain_badge.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_chip.dart';
@@ -463,7 +463,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               isLoading: isPeriodLoading),
                           _View.performance => _performanceView(
                               accounts, l, hidden, report,
-                              isLoading: isPeriodLoading,
                               status: showRangeError
                                   ? _error(l, history.error, _retryHistory)
                                   : isPeriodLoading
@@ -677,48 +676,35 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     return '${format.format(start)} – ${format.format(end)}';
   }
 
-  String _signedMoney(double amount, String currency, bool hidden) =>
-      '${!hidden && amount > 0 ? "+" : ""}${_money(amount, currency, hidden)}';
-
-  String _signedRatio(double ratio, bool hidden) =>
-      '${!hidden && ratio > 0 ? "+" : ""}${_ratio(ratio, hidden)}';
-
-  Widget _returnWidget(
+  Widget _returnBadge(
     PeriodReturn? r,
     String c,
     bool hidden, {
-    bool allowEstimated = false,
-    String? prefix,
+    String? note,
     TextStyle? style,
     TextAlign textAlign = TextAlign.end,
-    bool pill = false,
-    bool isLoading = false,
-    double skeletonWidth = 96,
     String emptyText = '—',
   }) {
-    final gain = r?.gain ?? (allowEstimated ? r?.estimatedGain : null);
-    final twr = r?.twr ?? (allowEstimated ? r?.estimatedTwr : null);
-    final amountVal = gain == null ? null : gain / minorScale(c);
-    final amountStr =
-        amountVal == null ? null : _signedMoney(amountVal, c, hidden);
-    final percentVal = twr;
-    final percentStr =
-        percentVal == null ? null : _signedRatio(percentVal, hidden);
-    return SureReturnText(
-      amount: amountVal,
-      amountText: amountStr,
-      percent: percentVal,
-      percentText: percentStr,
-      prefix: prefix,
+    final gain = r?.gain;
+    return SureGainBadge(
+      amount: gain == null ? null : gain / minorScale(c),
+      currency: c,
+      percent: r?.twr,
+      note: note,
       hidden: hidden,
       style: style,
       textAlign: textAlign,
-      pill: pill,
-      isLoading: isLoading,
-      skeletonWidth: skeletonWidth,
       emptyText: emptyText,
     );
   }
+
+  bool _coversSelectedPeriod(PeriodReturn? result) {
+    final (start, end) = _range();
+    return result?.coversPeriod(start, end) ?? false;
+  }
+
+  String _returnDates(PeriodReturn result) =>
+      _shortRange(result.days.first.date, result.days.last.date);
 
   Widget _controls(AppLocalizations l) {
     final year = DateTime.now().year;
@@ -799,29 +785,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               account: w.account.id,
               currency: w.account.currency
             )];
-        final full = days == null ? null : PeriodReturn(days);
-        final hasStrict = full != null && (full.gain != null || full.twr != null);
-        final verifiedFallback =
-            full != null && !hasStrict ? full.latestVerifiedRun : null;
-        final useEstimatedFull = full != null &&
-            !hasStrict &&
-            full.hasEstimatedReturn &&
-            full.days.isNotEmpty &&
-            (verifiedFallback == null ||
-                full.days.length > verifiedFallback.days.length);
-        final hasFallback = !hasStrict &&
-            !useEstimatedFull &&
-            verifiedFallback != null &&
-            (verifiedFallback.gain != null || verifiedFallback.twr != null) &&
-            verifiedFallback.days.isNotEmpty;
-        final displayReturn = hasFallback ? verifiedFallback : full;
-        final periodLabel = useEstimatedFull
-            ? _shortRange(full.partialReturn.days.first.date,
-                full.partialReturn.days.last.date)
-            : hasFallback
-                ? _shortRange(verifiedFallback.days.first.date,
-                    verifiedFallback.days.last.date)
-                : l.periodGain;
+        final displayReturn =
+            days == null ? null : PeriodReturn(days).availableReturn;
+        final periodLabel = displayReturn != null &&
+                displayReturn.hasReturn &&
+                !_coversSelectedPeriod(displayReturn)
+            ? _returnDates(displayReturn)
+            : l.periodGain;
         final expanded = _expandedWallets.contains(w.account.id);
         assets.add(SureCard(
             margin: const EdgeInsets.only(bottom: SureSpacing.md),
@@ -857,14 +827,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     Text(_masked(displayBalance(context, w.account), hidden),
                         textAlign: TextAlign.end,
                         style: SureMoney.tabular(theme.titleMedium)),
-                    _returnWidget(
+                    _returnBadge(
                       displayReturn,
                       c,
                       hidden,
-                      allowEstimated: useEstimatedFull,
                       style: theme.labelMedium,
-                      isLoading: isLoading,
-                      skeletonWidth: 108,
                     ),
                   ])),
               const SizedBox(width: 5),
@@ -907,8 +874,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           child: Text(l.investmentsNoPositions))
                     else
                       for (final e in groupPositions([w]).entries)
-                        _positionTile(e, l, hidden, report,
-                            wallet: w, isLoading: isLoading),
+                        _positionTile(e, l, hidden, report, wallet: w),
                   ])));
         }
       }
@@ -949,7 +915,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         for (final p in e.value) {
           assets.add(_positionTile(p, l, hidden, report,
               performance: returns[p.key],
-              isLoading: isLoading,
               weight: subtotal != null &&
                       subtotal > 0 &&
                       p.value.value != null
@@ -984,7 +949,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       return subtotal != null && cost != null
           ? _unrealizedReturn(subtotal - cost, cost, currency, hidden,
               textAlign: TextAlign.start)
-          : _returnWidget(null, currency, hidden,
+          : _returnBadge(null, currency, hidden,
               textAlign: TextAlign.start, emptyText: l.returnUnavailable);
     }
 
@@ -1001,42 +966,22 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               if (entry.key.currency == currency) ...entry.value,
           ])
         : null;
-    final exact = full?.gain != null || full?.twr != null;
-    final result = exact ? full : full?.partialReturn;
-    final (start, end) = _range();
-    final limited = result != null &&
-        (result.gain != null || result.twr != null) &&
-        (!exact ||
-            (start != null && result.days.first.date.isAfter(start)) ||
-            result.days.last.date.isBefore(end));
-
-    return Wrap(
-      spacing: SureSpacing.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        _returnWidget(result, currency, hidden,
-            textAlign: TextAlign.start,
-            prefix: !exact && !hidden ? '~' : null,
-            emptyText: l.returnUnavailable),
-        if (limited)
-          Text(_shortRange(result.days.first.date, result.days.last.date),
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: SureColors.of(context).palette.textSecondary)),
-      ],
-    );
+    return _returnBadge(
+        _coversSelectedPeriod(full) ? full : null, currency, hidden,
+        textAlign: TextAlign.start, emptyText: l.returnUnavailable);
   }
 
   Widget _unrealizedReturn(
       double gain, double cost, String currency, bool hidden,
-      {TextAlign textAlign = TextAlign.end}) {
+      {TextAlign textAlign = TextAlign.end, TextStyle? style}) {
     final ratio = cost > 0 ? gain / cost : null;
-    return SureReturnText(
+    return SureGainBadge(
       amount: gain,
-      amountText: _signedMoney(gain, currency, hidden),
+      currency: currency,
       percent: ratio,
-      percentText: ratio == null ? null : _signedRatio(ratio, hidden),
       hidden: hidden,
       textAlign: textAlign,
+      style: style,
     );
   }
 
@@ -1044,8 +989,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       AppLocalizations l, bool hidden, PortfolioReport? report,
       {InvestmentAccount? wallet,
       PeriodReturn? performance,
-      double? weight,
-      bool isLoading = false}) {
+      double? weight}) {
     final g = entry.value, c = g.currency;
     final walletData = wallet == null
         ? null
@@ -1059,12 +1003,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         _period == 4 && value != null && cost != null ? value - cost : null;
     final symbol =
         g.lots.first.holding.ticker?.replaceFirst('CRYPTO:', '') ?? g.name;
-    final hasStrict = r != null && (r.gain != null || r.twr != null);
-    final useEstimated =
-        r != null && !hasStrict && r.hasEstimatedReturn;
-    final quote = (!hasStrict && !useEstimated)
-        ? report?.quoteFor(entry.key, g)
-        : null;
+    final result = r?.availableReturn;
+    final hasReturn = result != null && result.hasReturn;
+    final quote = hasReturn ? null : report?.quoteFor(entry.key, g);
     final theme = Theme.of(context).textTheme;
     final palette = SureColors.of(context).palette;
     return Semantics(
@@ -1107,22 +1048,21 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         style: SureMoney.tabular(theme.titleMedium)),
                     if (unrealizedVal != null)
                       _unrealizedReturn(unrealizedVal, cost!, c, hidden)
-                    else if (hasStrict || useEstimated)
-                      _returnWidget(
-                        r,
+                    else if (hasReturn)
+                      _returnBadge(
+                        result,
                         c,
                         hidden,
-                        allowEstimated: useEstimated,
-                        prefix: useEstimated ? '~' : null,
+                        note: _coversSelectedPeriod(result)
+                            ? null
+                            : '${l.performancePartialReturn} · ${_returnDates(result)}',
                         style: theme.labelMedium,
                         emptyText: l.returnUnavailable,
                       )
                     else if (quote != null)
-                      SureReturnText(
+                      SureGainBadge(
                         percent: quote.change,
-                        percentText:
-                            '${!hidden && quote.change > 0 ? "+" : ""}${_ratio(quote.change, hidden)}',
-                        prefix: '${l.priceChangeShort} ',
+                        label: l.priceChangeShort,
                         hidden: hidden,
                         style: theme.labelMedium,
                       )
@@ -1205,10 +1145,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         ]));
     final unrealizedVal =
         cost != null && value != null ? value - cost : null;
-    final unrealizedPct =
-        cost != null && cost > 0 && unrealizedVal != null
-            ? unrealizedVal / cost
-            : null;
     final unitCost =
         q != null && q > 0 && cost != null ? cost / q : null;
     final symbol =
@@ -1244,8 +1180,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           ),
         );
 
-    final hasPeriodReturn =
-        r != null && (r.gain != null || r.twr != null || r.hasEstimatedReturn);
+    final result = r?.availableReturn;
+    final hasPeriodReturn = result != null && result.hasReturn;
+    final fullPeriod = _coversSelectedPeriod(result);
     return DraggableScrollableSheet(
         expand: false,
         initialChildSize: .84,
@@ -1290,19 +1227,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        SureReturnText(
-                          amount: unrealizedVal,
-                          amountText:
-                              '${!hidden && unrealizedVal > 0 ? "+" : ""}${_money(unrealizedVal, c, hidden)}',
-                          percent: unrealizedPct,
-                          percentText: unrealizedPct == null
-                              ? null
-                              : '${!hidden && unrealizedPct > 0 ? "+" : ""}${_ratio(unrealizedPct, hidden)}',
-                          hidden: hidden,
-                          style: theme.titleSmall,
-                          textAlign: TextAlign.start,
-                          pill: true,
-                        ),
+                        _unrealizedReturn(unrealizedVal, cost!, c, hidden,
+                            style: theme.titleSmall, textAlign: TextAlign.start),
                         Text(
                           l.unrealized,
                           style: theme.bodySmall
@@ -1318,20 +1244,19 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          _period == 4
-                              ? l.positionFullHistoryGain
-                              : l.periodGain,
+                          !fullPeriod
+                              ? _returnDates(result)
+                              : (_period == 4
+                                  ? l.positionFullHistoryGain
+                                  : l.periodGain),
                           style: theme.bodySmall
                               ?.copyWith(color: palette.textSecondary),
                         ),
-                        _returnWidget(
-                          r,
+                        _returnBadge(
+                          result,
                           c,
                           hidden,
-                          allowEstimated: r.gain == null && r.twr == null,
-                          prefix: r.gain == null && r.hasEstimatedReturn
-                              ? '~'
-                              : null,
+                          note: fullPeriod ? null : l.performancePartialReturn,
                           style: theme.bodySmall
                               ?.copyWith(fontWeight: FontWeight.w600),
                           textAlign: TextAlign.start,
@@ -1412,28 +1337,22 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         SureListGroup(children: [
                           if (hasPeriodReturn) ...[
                             metricWidget(
-                              r.gain == null && r.hasEstimatedReturn
+                              !fullPeriod
                                   ? '${l.periodGain} (${l.performancePartialReturn})'
                                   : l.periodGain,
-                              _returnWidget(r, c, hidden,
-                                  allowEstimated:
-                                      r.gain == null && r.twr == null,
-                                  prefix: r.gain == null && r.hasEstimatedReturn
-                                      ? '~'
-                                      : null,
+                              _returnBadge(result, c, hidden,
                                   style: theme.titleSmall),
                             ),
-                            if (r.days.isNotEmpty)
-                              _observedDates(
-                                  r.days.first.date
-                                      .subtract(const Duration(days: 1)),
-                                  r.days.last.date,
-                                  theme),
+                            _observedDates(
+                                result.days.first.date
+                                    .subtract(const Duration(days: 1)),
+                                result.days.last.date,
+                                theme),
                           ],
                           if (partial != null && partial.gain != null) ...[
                             metricWidget(
                               l.verifiedPositionGain,
-                              _returnWidget(partial, c, hidden,
+                              _returnBadge(partial, c, hidden,
                                   style: theme.titleSmall),
                             ),
                             _observedDates(
@@ -1445,10 +1364,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           if (quote != null) ...[
                             metricWidget(
                               l.positionPriceChange,
-                              SureReturnText(
+                              SureGainBadge(
                                 percent: quote.change,
-                                percentText:
-                                    '${!hidden && quote.change > 0 ? "+" : ""}${_ratio(quote.change, hidden)}',
                                 hidden: hidden,
                                 style: theme.titleSmall,
                               ),
@@ -1745,7 +1662,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   List<Widget> _performanceView(List<InvestmentAccount> wallets,
       AppLocalizations l, bool hidden, PortfolioReport? report,
-      {bool isLoading = false, Widget? status}) {
+      {Widget? status}) {
     final types = wallets.map((w) => w.account.accountType).toSet();
     final type = types.contains(_performanceType) ? _performanceType : null;
     final visible = wallets
@@ -1918,22 +1835,25 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               _money(n == null ? null : n / minorScale(c), c, hidden);
           final years = r.days.map((d) => d.date.year).toSet();
           final first = r.days.first.date, last = r.days.last.date;
-          final partialDateLabels = _rateCurve
-              ? const <DateTime, String>{}
-              : partialPortfolioValueDates(r.days.map((d) => d.date), series)
-                  .map((date, oldest) {
-                  if (oldest == null) {
-                    return MapEntry(
-                        date, '${_date(date)} · ${l.portfolioPartialValue}');
-                  }
-                  final format = oldest.year == date.year
-                      ? DateFormat.MMMd(_locale)
-                      : DateFormat.yMMMd(_locale);
-                  return MapEntry(
-                      date,
-                      l.portfolioMixedDates(
-                          format.format(oldest), format.format(date)));
-                });
+          final valueCoverage = _rateCurve
+              ? const <DateTime, PortfolioValueCoverage>{}
+              : partialPortfolioValueDates(r.days.map((d) => d.date), series);
+          final partialDateLabels = valueCoverage.map((date, coverage) {
+            final oldest = coverage.oldestCarriedClose;
+            if (oldest == null) {
+              return MapEntry(date, '${_date(date)} · ${l.portfolioPartialValue}');
+            }
+            final format = oldest.year == date.year
+                ? DateFormat.MMMd(_locale)
+                : DateFormat.yMMMd(_locale);
+            final dates =
+                l.portfolioMixedDates(format.format(oldest), format.format(date));
+            return MapEntry(
+                date,
+                coverage.missingAccount
+                    ? '$dates · ${l.portfolioPartialValue}'
+                    : dates);
+          });
           int? cashAtClose;
           if (_includeCash && !_rateCurve && current == null && report != null) {
             final investedCloses = accounts
@@ -1952,8 +1872,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           }
           final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
           final partial = r.gain == null || r.twr == null;
-          final incomplete =
-              missingHistory || r.days.length < expected || partial;
+          final coversPeriod = r.coversPeriod(range.$1, range.$2);
+          final incomplete = missingHistory || !coversPeriod || partial;
           final estimateObservedAccounts =
               _rateCurve && investedOnly && incomplete;
           var estimate = const <ReturnPoint>[];
@@ -1989,13 +1909,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final changingScope = showObservedCoverage &&
               series.any((days) =>
                   days.isEmpty || days.first.date.isAfter(coveredFrom));
-          final hasPartialResult = r.gain == null && r.hasEstimatedReturn;
-          final result = hasPartialResult ? r.partialReturn : r;
-          final hasResult = !useEstimatedCurve && (r.gain != null || hasPartialResult);
-          final showResultDates = hasResult &&
-              (hasPartialResult ||
-                  result.days.first.date.isAfter(range.$1 ?? first) ||
-                  result.days.last.date.isBefore(range.$2));
+          final result = r.availableReturn;
+          final hasFullResult = coversPeriod && r.hasReturn;
+          final hasPartialResult = !hasFullResult && result.hasReturn;
           final historyDetails = incomplete
               ? IconButton(
                   key: const ValueKey('portfolio-history-details'),
@@ -2032,11 +1948,17 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                 style: theme.bodySmall)
                           else if (useEstimatedCurve)
                             Text(l.performancePartialReturn, style: theme.bodySmall)
-                          else if (hasPartialResult)
+                          else if (hasPartialResult) ...[
                             Text(
-                              '${l.performancePartialReturn} · ${_shortRange(r.partialReturn.days.first.date, r.partialReturn.days.last.date)}',
+                              '${l.performancePartialReturn} · ${_returnDates(result)}',
                               style: theme.bodySmall,
                             ),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: _returnBadge(result, c, hidden,
+                                  textAlign: TextAlign.start),
+                            ),
+                          ],
                           if (!showObservedCoverage &&
                               verified != null &&
                               verified.day.date != last)
@@ -2060,40 +1982,18 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (hasResult ||
+                    if (hasFullResult ||
                         (incomplete && (!useEstimatedCurve || hidden))) ...[
                       Row(
                         children: [
                           Expanded(
-                            child: Wrap(
-                              spacing: SureSpacing.sm,
-                              runSpacing: SureSpacing.xs,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (hasResult) ...[
-                                  _returnWidget(
-                                    result, c, hidden,
-                                    style: theme.titleSmall,
-                                    textAlign: TextAlign.start,
-                                    pill: true,
-                                    isLoading: isLoading,
-                                    skeletonWidth: 116,
-                                  ),
-                                  if (showResultDates)
-                                    Semantics(
-                                      label: hasPartialResult
-                                          ? l.performancePartialReturn
-                                          : null,
-                                      child: Text(
-                                        _shortRange(result.days.first.date,
-                                            result.days.last.date),
-                                        style: theme.labelSmall?.copyWith(
-                                          color: palette.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ],
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: _returnBadge(
+                                  hasFullResult ? r : null, c, hidden,
+                                  style: hasFullResult ? theme.titleSmall : null,
+                                  textAlign: TextAlign.start,
+                                  emptyText: l.returnUnavailable),
                             ),
                           ),
                           if (historyDetails != null) historyDetails,
@@ -2120,6 +2020,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           valueLabel: valueLabel,
                           headline: current,
                           partialDateLabels: partialDateLabels,
+                          carriedDates: {
+                            for (final entry in valueCoverage.entries)
+                              if (entry.value.oldestCarriedClose != null)
+                                entry.key,
+                          },
                           rate: _rateCurve,
                           currency: c,
                           scale: minorScale(c),
@@ -2143,10 +2048,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(l.personalReturn),
-                          trailing: SureReturnText(
+                          trailing: SureGainBadge(
                             percent: r.annualizedPersonalReturn,
-                            percentText:
-                                '${!hidden && r.annualizedPersonalReturn! > 0 ? "+" : ""}${_ratio(r.annualizedPersonalReturn, hidden)}',
                             hidden: hidden,
                             style: theme.titleSmall,
                           )),
@@ -2166,8 +2069,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                   ? _shortRange(y.partialReturn.days.first.date,
                                       y.partialReturn.days.last.date)
                                   : '${l.netContributions}: ${cash(y.deposits)}'),
-                              trailing: _returnWidget(y, c, hidden,
-                                  allowEstimated: true,
+                              trailing: _returnBadge(y.availableReturn, c, hidden,
                                   style: theme.titleSmall));
                         }),
                     ],

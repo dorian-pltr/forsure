@@ -30,6 +30,8 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.openingLabel,
     this.headline,
     this.partialDateLabels = const {},
+    this.carriedDates = const {},
+    this.valueBuilder,
   }) : assert(points.length > 0);
 
   final String label;
@@ -50,6 +52,8 @@ class SureTimeSeriesChart extends StatefulWidget {
   final String? openingLabel;
   final ChartHeadline? headline;
   final Map<DateTime, String> partialDateLabels;
+  final Set<DateTime> carriedDates;
+  final Widget Function(double value)? valueBuilder;
 
   @override
   State<SureTimeSeriesChart> createState() => _SureTimeSeriesChartState();
@@ -93,6 +97,8 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
     );
     final dateStyle = theme.bodySmall?.copyWith(color: palette.textSecondary);
     final title = Text(widget.label, style: theme.labelLarge);
+    final valueText = widget.valueBuilder?.call(value) ??
+        Text(widget.formatValue(value), style: valueStyle);
     final headerNote = widget.headerNote;
     final header = headerNote == null
         ? title
@@ -126,7 +132,7 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
             alignment: MainAxisAlignment.spaceBetween,
             children: [
               if (selected >= 0 || points.length == 1)
-                Text(widget.formatValue(value), style: valueStyle)
+                valueText
               else
                 header,
               Text(dateAt(active), style: dateStyle),
@@ -140,7 +146,7 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
             ])
           else
             header,
-          Text(widget.formatValue(value), style: valueStyle),
+          valueText,
           Text(headline?.caption ?? dateAt(active), style: dateStyle),
         ],
         if (widget.summary case final String note) ...[
@@ -198,7 +204,7 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
                       active: headline == null ? active : null,
                       grid: palette.borderSecondary,
                       showEstimatedGaps: widget.showEstimatedGaps,
-                      partialDates: widget.partialDateLabels.keys.toSet(),
+                      carriedDates: widget.carriedDates,
                     ),
                     child: SizedBox(
                       width: double.infinity,
@@ -238,7 +244,7 @@ class _TimeSeriesPainter extends CustomPainter {
     required this.active,
     required this.grid,
     required this.showEstimatedGaps,
-    required this.partialDates,
+    required this.carriedDates,
   });
 
   final List<ChartPoint> points;
@@ -247,7 +253,7 @@ class _TimeSeriesPainter extends CustomPainter {
   final double low, high;
   final Color color, grid;
   final bool showEstimatedGaps;
-  final Set<DateTime> partialDates;
+  final Set<DateTime> carriedDates;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -287,13 +293,13 @@ class _TimeSeriesPainter extends CustomPainter {
       final adjacent =
           hasNext && _day(points[i].date) - _day(points[i - 1].date) == 1;
       final partial = hasNext &&
-          (partialDates.contains(points[i - 1].date) ||
-              partialDates.contains(points[i].date));
+          (carriedDates.contains(points[i - 1].date) ||
+              carriedDates.contains(points[i].date));
       if (adjacent && !partial) continue;
 
       final first = position(points[segmentStart]);
       if (i - segmentStart == 1) {
-        if (!partialDates.contains(points[segmentStart].date)) {
+        if (!carriedDates.contains(points[segmentStart].date)) {
           canvas.drawCircle(first, 2, Paint()..color = color);
         }
       } else {
@@ -339,6 +345,6 @@ class _TimeSeriesPainter extends CustomPainter {
       old.color != color ||
       old.grid != grid ||
       old.showEstimatedGaps != showEstimatedGaps ||
-      !setEquals(old.partialDates, partialDates) ||
+      !setEquals(old.carriedDates, carriedDates) ||
       !listEquals(old.points, points);
 }
