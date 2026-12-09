@@ -19,6 +19,7 @@ import '../models/account.dart';
 import '../models/account_holding.dart';
 import '../services/api_config.dart';
 import '../services/cache_repository.dart';
+import '../services/forsure_state_sync.dart';
 import '../services/investments_service.dart';
 import '../services/rebalancing_engine.dart';
 import '../theme/sure_spacing.dart';
@@ -301,11 +302,59 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         _includeCash = preferences.getBool('$key.cash') ?? true;
       });
       final text = preferences.getString(key);
-      if (text == null || !mounted) return;
-      final targets = _parseTargets(text);
-      if (targets != null) setState(() => _targets.addAll(targets));
+      if (text != null && mounted) {
+        final targets = _parseTargets(text);
+        if (targets != null) setState(() => _targets.addAll(targets));
+      }
     } catch (_) {
       // The positions are independent of this optional personal preference.
+    }
+    if (widget.service == null && mounted) {
+      unawaited(_syncTargetsWithRemote(key));
+    }
+  }
+
+  Future<void> _syncTargetsWithRemote(String key) async {
+    try {
+      final token = await _auth.getValidAccessToken();
+      if (token == null || !mounted) return;
+      final remote = await ForSureStateSync.instance
+          .fetchState(accessToken: token);
+      if (remote == null || !mounted) return;
+      if (_targets.isEmpty && remote.targets.isNotEmpty) {
+        final serialized = remote.targets.entries
+            .map((e) => '${e.key}=${e.value}')
+            .join('\n');
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(key, serialized);
+        if (!mounted) return;
+        setState(() {
+          _targets
+            ..clear()
+            ..addAll(remote.targets);
+        });
+      } else if (_targets.isNotEmpty && remote.targets.isEmpty) {
+        await ForSureStateSync.instance.pushPatch(
+          accessToken: token,
+          targets: Map<String, double>.from(_targets),
+        );
+      }
+    } catch (_) {
+      // Optional server sync never blocks local preferences.
+    }
+  }
+
+  Future<void> _pushTargetsToRemote(Map<String, double> targets) async {
+    if (widget.service != null) return;
+    try {
+      final token = await _auth.getValidAccessToken();
+      if (token == null) return;
+      await ForSureStateSync.instance.pushPatch(
+        accessToken: token,
+        targets: targets,
+      );
+    } catch (_) {
+      // Optional server sync never blocks local saves.
     }
   }
 
@@ -378,11 +427,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         throw const InvestmentLoadException();
       }
       if (!mounted) return;
+      final parsed = _parseTargets(text)!;
       setState(() {
         _targets
           ..clear()
-          ..addAll(_parseTargets(text)!);
+          ..addAll(parsed);
       });
+      unawaited(_pushTargetsToRemote(parsed));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

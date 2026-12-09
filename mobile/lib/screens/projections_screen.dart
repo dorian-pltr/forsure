@@ -15,6 +15,7 @@ import '../providers/privacy_provider.dart';
 import '../services/api_config.dart';
 import '../services/cash_flow_service.dart';
 import '../services/connectivity_service.dart';
+import '../services/forsure_state_sync.dart';
 import '../services/projection_storage.dart';
 import '../services/wealth_projection_engine.dart';
 import '../theme/sure_colors.dart';
@@ -76,6 +77,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
   ProjectionInputs? _lastMcInputs;
 
   ProjectionStorage? _storage;
+  Timer? _syncDebounce;
 
   @override
   void initState() {
@@ -92,6 +94,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
 
   @override
   void dispose() {
+    _syncDebounce?.cancel();
     if (widget.cashFlowService == null) _cashFlowService.close();
     super.dispose();
   }
@@ -132,7 +135,54 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
       });
     }
 
-    await _loadLiveCashFlow(applyIfFresh: widget.initialInputs == null && saved.isEmpty);
+    await _loadLiveCashFlow(
+        applyIfFresh: widget.initialInputs == null && saved.isEmpty);
+    if (widget.storage == null && mounted) {
+      unawaited(_syncScenariosWithRemote(hadLocal: saved.isNotEmpty));
+    }
+  }
+
+  Future<void> _syncScenariosWithRemote({required bool hadLocal}) async {
+    try {
+      final token = await context.read<AuthProvider>().getValidAccessToken();
+      if (token == null || !mounted) return;
+      final remote = await ForSureStateSync.instance
+          .fetchState(accessToken: token);
+      if (remote == null || !mounted) return;
+      if (!hadLocal && remote.projections.isNotEmpty) {
+        setState(() {
+          _scenarios = remote.projections;
+          _inputs = remote.projections.first;
+          _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
+        });
+        await _storage?.saveScenarios(remote.projections);
+      } else if (_scenarios.isNotEmpty && remote.projections.isEmpty) {
+        await ForSureStateSync.instance.pushPatch(
+          accessToken: token,
+          projections: _scenarios,
+        );
+      }
+    } catch (_) {
+      // Optional server sync never blocks local usage.
+    }
+  }
+
+  void _scheduleRemotePush(List<ProjectionInputs> scenarios) {
+    if (widget.storage != null) return;
+    _syncDebounce?.cancel();
+    _syncDebounce = Timer(const Duration(milliseconds: 600), () async {
+      if (!mounted) return;
+      try {
+        final token = await context.read<AuthProvider>().getValidAccessToken();
+        if (token == null) return;
+        await ForSureStateSync.instance.pushPatch(
+          accessToken: token,
+          projections: scenarios,
+        );
+      } catch (_) {
+        // Ignore transient offline/server errors.
+      }
+    });
   }
 
   void _readLiveAccounts() {
@@ -315,6 +365,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
     }
     _scenarios = list;
     await _storage!.saveScenarios(list);
+    _scheduleRemotePush(list);
   }
 
   void _recompute({required bool includeMonteCarlo}) {
@@ -404,6 +455,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
       _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
     });
     await _storage?.saveScenarios(updated);
+    _scheduleRemotePush(updated);
   }
 
   Future<void> _deleteScenario(ProjectionInputs scenario) async {
@@ -419,6 +471,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
       }
     });
     await _storage?.saveScenarios(updated);
+    _scheduleRemotePush(updated);
   }
 
   Future<void> _editNumberDialog({

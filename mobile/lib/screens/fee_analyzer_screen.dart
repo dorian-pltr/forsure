@@ -14,6 +14,7 @@ import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../services/api_config.dart';
 import '../services/fee_analysis_engine.dart';
+import '../services/forsure_state_sync.dart';
 import '../services/investments_service.dart';
 import '../services/portfolio_reader.dart';
 import '../services/portfolio_report.dart';
@@ -130,12 +131,41 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
     if (loadedConfig != null) {
       setState(() => _config = loadedConfig);
     }
+    if (widget.storage == null && mounted) {
+      unawaited(_syncFeeConfigWithRemote());
+    }
 
     if (widget.initialWallets == null) {
       await _loadWallets();
     }
     if (widget.initialRealFees == null) {
       await _loadRealFees();
+    }
+  }
+
+  Future<void> _syncFeeConfigWithRemote() async {
+    try {
+      final token = await _accessToken();
+      if (token == null || !mounted) return;
+      final remote = await ForSureStateSync.instance
+          .fetchState(accessToken: token);
+      if (remote == null || !mounted) return;
+      final localEmpty = _config.securityTerOverrides.isEmpty &&
+          _config.accountWrapperFees.isEmpty;
+      final remoteHasData =
+          remote.feeConfig.securityTerOverrides.isNotEmpty ||
+              remote.feeConfig.accountWrapperFees.isNotEmpty;
+      if (localEmpty && remoteHasData) {
+        setState(() => _config = remote.feeConfig);
+        await _storage?.save(remote.feeConfig);
+      } else if (!localEmpty && !remoteHasData) {
+        await ForSureStateSync.instance.pushPatch(
+          accessToken: token,
+          feeConfig: _config,
+        );
+      }
+    } catch (_) {
+      // Optional server sync never blocks local fee settings.
     }
   }
 
@@ -308,6 +338,16 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
   Future<void> _saveConfig(FeeRateConfig next) async {
     setState(() => _config = next);
     await _storage?.save(next);
+    if (widget.storage == null) {
+      unawaited(() async {
+        final token = await _accessToken();
+        if (token == null) return;
+        await ForSureStateSync.instance.pushPatch(
+          accessToken: token,
+          feeConfig: next,
+        );
+      }());
+    }
   }
 
   Future<void> _editRateDialog({

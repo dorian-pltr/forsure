@@ -2,3 +2,4 @@
 • New Smart DCA Rebalancing & Concentration card in Invest → Allocation: enter your monthly contribution to compute exact buy-only allocations toward your targets without selling (or full rebalance), plus Top 1 / Top 3 and asset-type concentration metrics.
 • Invest: added "By type" grouping (Investments vs Crypto) in both Positions and Allocation.
 • Invest → Performance: aligned the Return curve header typography and date placement with Value (clean colored percentage without badge box offset).
+• Optional JSON state sync (`GET/PUT /api/v1/forsure_state`): automatically syncs allocation targets, FIRE scenarios, and TER/wrapper fee overrides when supported by your server (with silent local fallback on vanilla Sure servers).
