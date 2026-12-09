@@ -986,9 +986,18 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               if (entry.key.currency == currency) ...entry.value,
           ])
         : null;
+    final result = full?.availableReturn;
+    final hasReturn = result != null && result.hasReturn;
     return _returnBadge(
-        _coversSelectedPeriod(full) ? full : null, currency, hidden,
-        textAlign: TextAlign.start, emptyText: l.returnUnavailable);
+      hasReturn ? result : null,
+      currency,
+      hidden,
+      note: hasReturn && !_coversSelectedPeriod(result)
+          ? '${l.performancePartialReturn} · ${_returnDates(result)}'
+          : null,
+      textAlign: TextAlign.start,
+      emptyText: l.returnUnavailable,
+    );
   }
 
   Widget _unrealizedReturn(
@@ -2159,10 +2168,20 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             child: Align(
                               alignment: AlignmentDirectional.centerStart,
                               child: _returnBadge(
-                                  hasFullResult ? r : null, c, hidden,
-                                  style: hasFullResult ? theme.titleSmall : null,
-                                  textAlign: TextAlign.start,
-                                  emptyText: l.returnUnavailable),
+                                hasFullResult
+                                    ? r
+                                    : (hasPartialResult ? result : null),
+                                c,
+                                hidden,
+                                note: !hasFullResult && hasPartialResult
+                                    ? '${l.performancePartialReturn} · ${_returnDates(result)}'
+                                    : null,
+                                style: (hasFullResult || hasPartialResult)
+                                    ? theme.titleSmall
+                                    : null,
+                                textAlign: TextAlign.start,
+                                emptyText: l.returnUnavailable,
+                              ),
                             ),
                           ),
                           if (historyDetails != null) historyDetails,

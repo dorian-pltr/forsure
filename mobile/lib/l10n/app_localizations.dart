@@ -3625,13 +3625,13 @@ abstract class AppLocalizations {
   /// No description provided for @projectionsLoadingLiveData.
   ///
   /// In en, this message translates to:
-  /// **'Loading your cash flow averages…'**
+  /// **'Loading cash flow averages…'**
   String get projectionsLoadingLiveData;
 
   /// No description provided for @projectionsPrefilledHint.
   ///
   /// In en, this message translates to:
-  /// **'Pre-filled from your live accounts and 12-month cash flow.'**
+  /// **'Pre-filled · accounts & 12m cash flow'**
   String get projectionsPrefilledHint;
 
   /// No description provided for @projectionsBasisInvested.

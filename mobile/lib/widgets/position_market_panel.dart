@@ -7,10 +7,10 @@ import '../models/portfolio_history.dart';
 import '../services/security_market_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
+import '../theme/sure_tokens.dart';
 import 'money_text.dart';
 import 'sure_card.dart';
 import 'sure_list_group.dart';
-import 'sure_segmented_control.dart';
 import 'sure_spinner.dart';
 import 'sure_time_series_chart.dart';
 
@@ -151,30 +151,6 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
         SureCard(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(
-                child: SureSegmentedControl<int>(
-                  selected: custom == null ? _days : 0,
-                  segments: [
-                    SureSegment(value: 7, label: l.performanceWeekShort),
-                    SureSegment(value: 30, label: l.positionPriceMonthShort),
-                    SureSegment(value: 90, label: l.positionPriceQuarterShort),
-                    SureSegment(value: 365, label: l.performanceYearShort),
-                  ],
-                  onChanged: (days) {
-                    if (custom == null && _days == days) return;
-                    _days = days;
-                    _customRange = null;
-                    _loadQuotes();
-                  },
-                ),
-              ),
-              IconButton(
-                  tooltip: l.customDates,
-                  onPressed: _pickDates,
-                  icon: const Icon(Icons.date_range_outlined)),
-            ]),
-            const SizedBox(height: SureSpacing.lg),
             if (custom != null) ...[
               Text(
                   '${format.format(custom.start)} – ${format.format(custom.end)}',
@@ -243,6 +219,7 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
                   ]),
           ]),
         ),
+        _periodSelector(l, palette, theme, custom),
         if (profile != null &&
             (profile.exchange != null ||
                 profile.countryCode != null ||
@@ -262,6 +239,84 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
           ]),
         ],
       ],
+    );
+  }
+
+  Widget _periodSelector(
+    AppLocalizations l,
+    SureTokenPalette palette,
+    TextTheme theme,
+    DateTimeRange? custom,
+  ) {
+    final quickPeriods = <(int, String)>[
+      (7, l.performanceWeekShort),
+      (30, l.positionPriceMonthShort),
+      (90, l.positionPriceQuarterShort),
+      (365, l.performanceYearShort),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: SureSpacing.md),
+      child: Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              spacing: 2,
+              runSpacing: 4,
+              children: [
+                for (final p in quickPeriods)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () {
+                      if (custom == null && _days == p.$1) return;
+                      _days = p.$1;
+                      _customRange = null;
+                      _loadQuotes();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: custom == null && _days == p.$1
+                            ? palette.surfaceInset
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        p.$2,
+                        style: theme.labelMedium?.copyWith(
+                          fontWeight: custom == null && _days == p.$1
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: custom == null && _days == p.$1
+                              ? palette.textPrimary
+                              : palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Tooltip(
+            message: l.customDates,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: _pickDates,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                child: Icon(
+                  Icons.date_range_outlined,
+                  size: 17,
+                  color: custom != null
+                      ? palette.textPrimary
+                      : palette.textSecondary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

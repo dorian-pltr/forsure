@@ -619,7 +619,10 @@ void main() {
     expect(series().points.last.value, 1480);
     expect(series().partialDateLabels.keys, [service.date]);
     expect(series().carriedDates, {service.date});
-    expect(find.text('Performance indisponible'), findsOneWidget);
+    final perfBadge = tester.widget<SureGainBadge>(find.byType(SureGainBadge));
+    expect(perfBadge.amount, 30);
+    expect(perfBadge.note, contains('Jours rapprochés uniquement'));
+    expect(find.text('Performance indisponible'), findsNothing);
     final plotFinder = find.byKey(const ValueKey('portfolio-plot'));
     expect(
         find.descendant(of: plotFinder, matching: find.byType(CustomPaint)),
@@ -727,10 +730,9 @@ void main() {
       expect(unrealized.percent, closeTo(70 / 1450, 1e-10));
       await choice('Tout', '1 mois');
       await choice('1 mois', '3 mois');
-      expect(tester.widget<SureGainBadge>(totalReturn).amount, isNull);
-      expect(find.descendant(
-          of: totalCard, matching: find.text('Performance indisponible')),
-          findsOneWidget);
+      final partialTotal = tester.widget<SureGainBadge>(totalReturn);
+      expect(partialTotal.amount, 60);
+      expect(partialTotal.note, contains('Jours rapprochés uniquement'));
       await choice('3 mois', 'Dates libres');
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -752,14 +754,18 @@ void main() {
           .map((point) => point.value), [80, 92, 103]);
       final monthlyChart = tester.widget<SureTimeSeriesChart>(priceChart);
       expect(monthlyChart.end!.difference(monthlyChart.start!).inDays, 29);
-      await tester.ensureVisible(find.text('7J'));
+      await tester.scrollUntilVisible(find.text('7J'), 120,
+          scrollable: detailScroll);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('7J'));
       await tester.pumpAndSettle();
       expect(tester.widget<SureTimeSeriesChart>(priceChart).points
           .map((point) => point.value), [92, 103]);
       final weeklyChart = tester.widget<SureTimeSeriesChart>(priceChart);
       expect(weeklyChart.end!.difference(weeklyChart.start!).inDays, 6);
-      await tester.ensureVisible(find.byTooltip('Dates libres'));
+      await tester.scrollUntilVisible(find.byTooltip('Dates libres'), 120,
+          scrollable: detailScroll);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Dates libres'));
       await tester.pumpAndSettle();
       expect(find.byType(DateRangePickerDialog), findsOneWidget);

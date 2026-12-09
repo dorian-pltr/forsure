@@ -2003,12 +2003,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get projectionsScenarioNameHint => 'ex. +300 €/mois, Marché baissier';
 
   @override
-  String get projectionsLoadingLiveData =>
-      'Chargement des moyennes de cash-flow…';
+  String get projectionsLoadingLiveData => 'Chargement du cash-flow…';
 
   @override
   String get projectionsPrefilledHint =>
-      'Pré-rempli depuis tes comptes et ton cash-flow sur 12 mois.';
+      'Pré-rempli · comptes & cash-flow 12 mois';
 
   @override
   String get projectionsBasisInvested => 'Patrimoine investi';

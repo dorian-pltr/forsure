@@ -23,6 +23,7 @@ import '../theme/sure_tokens.dart';
 import '../utils/money_masker.dart';
 import '../widgets/money_text.dart';
 import '../widgets/projection_charts.dart';
+import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_chip.dart';
 import '../widgets/sure_list_group.dart';
@@ -501,9 +502,18 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
         _liveMonthlySavings != null ||
         _liveMonthlyExpenses != null;
 
+    final hasBothBases = _liveInvestedWealth != null &&
+        _liveNetWorth != null &&
+        (_liveInvestedWealth! - _liveNetWorth!).abs() > 1;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.projectionsTitle),
+        title: SureAppBarTitle(
+          title: l.projectionsTitle,
+          isRefreshing: _loadingLiveCashFlow,
+          refreshingLabel: l.projectionsLoadingLiveData,
+          contextLabel: _prefilledFromLive ? l.projectionsPrefilledHint : null,
+        ),
         actions: [
           if (hasLiveData)
             IconButton(
@@ -554,9 +564,9 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
             ),
             const SizedBox(height: SureSpacing.md),
             _buildScenarioBar(l, palette),
-            if (_prefilledFromLive || _loadingLiveCashFlow) ...[
+            if (hasBothBases) ...[
               const SizedBox(height: SureSpacing.sm),
-              _buildLiveBanner(l, palette),
+              _buildCapitalBasisSelector(l),
             ],
             const SizedBox(height: SureSpacing.lg),
             switch (_tab) {
@@ -609,60 +619,34 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
     );
   }
 
-  Widget _buildLiveBanner(AppLocalizations l, SureTokenPalette palette) {
-    final theme = Theme.of(context).textTheme;
-    final hasBoth = _liveInvestedWealth != null &&
-        _liveNetWorth != null &&
-        (_liveInvestedWealth! - _liveNetWorth!).abs() > 1;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildCapitalBasisSelector(AppLocalizations l) {
+    return Wrap(
+      spacing: SureSpacing.sm,
       children: [
-        Row(
-          children: [
-            Icon(Icons.auto_awesome, size: 14, color: palette.info),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                _loadingLiveCashFlow
-                    ? l.projectionsLoadingLiveData
-                    : l.projectionsPrefilledHint,
-                style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+        SureChip(
+          label: l.projectionsBasisInvested,
+          selected: _capitalBasis == _CapitalBasis.invested,
+          onSelected: (_) {
+            setState(() => _capitalBasis = _CapitalBasis.invested);
+            _updateInputs(
+              _inputs.copyWith(
+                startingCapital: _roundClean(_liveInvestedWealth!),
               ),
-            ),
-          ],
+            );
+          },
         ),
-        if (hasBoth) ...[
-          const SizedBox(height: SureSpacing.sm),
-          Wrap(
-            spacing: SureSpacing.sm,
-            children: [
-              SureChip(
-                label: l.projectionsBasisInvested,
-                selected: _capitalBasis == _CapitalBasis.invested,
-                onSelected: (_) {
-                  setState(() => _capitalBasis = _CapitalBasis.invested);
-                  _updateInputs(
-                    _inputs.copyWith(
-                      startingCapital: _roundClean(_liveInvestedWealth!),
-                    ),
-                  );
-                },
+        SureChip(
+          label: l.projectionsBasisNetWorth,
+          selected: _capitalBasis == _CapitalBasis.netWorth,
+          onSelected: (_) {
+            setState(() => _capitalBasis = _CapitalBasis.netWorth);
+            _updateInputs(
+              _inputs.copyWith(
+                startingCapital: _roundClean(_liveNetWorth!),
               ),
-              SureChip(
-                label: l.projectionsBasisNetWorth,
-                selected: _capitalBasis == _CapitalBasis.netWorth,
-                onSelected: (_) {
-                  setState(() => _capitalBasis = _CapitalBasis.netWorth);
-                  _updateInputs(
-                    _inputs.copyWith(
-                      startingCapital: _roundClean(_liveNetWorth!),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -683,21 +667,17 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l.projectionsProjectedIn(horizonYear),
-                    style: theme.labelLarge
-                        ?.copyWith(color: palette.textSecondary),
-                  ),
-                  Text(
-                    _inputs.adjustForInflation
-                        ? l.projectionsRealDollarsTag
-                        : l.projectionsNominalTag,
-                    style: theme.labelSmall?.copyWith(color: palette.info),
-                  ),
-                ],
+              Text(
+                l.projectionsProjectedIn(horizonYear),
+                style: theme.labelLarge
+                    ?.copyWith(color: palette.textSecondary),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _inputs.adjustForInflation
+                    ? l.projectionsRealDollarsTag
+                    : l.projectionsNominalTag,
+                style: theme.labelSmall?.copyWith(color: palette.info),
               ),
               const SizedBox(height: SureSpacing.xs),
               Text(

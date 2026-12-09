@@ -1995,11 +1995,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get projectionsScenarioNameHint => 't.ex. +300/mån, Nedgång';
 
   @override
-  String get projectionsLoadingLiveData => 'Läser in kassaflödessnitt…';
+  String get projectionsLoadingLiveData => 'Läser in kassaflöde…';
 
   @override
   String get projectionsPrefilledHint =>
-      'Förifyllt från dina konton och 12 månaders kassaflöde.';
+      'Förifyllt · konton & 12 mån kassaflöde';
 
   @override
   String get projectionsBasisInvested => 'Investerat kapital';

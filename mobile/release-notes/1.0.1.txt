@@ -1,0 +1,3 @@
+• Invest: show reconciled partial period returns (with reconciled dates) on the Positions total card and Performance headline instead of "Return unavailable" whenever reconciled history is available.
+• Position detail: move the closing-price period filters underneath the chart using the exact same compact bar style as the Invest Performance screen.
+• Projections & FIRE: stack the purchasing-power tag underneath the projected headline to prevent overflow on narrow screens, and move the pre-filled status into the AppBar subtitle (matching other screens).

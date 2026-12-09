@@ -87,4 +87,39 @@ void main() {
 
     expect(find.text('Optimistic'), findsOneWidget);
   });
+
+  testWidgets('renders French Compound header without overflow on narrow phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<PrivacyProvider>.value(
+        value: PrivacyProvider(),
+        child: MaterialApp(
+          theme: SureTheme.light,
+          locale: const Locale('fr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ProjectionsScreen(
+            currency: 'EUR',
+            storage: ProjectionStorage('test-fr'),
+            initialInputs: ProjectionInputs(
+              startingCapital: 50000,
+              monthlyContribution: 1000,
+              expectedAnnualReturn: 0.07,
+              annualInflation: 0.02,
+              horizonYears: 20,
+              monthlyExpenses: 2000,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pouvoir d’achat actuel'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

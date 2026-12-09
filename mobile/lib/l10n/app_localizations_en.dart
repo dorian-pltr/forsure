@@ -1978,11 +1978,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectionsScenarioNameHint => 'e.g. +300/mo, Bear market';
 
   @override
-  String get projectionsLoadingLiveData => 'Loading your cash flow averages…';
+  String get projectionsLoadingLiveData => 'Loading cash flow averages…';
 
   @override
   String get projectionsPrefilledHint =>
-      'Pre-filled from your live accounts and 12-month cash flow.';
+      'Pre-filled · accounts & 12m cash flow';
 
   @override
   String get projectionsBasisInvested => 'Invested wealth';
