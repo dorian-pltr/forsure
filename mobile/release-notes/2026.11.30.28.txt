@@ -1,0 +1,4 @@
+• Positions affiche le gain ou la perte totale en euros et en pourcentage pour la période choisie.
+• Performance reprend la valeur actuelle de Positions hors liquidités. Les segments en pointillés signalent des données de dates différentes ou incomplètes. Le détail s’affiche au toucher.
+• Les liquidités sont ajoutées à la date de valorisation, avec une indication si une partie manque.
+• Les noms de mois commencent par une majuscule dans Budget.
