@@ -160,7 +160,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get lastPrice => 'Last price';
 
   @override
-  String get periodTrades => 'Recent trades in period';
+  String get periodTrades => 'Recent trades';
 
   @override
   String get brokerCash => 'Account cash';
@@ -1913,5 +1913,284 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String dataFetchedAt(String time) {
     return 'Hämtades · $time';
+  }
+
+  @override
+  String get positionValuationPrice => 'Värderingskurs';
+
+  @override
+  String get positionClosingPrices => 'Stängningskurser';
+
+  @override
+  String get positionPriceLow => 'Periodens lägsta';
+
+  @override
+  String get positionPriceHigh => 'Periodens högsta';
+
+  @override
+  String get positionNoQuotes => 'Inga stängningskurser för perioden.';
+
+  @override
+  String get positionQuotesLoadFailed => 'Kunde inte läsa in stängningskurser';
+
+  @override
+  String get positionSecurityInfo => 'Värdepappersinformation';
+
+  @override
+  String get positionExchange => 'Börs';
+
+  @override
+  String get positionCountry => 'Land';
+
+  @override
+  String get positionWebsite => 'Webbplats';
+
+  @override
+  String get positionTradeFee => 'Courtage';
+
+  @override
+  String get positionPriceMonthShort => '1M';
+
+  @override
+  String get positionPriceQuarterShort => '3M';
+
+  @override
+  String get moreProjections => 'Prognoser & FIRE';
+
+  @override
+  String get moreProjectionsSubtitle => 'Ränta-på-ränta, FIRE & Monte Carlo';
+
+  @override
+  String get projectionsTitle => 'Prognoser & FIRE';
+
+  @override
+  String get projectionsTabCompound => 'Ränta-på-ränta';
+
+  @override
+  String get projectionsTabFire => 'FIRE';
+
+  @override
+  String get projectionsTabMonteCarlo => 'Monte Carlo';
+
+  @override
+  String get projectionsResetToLive => 'Återställ från Sure-data';
+
+  @override
+  String get projectionsResetApplied =>
+      'Parametrar återställda från dina aktuella data.';
+
+  @override
+  String get projectionsScenarioBase => 'Bas';
+
+  @override
+  String get projectionsSaveScenario => 'Spara';
+
+  @override
+  String get projectionsSaveScenarioTitle => 'Spara scenario';
+
+  @override
+  String get projectionsScenarioNameLabel => 'Scenarionamn';
+
+  @override
+  String get projectionsScenarioNameHint => 't.ex. +300/mån, Nedgång';
+
+  @override
+  String get projectionsLoadingLiveData => 'Läser in kassaflödessnitt…';
+
+  @override
+  String get projectionsPrefilledHint =>
+      'Förifyllt från dina konton och 12 månaders kassaflöde.';
+
+  @override
+  String get projectionsBasisInvested => 'Investerat kapital';
+
+  @override
+  String get projectionsBasisNetWorth => 'Totalt netto';
+
+  @override
+  String projectionsProjectedIn(int year) {
+    return 'Beräknad förmögenhet $year';
+  }
+
+  @override
+  String get projectionsRealDollarsTag => 'Dagens köpkraft';
+
+  @override
+  String get projectionsNominalTag => 'Nominellt';
+
+  @override
+  String get projectionsAfterTax => 'Uppskattat efter skatt';
+
+  @override
+  String get projectionsTotalContributed => 'Totalt insatt';
+
+  @override
+  String get projectionsCompoundGains => 'Avkastning';
+
+  @override
+  String get projectionsMonthlyIncomeAtHorizon => 'Månadsinkomst (SWR)';
+
+  @override
+  String get projectionsEffectiveRate => 'Effektiv årsränta';
+
+  @override
+  String projectionsInflectionCallout(int year, int years) {
+    return 'Brytpunkt $year (år $years): årlig avkastning överstiger ditt årliga sparande.';
+  }
+
+  @override
+  String get projectionsPrincipal => 'Startkapital';
+
+  @override
+  String get projectionsContributions => 'Insättningar';
+
+  @override
+  String get projectionsGains => 'Avkastning';
+
+  @override
+  String get projectionsParameters => 'Parametrar';
+
+  @override
+  String get projectionsStartingCapital => 'Startkapital';
+
+  @override
+  String get projectionsMonthlyContribution => 'Månadssparande';
+
+  @override
+  String get projectionsExpectedReturn => 'Förväntad årsavkastning';
+
+  @override
+  String get projectionsHorizon => 'Tidshorisont';
+
+  @override
+  String projectionsYearsCount(int years) {
+    return '$years år';
+  }
+
+  @override
+  String get projectionsAdjustInflation => 'Justera för inflation';
+
+  @override
+  String get projectionsAdjustInflationSubtitle =>
+      'Visa framtida värde i dagens köpkraft';
+
+  @override
+  String get projectionsInflationRate => 'Förväntad inflation';
+
+  @override
+  String get projectionsTaxOnGains => 'Uppskattad vinstskatt';
+
+  @override
+  String get projectionsFireNumber => 'FIRE-mål';
+
+  @override
+  String projectionsFireProgress(String percent) {
+    return '$percent uppnått';
+  }
+
+  @override
+  String get projectionsCurrentPassiveIncome => 'Nuvarande passiv / mån';
+
+  @override
+  String get projectionsMonthlyExpenses => 'Månadsutgifter';
+
+  @override
+  String get projectionsFireMilestones => 'FIRE-milstolpar';
+
+  @override
+  String get projectionsLeanFire => 'Lean FIRE';
+
+  @override
+  String get projectionsLeanFireSubtitle => '75 % av nuvarande utgifter';
+
+  @override
+  String get projectionsCoastFire => 'Coast FIRE';
+
+  @override
+  String projectionsCoastFireSubtitle(int years) {
+    return 'Sluta spara nu & nå FIRE om $years år';
+  }
+
+  @override
+  String get projectionsFullFire => 'FIRE';
+
+  @override
+  String get projectionsFullFireSubtitle => '100 % av nuvarande utgifter';
+
+  @override
+  String get projectionsFatFire => 'Fat FIRE';
+
+  @override
+  String get projectionsFatFireSubtitle => '150 % av nuvarande utgifter';
+
+  @override
+  String get projectionsMilestoneReached => 'Uppnått';
+
+  @override
+  String get projectionsBeyondHorizon => '60+ år';
+
+  @override
+  String projectionsInYears(String years) {
+    return 'Om $years år';
+  }
+
+  @override
+  String get projectionsFireAssumptions => 'FIRE-antaganden';
+
+  @override
+  String get projectionsSafeWithdrawalRate => 'Säkert uttag (SWR)';
+
+  @override
+  String get projectionsCurrentAge => 'Nuvarande ålder (valfritt)';
+
+  @override
+  String get projectionsSetAge => 'Ange ålder';
+
+  @override
+  String projectionsAgeYears(int age) {
+    return '$age år';
+  }
+
+  @override
+  String get projectionsYearsUnit => 'år';
+
+  @override
+  String get projectionsFireProbability => 'Sannolikhet att nå FIRE';
+
+  @override
+  String projectionsSimulationsBadge(int count) {
+    return '$count körningar';
+  }
+
+  @override
+  String get projectionsPessimistic => 'Pessimistisk (P10)';
+
+  @override
+  String get projectionsMedian => 'Median (P50)';
+
+  @override
+  String get projectionsOptimistic => 'Optimistisk (P90)';
+
+  @override
+  String get projectionsRiskProfile => 'Risk & volatilitet';
+
+  @override
+  String get projectionsVolatility => 'Årlig volatilitet';
+
+  @override
+  String get projectionsProfileConservative => 'Försiktig (8 %)';
+
+  @override
+  String get projectionsProfileBalanced => 'Balanserad (12 %)';
+
+  @override
+  String get projectionsProfileEquities => 'Aktier (16 %)';
+
+  @override
+  String get projectionsProfileGrowthCrypto => 'Tillväxt + Krypto (25 %)';
+
+  @override
+  String projectionsMonteCarloNote(int count) {
+    return 'Baserat på $count log-normala marknadsbanor med din avkastning och volatilitet.';
   }
 }

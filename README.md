@@ -1,33 +1,45 @@
 # ForSure
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="mobile/assets/icon/app_icon_dark.png">
-  <img src="mobile/assets/icon/app_icon.png" width="144" height="144" alt="ForSure">
-</picture>
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="mobile/assets/icon/app_icon_dark.png">
+    <img src="mobile/assets/icon/app_icon.png" width="128" height="128" alt="ForSure">
+  </picture>
+</p>
 
-ForSure is an iOS companion for self-hosted [Sure](https://github.com/we-promise/sure).
-This independent fork builds on Sure and Maybe Finance and is distributed under
-the [AGPLv3](LICENSE). The Flutter app adds a
-dedicated Invest tab with positions grouped by security or wallet, weighted cost
-basis, allocation, period returns and annual results. A selected period applies
-to both the performance curve and the position details. Returns require a
-reconciled history. Home summarizes accounts, Transactions groups confirmed
-transfers, Budget shows bill matches, and More shows connection status.
-Connect it to your own Sure server. The optional JSON views shipped with this
-fork add dated balances, quote provenance and payment evidence.
+[![Sure Server 2026.12+](https://img.shields.io/badge/Sure%20Server-2026.12%2B-3868ca)](https://github.com/we-promise/sure)
+[![Platform iOS 15+](https://img.shields.io/badge/iOS-15%2B%20%7C%20Liquid%20Glass%20iOS%2026-171717)](https://github.com/dorian-pltr/forsure/releases)
+[![License AGPLv3](https://img.shields.io/badge/License-AGPLv3-298276)](LICENSE)
 
-ForSure releases use the upstream version plus a build suffix. For example,
-`2026.11.30.4` is upstream `2026.11.30`, iOS build `4`. The source lists the
-current build first and retains earlier releases for installation. Maintainers
-write its user-facing changelog in `mobile/release-notes/VERSION.BUILD.txt`, then merge the verified release into the catalog with
-`python3 mobile/tool/flarestore_source.py IPA TAG --date YYYY-MM-DD > source.next.json`
-and replace `source.json` after checking the result.
+**ForSure** is an enhanced, independent iOS wealth & personal finance companion for self-hosted [Sure](https://github.com/we-promise/sure).
+Built on top of Sure and Maybe Finance under [AGPLv3](LICENSE), it connects directly to your existing Sure server (no backend modifications required for core wealth features; optional read-only JSON views add dated balances, quote provenance and payment evidence).
 
-Add the [FlareStore source](https://raw.githubusercontent.com/dorian-pltr/sure/ios-community/source.json)
-from the Repositories section in FlareStore. The [GitHub releases](https://github.com/dorian-pltr/sure/releases)
-also provide the unsigned IPA for signing with your own certificate. ForSure
-continues the former Sure Community app under the same bundle identifier and
-FlareStore source. Each release tag contains its corresponding source.
+### What ForSure adds beyond Sure Original
+
+| Area | ForSure | Sure Original |
+|---|---|---|
+| **Invest hub** | Positions by security or wallet, weighted cost basis, allocation targets, interactive TWR/MWR performance curves, annual returns & market detail panel | Standard mobile surface |
+| **Wealth Projections & FIRE** | Pre-filled compound interest simulator, FIRE / Coast FIRE / Lean FIRE milestones, inflation toggle & Monte Carlo probability cones | — |
+| **iOS & Offline UX** | Native iOS 26 Liquid Glass tab bar, 30-day offline read cache, automatic stale refresh, privacy masking | Standard Flutter chrome |
+| **Daily Finance** | Home net worth overview, Activity with grouped transfers, Budgets with recurring bill matches, Calendar & Cash Flow | Shared core |
+
+### Install via FlareStore or GitHub Releases
+
+- **FlareStore:** add [`https://raw.githubusercontent.com/dorian-pltr/forsure/ios-community/source.json`](https://raw.githubusercontent.com/dorian-pltr/forsure/ios-community/source.json) in **Repositories**. The feed lists both **ForSure** (`am.sure.mobile`) and **Sure Original** (`am.sure.original`).
+- **GitHub Releases:** download `ForSure-X.Y.Z-unsigned.ipa` from [Releases](https://github.com/dorian-pltr/forsure/releases) and sign it with your own certificate.
+- **Product Roadmap:** see [ROADMAP.md](ROADMAP.md) for upcoming releases (Fee Analyzer, Smart DCA Rebalancing, Home Net Worth History, Risk Cockpit & Passive Income).
+
+### Independent Versioning (SemVer)
+
+Starting with **`1.0.0`** (iOS build `30`), ForSure uses its own **Semantic Versioning (`MAJOR.MINOR.PATCH`)** with release tags `forsure-vX.Y.Z` so app evolution stays decoupled from upstream Sure server CalVer releases (`2026.x`). Earlier CalVer builds remain archived in the FlareStore catalog.
+
+To publish a verified release:
+1. Write English release notes in `mobile/release-notes/X.Y.Z.txt`.
+2. Build and upload `ForSure-X.Y.Z-unsigned.ipa` under tag `forsure-vX.Y.Z`.
+3. Update `source.json` with:
+   ```sh
+   python3 mobile/tool/flarestore_source.py ForSure-X.Y.Z-unsigned.ipa forsure-vX.Y.Z --date YYYY-MM-DD > source.next.json
+   ```
 
 ---
 

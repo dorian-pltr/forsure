@@ -55,19 +55,27 @@ class PositionGroup {
 }
 
 Map<PositionKey, PositionGroup> groupPositions(
-    List<InvestmentAccount> wallets) {
+        List<InvestmentAccount> wallets) =>
+    groupHoldingLots([
+      for (final wallet in wallets)
+        for (final holding in wallet.positions ?? <AccountHolding>[])
+          (wallet: wallet, holding: holding),
+    ]);
+
+Map<PositionKey, PositionGroup> groupHoldingLots(Iterable<HoldingLot> lots) {
   final groups = <PositionKey, PositionGroup>{};
-  for (final w in wallets) {
-    for (final h in w.positions ?? <AccountHolding>[]) {
-      final key = (security: holdingKey(w.account.id, h), currency: h.currency);
-      groups
-          .putIfAbsent(
-              key,
-              () =>
-                  PositionGroup(h.securityName ?? h.ticker ?? '—', h.currency))
-          .lots
-          .add((wallet: w, holding: h));
-    }
+  for (final lot in lots) {
+    final h = lot.holding;
+    final key = (
+      security: holdingKey(lot.wallet.account.id, h),
+      currency: h.currency,
+    );
+    groups
+        .putIfAbsent(
+            key,
+            () => PositionGroup(h.securityName ?? h.ticker ?? '—', h.currency))
+        .lots
+        .add(lot);
   }
   return groups;
 }

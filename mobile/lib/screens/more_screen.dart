@@ -7,6 +7,7 @@ import 'calendar_screen.dart';
 import 'cash_flow_screen.dart';
 import 'chat_list_screen.dart';
 import 'finance_activity_screen.dart';
+import 'projections_screen.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key, this.assistantEnabled = false});
@@ -61,6 +62,20 @@ class MoreScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) => const CashFlowScreen(),
+                      ),
+                    );
+                  },
+                ),
+                SureListRow(
+                  leading: _iconBadge(context, Icons.auto_graph),
+                  title: l.moreProjections,
+                  subtitle: l.moreProjectionsSubtitle,
+                  showChevron: true,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ProjectionsScreen(),
                       ),
                     );
                   },

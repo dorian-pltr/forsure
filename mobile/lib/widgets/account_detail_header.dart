@@ -356,12 +356,9 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                         children: [
                           Expanded(
                             child: Text(
-                              holding.ticker?.isNotEmpty == true
-                                  ? holding.ticker!
-                                  : holding.securityName?.trim().isNotEmpty ==
-                                          true
-                                      ? holding.securityName!
-                                      : l.accountDetailHoldingFallback,
+                              holding.displayTicker.isNotEmpty
+                                  ? holding.displayTicker
+                                  : l.accountDetailHoldingFallback,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),

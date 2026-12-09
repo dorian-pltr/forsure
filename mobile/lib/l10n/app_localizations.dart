@@ -391,7 +391,7 @@ abstract class AppLocalizations {
   /// No description provided for @periodTrades.
   ///
   /// In en, this message translates to:
-  /// **'Recent trades in period'**
+  /// **'Recent trades'**
   String get periodTrades;
 
   /// No description provided for @brokerCash.
@@ -3465,6 +3465,522 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fetched {time}'**
   String dataFetchedAt(String time);
+
+  /// No description provided for @positionValuationPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Valuation price'**
+  String get positionValuationPrice;
+
+  /// No description provided for @positionClosingPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing prices'**
+  String get positionClosingPrices;
+
+  /// No description provided for @positionPriceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Period low'**
+  String get positionPriceLow;
+
+  /// No description provided for @positionPriceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Period high'**
+  String get positionPriceHigh;
+
+  /// No description provided for @positionNoQuotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No closing prices available for this period.'**
+  String get positionNoQuotes;
+
+  /// No description provided for @positionQuotesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load closing prices'**
+  String get positionQuotesLoadFailed;
+
+  /// No description provided for @positionSecurityInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Security information'**
+  String get positionSecurityInfo;
+
+  /// No description provided for @positionExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange'**
+  String get positionExchange;
+
+  /// No description provided for @positionCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get positionCountry;
+
+  /// No description provided for @positionWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get positionWebsite;
+
+  /// No description provided for @positionTradeFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade fee'**
+  String get positionTradeFee;
+
+  /// No description provided for @positionPriceMonthShort.
+  ///
+  /// In en, this message translates to:
+  /// **'1M'**
+  String get positionPriceMonthShort;
+
+  /// No description provided for @positionPriceQuarterShort.
+  ///
+  /// In en, this message translates to:
+  /// **'3M'**
+  String get positionPriceQuarterShort;
+
+  /// No description provided for @moreProjections.
+  ///
+  /// In en, this message translates to:
+  /// **'Projections & FIRE'**
+  String get moreProjections;
+
+  /// No description provided for @moreProjectionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compound interest, FIRE & Monte Carlo'**
+  String get moreProjectionsSubtitle;
+
+  /// No description provided for @projectionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Projections & FIRE'**
+  String get projectionsTitle;
+
+  /// No description provided for @projectionsTabCompound.
+  ///
+  /// In en, this message translates to:
+  /// **'Compound'**
+  String get projectionsTabCompound;
+
+  /// No description provided for @projectionsTabFire.
+  ///
+  /// In en, this message translates to:
+  /// **'FIRE'**
+  String get projectionsTabFire;
+
+  /// No description provided for @projectionsTabMonteCarlo.
+  ///
+  /// In en, this message translates to:
+  /// **'Monte Carlo'**
+  String get projectionsTabMonteCarlo;
+
+  /// No description provided for @projectionsResetToLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to live Sure data'**
+  String get projectionsResetToLive;
+
+  /// No description provided for @projectionsResetApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameters reset from your live data.'**
+  String get projectionsResetApplied;
+
+  /// No description provided for @projectionsScenarioBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Base'**
+  String get projectionsScenarioBase;
+
+  /// No description provided for @projectionsSaveScenario.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get projectionsSaveScenario;
+
+  /// No description provided for @projectionsSaveScenarioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save scenario'**
+  String get projectionsSaveScenarioTitle;
+
+  /// No description provided for @projectionsScenarioNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scenario name'**
+  String get projectionsScenarioNameLabel;
+
+  /// No description provided for @projectionsScenarioNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. +300/mo, Bear market'**
+  String get projectionsScenarioNameHint;
+
+  /// No description provided for @projectionsLoadingLiveData.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your cash flow averages…'**
+  String get projectionsLoadingLiveData;
+
+  /// No description provided for @projectionsPrefilledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-filled from your live accounts and 12-month cash flow.'**
+  String get projectionsPrefilledHint;
+
+  /// No description provided for @projectionsBasisInvested.
+  ///
+  /// In en, this message translates to:
+  /// **'Invested wealth'**
+  String get projectionsBasisInvested;
+
+  /// No description provided for @projectionsBasisNetWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Total net worth'**
+  String get projectionsBasisNetWorth;
+
+  /// No description provided for @projectionsProjectedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Projected wealth in {year}'**
+  String projectionsProjectedIn(int year);
+
+  /// No description provided for @projectionsRealDollarsTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s purchasing power'**
+  String get projectionsRealDollarsTag;
+
+  /// No description provided for @projectionsNominalTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Nominal'**
+  String get projectionsNominalTag;
+
+  /// No description provided for @projectionsAfterTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. after tax'**
+  String get projectionsAfterTax;
+
+  /// No description provided for @projectionsTotalContributed.
+  ///
+  /// In en, this message translates to:
+  /// **'Invested total'**
+  String get projectionsTotalContributed;
+
+  /// No description provided for @projectionsCompoundGains.
+  ///
+  /// In en, this message translates to:
+  /// **'Compound gains'**
+  String get projectionsCompoundGains;
+
+  /// No description provided for @projectionsMonthlyIncomeAtHorizon.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly income (SWR)'**
+  String get projectionsMonthlyIncomeAtHorizon;
+
+  /// No description provided for @projectionsEffectiveRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective annual rate'**
+  String get projectionsEffectiveRate;
+
+  /// No description provided for @projectionsInflectionCallout.
+  ///
+  /// In en, this message translates to:
+  /// **'Inflection point in {year} (Year {years}): annual compound gains overtake your yearly contributions.'**
+  String projectionsInflectionCallout(int year, int years);
+
+  /// No description provided for @projectionsPrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial'**
+  String get projectionsPrincipal;
+
+  /// No description provided for @projectionsContributions.
+  ///
+  /// In en, this message translates to:
+  /// **'Contributions'**
+  String get projectionsContributions;
+
+  /// No description provided for @projectionsGains.
+  ///
+  /// In en, this message translates to:
+  /// **'Gains'**
+  String get projectionsGains;
+
+  /// No description provided for @projectionsParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameters'**
+  String get projectionsParameters;
+
+  /// No description provided for @projectionsStartingCapital.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting capital'**
+  String get projectionsStartingCapital;
+
+  /// No description provided for @projectionsMonthlyContribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly contribution'**
+  String get projectionsMonthlyContribution;
+
+  /// No description provided for @projectionsExpectedReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected annual return'**
+  String get projectionsExpectedReturn;
+
+  /// No description provided for @projectionsHorizon.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizon'**
+  String get projectionsHorizon;
+
+  /// No description provided for @projectionsYearsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{years} years'**
+  String projectionsYearsCount(int years);
+
+  /// No description provided for @projectionsAdjustInflation.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust for inflation'**
+  String get projectionsAdjustInflation;
+
+  /// No description provided for @projectionsAdjustInflationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show future wealth in today’s purchasing power'**
+  String get projectionsAdjustInflationSubtitle;
+
+  /// No description provided for @projectionsInflationRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected inflation'**
+  String get projectionsInflationRate;
+
+  /// No description provided for @projectionsTaxOnGains.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated tax on gains'**
+  String get projectionsTaxOnGains;
+
+  /// No description provided for @projectionsFireNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'FIRE number'**
+  String get projectionsFireNumber;
+
+  /// No description provided for @projectionsFireProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} reached'**
+  String projectionsFireProgress(String percent);
+
+  /// No description provided for @projectionsCurrentPassiveIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Current passive / mo'**
+  String get projectionsCurrentPassiveIncome;
+
+  /// No description provided for @projectionsMonthlyExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly expenses'**
+  String get projectionsMonthlyExpenses;
+
+  /// No description provided for @projectionsFireMilestones.
+  ///
+  /// In en, this message translates to:
+  /// **'FIRE milestones'**
+  String get projectionsFireMilestones;
+
+  /// No description provided for @projectionsLeanFire.
+  ///
+  /// In en, this message translates to:
+  /// **'Lean FIRE'**
+  String get projectionsLeanFire;
+
+  /// No description provided for @projectionsLeanFireSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'75% of current expenses'**
+  String get projectionsLeanFireSubtitle;
+
+  /// No description provided for @projectionsCoastFire.
+  ///
+  /// In en, this message translates to:
+  /// **'Coast FIRE'**
+  String get projectionsCoastFire;
+
+  /// No description provided for @projectionsCoastFireSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop saving today & hit FIRE in {years} yrs'**
+  String projectionsCoastFireSubtitle(int years);
+
+  /// No description provided for @projectionsFullFire.
+  ///
+  /// In en, this message translates to:
+  /// **'FIRE'**
+  String get projectionsFullFire;
+
+  /// No description provided for @projectionsFullFireSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'100% of current expenses'**
+  String get projectionsFullFireSubtitle;
+
+  /// No description provided for @projectionsFatFire.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat FIRE'**
+  String get projectionsFatFire;
+
+  /// No description provided for @projectionsFatFireSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'150% of current expenses'**
+  String get projectionsFatFireSubtitle;
+
+  /// No description provided for @projectionsMilestoneReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached'**
+  String get projectionsMilestoneReached;
+
+  /// No description provided for @projectionsBeyondHorizon.
+  ///
+  /// In en, this message translates to:
+  /// **'60+ yrs'**
+  String get projectionsBeyondHorizon;
+
+  /// No description provided for @projectionsInYears.
+  ///
+  /// In en, this message translates to:
+  /// **'In {years} yrs'**
+  String projectionsInYears(String years);
+
+  /// No description provided for @projectionsFireAssumptions.
+  ///
+  /// In en, this message translates to:
+  /// **'FIRE assumptions'**
+  String get projectionsFireAssumptions;
+
+  /// No description provided for @projectionsSafeWithdrawalRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe withdrawal rate (SWR)'**
+  String get projectionsSafeWithdrawalRate;
+
+  /// No description provided for @projectionsCurrentAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Current age (optional)'**
+  String get projectionsCurrentAge;
+
+  /// No description provided for @projectionsSetAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Set age'**
+  String get projectionsSetAge;
+
+  /// No description provided for @projectionsAgeYears.
+  ///
+  /// In en, this message translates to:
+  /// **'age {age}'**
+  String projectionsAgeYears(int age);
+
+  /// No description provided for @projectionsYearsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'yrs'**
+  String get projectionsYearsUnit;
+
+  /// No description provided for @projectionsFireProbability.
+  ///
+  /// In en, this message translates to:
+  /// **'Probability of reaching FIRE'**
+  String get projectionsFireProbability;
+
+  /// No description provided for @projectionsSimulationsBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} runs'**
+  String projectionsSimulationsBadge(int count);
+
+  /// No description provided for @projectionsPessimistic.
+  ///
+  /// In en, this message translates to:
+  /// **'Pessimistic (P10)'**
+  String get projectionsPessimistic;
+
+  /// No description provided for @projectionsMedian.
+  ///
+  /// In en, this message translates to:
+  /// **'Median (P50)'**
+  String get projectionsMedian;
+
+  /// No description provided for @projectionsOptimistic.
+  ///
+  /// In en, this message translates to:
+  /// **'Optimistic (P90)'**
+  String get projectionsOptimistic;
+
+  /// No description provided for @projectionsRiskProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk & volatility'**
+  String get projectionsRiskProfile;
+
+  /// No description provided for @projectionsVolatility.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual volatility'**
+  String get projectionsVolatility;
+
+  /// No description provided for @projectionsProfileConservative.
+  ///
+  /// In en, this message translates to:
+  /// **'Conservative (8%)'**
+  String get projectionsProfileConservative;
+
+  /// No description provided for @projectionsProfileBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced (12%)'**
+  String get projectionsProfileBalanced;
+
+  /// No description provided for @projectionsProfileEquities.
+  ///
+  /// In en, this message translates to:
+  /// **'Equities (16%)'**
+  String get projectionsProfileEquities;
+
+  /// No description provided for @projectionsProfileGrowthCrypto.
+  ///
+  /// In en, this message translates to:
+  /// **'Growth + Crypto (25%)'**
+  String get projectionsProfileGrowthCrypto;
+
+  /// No description provided for @projectionsMonteCarloNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on {count} log-normal market trajectories using your expected return and volatility.'**
+  String projectionsMonteCarloNote(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -17,6 +17,11 @@ class AccountHolding {
   final String? reportingAmount;
   final DateTime? priceDate;
 
+  String get displayTicker => (ticker ?? '')
+      .trim()
+      .replaceFirst(RegExp(r'^CRYPTO:', caseSensitive: false), '')
+      .trim();
+
   AccountHolding({
     required this.id,
     required this.date,

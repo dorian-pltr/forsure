@@ -159,7 +159,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lastPrice => 'Last price';
 
   @override
-  String get periodTrades => 'Recent trades in period';
+  String get periodTrades => 'Recent trades';
 
   @override
   String get brokerCash => 'Account cash';
@@ -1897,5 +1897,283 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String dataFetchedAt(String time) {
     return 'Fetched $time';
+  }
+
+  @override
+  String get positionValuationPrice => 'Valuation price';
+
+  @override
+  String get positionClosingPrices => 'Closing prices';
+
+  @override
+  String get positionPriceLow => 'Period low';
+
+  @override
+  String get positionPriceHigh => 'Period high';
+
+  @override
+  String get positionNoQuotes => 'No closing prices available for this period.';
+
+  @override
+  String get positionQuotesLoadFailed => 'Couldn’t load closing prices';
+
+  @override
+  String get positionSecurityInfo => 'Security information';
+
+  @override
+  String get positionExchange => 'Exchange';
+
+  @override
+  String get positionCountry => 'Country';
+
+  @override
+  String get positionWebsite => 'Website';
+
+  @override
+  String get positionTradeFee => 'Trade fee';
+
+  @override
+  String get positionPriceMonthShort => '1M';
+
+  @override
+  String get positionPriceQuarterShort => '3M';
+
+  @override
+  String get moreProjections => 'Projections & FIRE';
+
+  @override
+  String get moreProjectionsSubtitle => 'Compound interest, FIRE & Monte Carlo';
+
+  @override
+  String get projectionsTitle => 'Projections & FIRE';
+
+  @override
+  String get projectionsTabCompound => 'Compound';
+
+  @override
+  String get projectionsTabFire => 'FIRE';
+
+  @override
+  String get projectionsTabMonteCarlo => 'Monte Carlo';
+
+  @override
+  String get projectionsResetToLive => 'Reset to live Sure data';
+
+  @override
+  String get projectionsResetApplied => 'Parameters reset from your live data.';
+
+  @override
+  String get projectionsScenarioBase => 'Base';
+
+  @override
+  String get projectionsSaveScenario => 'Save';
+
+  @override
+  String get projectionsSaveScenarioTitle => 'Save scenario';
+
+  @override
+  String get projectionsScenarioNameLabel => 'Scenario name';
+
+  @override
+  String get projectionsScenarioNameHint => 'e.g. +300/mo, Bear market';
+
+  @override
+  String get projectionsLoadingLiveData => 'Loading your cash flow averages…';
+
+  @override
+  String get projectionsPrefilledHint =>
+      'Pre-filled from your live accounts and 12-month cash flow.';
+
+  @override
+  String get projectionsBasisInvested => 'Invested wealth';
+
+  @override
+  String get projectionsBasisNetWorth => 'Total net worth';
+
+  @override
+  String projectionsProjectedIn(int year) {
+    return 'Projected wealth in $year';
+  }
+
+  @override
+  String get projectionsRealDollarsTag => 'Today’s purchasing power';
+
+  @override
+  String get projectionsNominalTag => 'Nominal';
+
+  @override
+  String get projectionsAfterTax => 'Est. after tax';
+
+  @override
+  String get projectionsTotalContributed => 'Invested total';
+
+  @override
+  String get projectionsCompoundGains => 'Compound gains';
+
+  @override
+  String get projectionsMonthlyIncomeAtHorizon => 'Monthly income (SWR)';
+
+  @override
+  String get projectionsEffectiveRate => 'Effective annual rate';
+
+  @override
+  String projectionsInflectionCallout(int year, int years) {
+    return 'Inflection point in $year (Year $years): annual compound gains overtake your yearly contributions.';
+  }
+
+  @override
+  String get projectionsPrincipal => 'Initial';
+
+  @override
+  String get projectionsContributions => 'Contributions';
+
+  @override
+  String get projectionsGains => 'Gains';
+
+  @override
+  String get projectionsParameters => 'Parameters';
+
+  @override
+  String get projectionsStartingCapital => 'Starting capital';
+
+  @override
+  String get projectionsMonthlyContribution => 'Monthly contribution';
+
+  @override
+  String get projectionsExpectedReturn => 'Expected annual return';
+
+  @override
+  String get projectionsHorizon => 'Horizon';
+
+  @override
+  String projectionsYearsCount(int years) {
+    return '$years years';
+  }
+
+  @override
+  String get projectionsAdjustInflation => 'Adjust for inflation';
+
+  @override
+  String get projectionsAdjustInflationSubtitle =>
+      'Show future wealth in today’s purchasing power';
+
+  @override
+  String get projectionsInflationRate => 'Expected inflation';
+
+  @override
+  String get projectionsTaxOnGains => 'Estimated tax on gains';
+
+  @override
+  String get projectionsFireNumber => 'FIRE number';
+
+  @override
+  String projectionsFireProgress(String percent) {
+    return '$percent reached';
+  }
+
+  @override
+  String get projectionsCurrentPassiveIncome => 'Current passive / mo';
+
+  @override
+  String get projectionsMonthlyExpenses => 'Monthly expenses';
+
+  @override
+  String get projectionsFireMilestones => 'FIRE milestones';
+
+  @override
+  String get projectionsLeanFire => 'Lean FIRE';
+
+  @override
+  String get projectionsLeanFireSubtitle => '75% of current expenses';
+
+  @override
+  String get projectionsCoastFire => 'Coast FIRE';
+
+  @override
+  String projectionsCoastFireSubtitle(int years) {
+    return 'Stop saving today & hit FIRE in $years yrs';
+  }
+
+  @override
+  String get projectionsFullFire => 'FIRE';
+
+  @override
+  String get projectionsFullFireSubtitle => '100% of current expenses';
+
+  @override
+  String get projectionsFatFire => 'Fat FIRE';
+
+  @override
+  String get projectionsFatFireSubtitle => '150% of current expenses';
+
+  @override
+  String get projectionsMilestoneReached => 'Reached';
+
+  @override
+  String get projectionsBeyondHorizon => '60+ yrs';
+
+  @override
+  String projectionsInYears(String years) {
+    return 'In $years yrs';
+  }
+
+  @override
+  String get projectionsFireAssumptions => 'FIRE assumptions';
+
+  @override
+  String get projectionsSafeWithdrawalRate => 'Safe withdrawal rate (SWR)';
+
+  @override
+  String get projectionsCurrentAge => 'Current age (optional)';
+
+  @override
+  String get projectionsSetAge => 'Set age';
+
+  @override
+  String projectionsAgeYears(int age) {
+    return 'age $age';
+  }
+
+  @override
+  String get projectionsYearsUnit => 'yrs';
+
+  @override
+  String get projectionsFireProbability => 'Probability of reaching FIRE';
+
+  @override
+  String projectionsSimulationsBadge(int count) {
+    return '$count runs';
+  }
+
+  @override
+  String get projectionsPessimistic => 'Pessimistic (P10)';
+
+  @override
+  String get projectionsMedian => 'Median (P50)';
+
+  @override
+  String get projectionsOptimistic => 'Optimistic (P90)';
+
+  @override
+  String get projectionsRiskProfile => 'Risk & volatility';
+
+  @override
+  String get projectionsVolatility => 'Annual volatility';
+
+  @override
+  String get projectionsProfileConservative => 'Conservative (8%)';
+
+  @override
+  String get projectionsProfileBalanced => 'Balanced (12%)';
+
+  @override
+  String get projectionsProfileEquities => 'Equities (16%)';
+
+  @override
+  String get projectionsProfileGrowthCrypto => 'Growth + Crypto (25%)';
+
+  @override
+  String projectionsMonteCarloNote(int count) {
+    return 'Based on $count log-normal market trajectories using your expected return and volatility.';
   }
 }

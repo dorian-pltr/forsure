@@ -1,5 +1,5 @@
 name: sure_mobile
-description: For Sure, a personal finance app for self-hosted Sure
+description: ForSure, an enhanced wealth, FIRE & personal finance app for self-hosted Sure
 publish_to: 'none'
 # Development placeholder only. CI supplies platform-specific versions/build numbers.
 version: 0.0.0-dev+0

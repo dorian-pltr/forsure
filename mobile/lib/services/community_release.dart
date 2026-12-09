@@ -15,7 +15,7 @@ class CommunityRelease {
     final installed = await PackageInfo.fromPlatform();
     final response = await http
         .get(Uri.parse(
-          'https://raw.githubusercontent.com/dorian-pltr/sure/ios-community/source.json',
+          'https://raw.githubusercontent.com/dorian-pltr/forsure/ios-community/source.json',
         ))
         .timeout(const Duration(seconds: 10));
     if (response.statusCode != 200) {
@@ -31,16 +31,27 @@ class CommunityRelease {
     final build = int.parse(latest['buildVersion'].toString());
     final localBuild = int.parse(installed.buildNumber);
     if (!isNewer(version, build, installed.version, localBuild)) return null;
+    final displayVersion =
+        _isLegacyCalver(version) ? '$version.$build' : version;
     return CommunityRelease(
-      '$version.$build',
+      displayVersion,
       latest['localizedDescription'] as String? ?? '',
     );
+  }
+
+  static bool _isLegacyCalver(String version) {
+    final parts = version.split('.').map(int.parse).toList();
+    return parts.isNotEmpty && parts.first >= 2000;
   }
 
   static bool isNewer(
       String version, int build, String installed, int installedBuild) {
     final next = version.split('.').map(int.parse).toList();
     final current = installed.split('.').map(int.parse).toList();
+    // SemVer releases (1.0.0+) supersede legacy upstream-mirrored CalVer (2026.x).
+    final nextEpoch = next.isNotEmpty && next.first >= 2000 ? 0 : 1;
+    final currentEpoch = current.isNotEmpty && current.first >= 2000 ? 0 : 1;
+    if (nextEpoch != currentEpoch) return nextEpoch > currentEpoch;
     final parts = next.length > current.length ? next.length : current.length;
     for (var i = 0; i < parts; i++) {
       final a = i < next.length ? next[i] : 0;

@@ -10,6 +10,7 @@ import '../utils/amount_parser.dart';
 import 'account_detail_service.dart';
 import 'accounts_service.dart';
 import 'cache_repository.dart';
+import 'security_market_service.dart';
 import '../models/portfolio_history.dart';
 
 class InvestmentLoadException implements Exception {
@@ -48,6 +49,7 @@ class InvestmentsService {
   final CacheRepository _cache;
   late final _accounts = AccountsService(client: _client);
   late final _details = AccountDetailService(client: _client);
+  late final securityMarket = SecurityMarketService(_client, _cache);
 
   void close() {
     if (_ownsClient) _client.close();

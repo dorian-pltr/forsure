@@ -1,0 +1,107 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sure_mobile/services/cache_repository.dart';
+import 'package:sure_mobile/services/security_market_service.dart';
+
+Map<String, dynamic> quote(String date, String price,
+        {String currency = 'EUR', bool carried = false}) =>
+    {
+      'date': date,
+      'price_amount': price,
+      'currency': currency,
+      'security': {'id': 'demo'},
+      'carried_forward': carried,
+    };
+
+http.Response prices(List<Map<String, dynamic>> rows, {int pages = 1}) =>
+    http.Response(
+        jsonEncode({
+          'security_prices': rows,
+          'pagination': {'total_pages': pages},
+        }),
+        200);
+
+void main() {
+  final start = DateTime.utc(2026, 1, 1);
+  final end = DateTime.utc(2026, 1, 10);
+
+  test('reads every page and keeps only actual quotes for the requested period',
+      () async {
+    final cache = CacheRepository(persistence: MemoryCachePersistence());
+    final pages = <String>[];
+    final service = SecurityMarketService(MockClient((request) async {
+      final query = request.url.queryParameters;
+      expect(request.url.path, '/api/v1/security_prices');
+      expect(query, containsPair('security_id', 'demo'));
+      expect(query, containsPair('currency', 'EUR'));
+      expect(query, containsPair('start_date', '2026-01-01'));
+      expect(query, containsPair('end_date', '2026-01-10'));
+      expect(query, containsPair('provisional', 'false'));
+      expect(query, containsPair('carried_forward', 'false'));
+      pages.add(query['page']!);
+      return query['page'] == '1'
+          ? prices([
+              quote('2026-01-11', '1000'),
+              quote('2026-01-10', '43.125'),
+              quote('2026-01-10', '500'),
+              quote('2026-01-09', '1', currency: 'USD'),
+            ], pages: 2)
+          : prices([
+              quote('2026-01-08', '70', carried: true),
+              quote('2026-01-05', '40.75'),
+            ], pages: 2);
+    }), cache);
+
+    final result = await service.quotes('demo', 'EUR', start, end, 'token');
+    expect(result.currency, 'EUR');
+    expect(result.points, [
+      (date: DateTime.utc(2026, 1, 5), price: 40.75),
+      (date: end, price: 43.125),
+    ]);
+    expect(pages, ['1', '2']);
+    expect((await service.cachedQuotes('demo', 'EUR', start, end))!.points,
+        result.points);
+    expect(await service.cachedQuotes('demo', 'USD', start, end), isNull);
+  });
+
+  test('uses the available quote currency without combining two currencies',
+      () async {
+    final requests = <String?>[];
+    final service = SecurityMarketService(MockClient((request) async {
+      final currency = request.url.queryParameters['currency'];
+      requests.add(currency);
+      if (currency != null) return prices([]);
+      return prices([
+        quote('2026-01-10', '43', currency: 'USD'),
+        quote('2026-01-09', '1', currency: 'GBP'),
+        quote('2026-01-05', '40', currency: 'USD'),
+      ]);
+    }), CacheRepository(persistence: MemoryCachePersistence()));
+    final result = await service.quotes('demo', 'EUR', start, end, 'token');
+    expect(requests, ['EUR', null]);
+    expect(result.currency, 'USD');
+    expect(result.points.map((quote) => quote.price), [40, 43]);
+  });
+
+  test('discards a response started under a previous cache scope', () async {
+    final cache = CacheRepository(persistence: MemoryCachePersistence());
+    final request = Completer<void>();
+    final response = Completer<http.Response>();
+    final service = SecurityMarketService(MockClient((_) {
+      request.complete();
+      return response.future;
+    }), cache);
+
+    final fetching = service.quotes('demo', 'EUR', start, end, 'token');
+    final checked = expectLater(fetching, throwsStateError);
+    await request.future;
+    cache.setScope(baseUrl: 'https://other.invalid', userId: 'other');
+    response.complete(prices([quote('2026-01-10', '43')]));
+    await checked;
+    expect(await service.cachedQuotes('demo', 'EUR', start, end), isNull);
+  });
+}

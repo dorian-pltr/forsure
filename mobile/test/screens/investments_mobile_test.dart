@@ -8,6 +8,8 @@ import 'package:flutter/cupertino.dart'
     show CupertinoActivityIndicator, CupertinoSliverRefreshControl;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:sure_mobile/l10n/app_localizations.dart';
 import 'package:sure_mobile/models/account.dart';
@@ -18,6 +20,7 @@ import 'package:sure_mobile/models/portfolio_history.dart';
 import 'package:sure_mobile/providers/auth_provider.dart';
 import 'package:sure_mobile/providers/privacy_provider.dart';
 import 'package:sure_mobile/screens/investments_screen.dart';
+import 'package:sure_mobile/services/cache_repository.dart';
 import 'package:sure_mobile/services/investments_service.dart';
 import 'package:sure_mobile/services/portfolio_report.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
@@ -40,7 +43,39 @@ class _Auth extends AuthProvider {
 
 class _Fixtures extends InvestmentsService {
   _Fixtures({DateTime? date, this.completeOneMonth = false})
-      : date = date ?? DateTime.utc(2026, 10, 5);
+      : date = date ?? DateTime.utc(2026, 10, 5),
+        super(
+          client: MockClient(_marketResponse),
+          cache: CacheRepository(persistence: MemoryCachePersistence()),
+        );
+
+  static Future<http.Response> _marketResponse(http.Request request) async {
+    final params = request.url.queryParameters;
+    if (request.url.path.startsWith('/api/v1/securities/')) {
+      return http.Response.bytes(
+          utf8.encode(jsonEncode({'exchange_name': 'Bourse démo'})), 200);
+    }
+    if (request.url.path == '/api/v1/security_prices') {
+      final end = DateTime.parse(params['end_date']!);
+      final start = DateTime.parse(params['start_date']!);
+      return http.Response(jsonEncode({
+        'security_prices': [
+          for (final (daysAgo, price, carried) in [
+            (2, '103', false), (4, '92', false), (6, '50', true), (15, '80', false)
+          ])
+            if (!end.subtract(Duration(days: daysAgo)).isBefore(start))
+              {
+                'date': isoDay(end.subtract(Duration(days: daysAgo))),
+                'price_amount': price,
+                'currency': params['currency'],
+                'security': {'id': params['security_id']},
+                'carried_forward': carried,
+              },
+        ],
+      }), 200);
+    }
+    return http.Response('{}', 404);
+  }
 
   final DateTime date;
   final bool completeOneMonth;
@@ -109,6 +144,17 @@ class _Fixtures extends InvestmentsService {
     ];
     report.securities[(currency: 'EUR', security: 'NOVA')] = [
       positionDays([51000, 51800, 50200, 51300, 51000, 50000])
+    ];
+    report.trades[(currency: 'EUR', security: 'ALP')] = [
+      {
+        'name': 'Achat test',
+        'date': isoDay(date),
+        'amount': '-102,00 €',
+        'amount_currency': 'EUR',
+        'currency': 'EUR',
+        'fee_decimal': '0.75',
+        'account': {'id': 'demo', 'name': 'Portefeuille démo'},
+      },
     ];
     for (final entry in report.securities.entries) {
       report.positionWallets[('demo', entry.key)] = entry.value.single;
@@ -639,6 +685,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ALP'), findsOneWidget);
       expect(find.text('NOVA'), findsOneWidget);
+      const fullName =
+          'Fonds indiciel international à capitalisation et réplication physique';
+      expect(find.text(fullName), findsNothing);
       final totalCard = find.ancestor(
           of: find.text('Valeur des positions · EUR'),
           matching: find.byType(SureCard));
@@ -688,20 +737,54 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('ALP'));
       await tester.pumpAndSettle();
+      expect(find.text(fullName), findsOneWidget);
       expect(find.text('PRU'), findsOneWidget);
+      expect(find.byType(DraggableScrollableSheet), findsNothing);
       await capture(tester, 'detail-${width.toInt()}');
-      final sheetList = find.descendant(
-          of: find.byType(DraggableScrollableSheet),
-          matching: find.byType(ListView));
-      await tester.drag(sheetList, const Offset(0, -320));
+      final detailList = find.byKey(const ValueKey('position-detail-scroll'));
+      final detailScroll = find.descendant(
+          of: detailList, matching: find.byType(Scrollable));
+      final priceChart = find.ancestor(
+          of: find.byKey(const ValueKey('position-price-plot')),
+          matching: find.byType(SureTimeSeriesChart));
+      await tester.scrollUntilVisible(priceChart, 180, scrollable: detailScroll);
+      expect(tester.widget<SureTimeSeriesChart>(priceChart).points
+          .map((point) => point.value), [80, 92, 103]);
+      final monthlyChart = tester.widget<SureTimeSeriesChart>(priceChart);
+      expect(monthlyChart.end!.difference(monthlyChart.start!).inDays, 29);
+      await tester.ensureVisible(find.text('7J'));
+      await tester.tap(find.text('7J'));
       await tester.pumpAndSettle();
-      await tester.drag(sheetList, const Offset(0, -320));
+      expect(tester.widget<SureTimeSeriesChart>(priceChart).points
+          .map((point) => point.value), [92, 103]);
+      final weeklyChart = tester.widget<SureTimeSeriesChart>(priceChart);
+      expect(weeklyChart.end!.difference(weeklyChart.start!).inDays, 6);
+      await tester.ensureVisible(find.byTooltip('Dates libres'));
+      await tester.tap(find.byTooltip('Dates libres'));
       await tester.pumpAndSettle();
+      expect(find.byType(DateRangePickerDialog), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      await tester.pumpAndSettle();
+      expect(priceChart, findsNothing);
+      await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Plus bas de la période'), 150,
+          scrollable: detailScroll);
+      expect(find.text('Plus haut de la période'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Bourse démo'), 150,
+          scrollable: detailScroll);
+      final advanced = find.text('Détails avancés & opérations');
+      await tester.scrollUntilVisible(advanced, 180, scrollable: detailScroll);
       await tester.tap(find.text('Détails avancés & opérations'));
       await tester.pumpAndSettle();
-      await tester.drag(sheetList, const Offset(0, -320));
-      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Date de position'), 140,
+          scrollable: detailScroll);
       expect(find.text('Date de position'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Achat test'), 140,
+          scrollable: detailScroll);
+      expect(find.textContaining('Frais d’opération · 0,75'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Répartition'));
@@ -719,17 +802,36 @@ void main() {
         await tester.pumpAndSettle();
       }
       final donut = find.byType(CashFlowDonutChart);
+      expect(find.text(fullName), findsNothing);
+      await tester.ensureVisible(find.text('ALP'));
+      await tester.tap(find.text('ALP'));
+      await tester.pumpAndSettle();
+      expect(find.text(fullName), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.widget<CashFlowDonutChart>(donut).selectedIndex, isNull);
+      await tester.ensureVisible(donut);
       final center = tester.getCenter(donut);
-      await tester.tapAt(center + const Offset(91, 0));
+      await tester.tapAt(center + const Offset(76, 0));
       await tester.pumpAndSettle();
-      expect(tester.widget<CashFlowDonutChart>(donut).selectedIndex, 0);
-      final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await pointer.addPointer(location: Offset.zero);
-      await pointer.moveTo(center - const Offset(91, 0));
+      expect(find.text(fullName), findsOneWidget);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(tester.widget<CashFlowDonutChart>(donut).selectedIndex, 1);
       await capture(tester, 'allocation-${width.toInt()}');
-      await pointer.removePointer();
+      await choice('Par titre', 'Par portefeuille');
+      await tester.ensureVisible(find.text('Portefeuille démo'));
+      await tester.tap(find.text('Portefeuille démo'));
+      await tester.pumpAndSettle();
+      expect(find.text('ALP'), findsOneWidget);
+      expect(find.text(fullName), findsNothing);
+      await tester.tap(find.text('ALP'));
+      await tester.pumpAndSettle();
+      expect(find.text(fullName), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await choice('Par portefeuille', 'Par titre');
       await tester.tap(find.text('Performance').first);
       await tester.pumpAndSettle();
       final plot = find.byKey(const ValueKey('portfolio-plot'));

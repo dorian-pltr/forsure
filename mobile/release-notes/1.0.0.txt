@@ -1,0 +1,4 @@
+• Independent SemVer 1.0.0 release (compatible with self-hosted Sure 2026.12+).
+• New Wealth Projections & FIRE simulator (100% on-device): pre-filled from your live invested wealth and 12-month cash flow, with real-time compound interest sliders, inflation-adjusted view, inflection point, FIRE / Coast FIRE / Lean FIRE / Fat FIRE milestones, saved scenarios, and Monte Carlo probability cones (P10 / P50 / P90).
+• New Position Market Panel in Invest: closing price charts, period low/high, security details (exchange, country, website), trade fees, and refined allocation & chart polish.
+• English FlareStore catalog (`ForSure` alongside `Sure Original`), updated GitHub documentation, and dedicated product roadmap.

@@ -31,6 +31,7 @@ class CashFlowDonutChart extends StatelessWidget {
     this.hidden = false,
     this.selectedIndex,
     this.onSelected,
+    this.onSegmentTap,
   });
 
   final List<DonutSegment> segments;
@@ -41,12 +42,13 @@ class CashFlowDonutChart extends StatelessWidget {
   final bool hidden;
   final int? selectedIndex;
   final ValueChanged<int?>? onSelected;
-  void _select(Offset position, double diameter) {
+  final ValueChanged<int>? onSegmentTap;
+
+  int? _segmentAt(Offset position, double diameter) {
     final delta = position - Offset(diameter / 2, diameter / 2);
     if (delta.distance < diameter / 2 - strokeWidth - 5 ||
         delta.distance > diameter / 2) {
-      onSelected?.call(null);
-      return;
+      return null;
     }
     final turn = (math.atan2(delta.dy, delta.dx) + math.pi / 2) % (2 * math.pi);
     final total =
@@ -59,11 +61,10 @@ class CashFlowDonutChart extends StatelessWidget {
           ? _DonutPainter._gap / 2
           : 0;
       if (turn >= start + gap && turn <= end - gap) {
-        onSelected?.call(i);
-        return;
+        return i;
       }
     }
-    onSelected?.call(null);
+    return null;
   }
 
   @override
@@ -92,19 +93,32 @@ class CashFlowDonutChart extends StatelessWidget {
         ),
       ),
     );
-    if (hidden || onSelected == null) return chart;
+    if (hidden || (onSelected == null && onSegmentTap == null)) return chart;
     return SizedBox.square(
         dimension: size,
         child: LayoutBuilder(builder: (context, box) {
-          void select(Offset p) => _select(p, box.maxWidth);
+          void select(Offset p) =>
+              onSelected?.call(_segmentAt(p, box.maxWidth));
           return MouseRegion(
               cursor: SystemMouseCursors.click,
-              onHover: (e) => select(e.localPosition),
-              onExit: (_) => onSelected!(null),
+              onHover:
+                  onSelected == null ? null : (e) => select(e.localPosition),
+              onExit: onSelected == null ? null : (_) => onSelected!(null),
               child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTapDown: (e) => select(e.localPosition),
-                  onHorizontalDragUpdate: (e) => select(e.localPosition),
+                  onTapDown: onSelected == null
+                      ? null
+                      : (e) => select(e.localPosition),
+                  onHorizontalDragUpdate: onSelected == null
+                      ? null
+                      : (e) => select(e.localPosition),
+                  onTapUp: onSegmentTap == null
+                      ? null
+                      : (e) {
+                          final index =
+                              _segmentAt(e.localPosition, box.maxWidth);
+                          if (index != null) onSegmentTap!(index);
+                        },
                   child: chart));
         }));
   }
