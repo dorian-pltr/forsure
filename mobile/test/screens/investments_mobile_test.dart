@@ -165,6 +165,67 @@ class _PartialFixtures extends _Fixtures {
   }
 }
 
+class _DatedPortfolio extends _Fixtures {
+  _DatedPortfolio() : super(date: dayOf(DateTime.now()));
+
+  final ready = Completer<void>();
+
+  DateTime get yesterday => date.subtract(const Duration(days: 1));
+
+  @override
+  Future<List<InvestmentAccount>> positions(String token) async {
+    final demo = (await super.positions(token)).single;
+    return [
+      InvestmentAccount(
+          Account(
+              id: 'demo',
+              name: demo.account.name,
+              balance: '1486',
+              cashBalanceCents: 600,
+              currency: 'EUR',
+              accountType: 'investment',
+              balanceDate: yesterday),
+          demo.positions),
+      InvestmentAccount(
+          Account(
+              id: 'cash',
+              name: 'Compte de test',
+              balance: '50',
+              cashBalanceCents: 5000,
+              currency: 'EUR',
+              accountType: 'crypto',
+              balanceDate: date),
+          []),
+    ];
+  }
+
+  @override
+  Future<PortfolioReport> report(List<InvestmentAccount> wallets, String token,
+      DateTime? start, DateTime end,
+      {bool Function()? cancelled}) async {
+    await ready.future;
+    final report = PortfolioReport();
+    final before = date.subtract(const Duration(days: 2));
+    const investment = (account: 'demo', currency: 'EUR');
+    const cash = (account: 'cash', currency: 'EUR');
+    report.cryptoInvested[investment] = [
+      ReturnDay(before, 145000, 147000),
+      ReturnDay(yesterday, 147000, 148000),
+    ];
+    report.cryptoInvested[cash] = [
+      for (final day in [before, yesterday, date]) ReturnDay(day, 0, 0),
+    ];
+    report.wallets[investment] = [
+      ReturnDay(before, 145600, 147600),
+      ReturnDay(yesterday, 147600, 148600),
+    ];
+    report.wallets[cash] = [
+      for (final day in [before, yesterday, date]) ReturnDay(day, 5000, 5000),
+    ];
+    return report;
+  }
+}
+
 void main() {
   test('every English message has a French catalog entry', () {
     Set<String> keys(String lang) =>
@@ -445,6 +506,73 @@ void main() {
     await tester.pumpAndSettle();
     await openDetails();
     expect(coverage, findsOneWidget);
+  });
+
+  testWidgets('Performance separates the current value from mixed closing dates',
+      (tester) async {
+    final service = _DatedPortfolio();
+    addTearDown(service.close);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth()),
+        ChangeNotifierProvider<PrivacyProvider>(
+            create: (_) => PrivacyProvider(initialHidden: false)),
+      ],
+      child: MaterialApp(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: SureTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: InvestmentsScreen(service: service),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final subtotal = find.ancestor(
+        of: find.text('Valeur des positions · EUR'),
+        matching: find.byType(SureCard));
+    final total = tester.widget<Text>(find.descendant(
+        of: subtotal, matching: find.byType(Text)).at(1)).data!;
+    await tester.tap(find.text('Performance').first);
+    await tester.pump();
+    await tester.tap(find.text('Inclure les liquidités'));
+    await tester.pump();
+    expect(find.text(total), findsOneWidget);
+    expect(find.textContaining('Valeur actuelle'), findsOneWidget);
+
+    service.ready.complete();
+    await tester.pumpAndSettle();
+    final chart = find.byType(SureTimeSeriesChart);
+    SureTimeSeriesChart series() => tester.widget<SureTimeSeriesChart>(chart);
+    expect(series().headline?.value, 1520);
+    expect(series().points.last.value, 1480);
+    expect(series().partialDateLabels.keys, [service.date]);
+    final plotFinder = find.byKey(const ValueKey('portfolio-plot'));
+    expect(
+        find.descendant(of: plotFinder, matching: find.byType(CustomPaint)),
+        paints
+          ..path(style: PaintingStyle.fill)
+          ..path(style: PaintingStyle.stroke)
+          ..line(style: PaintingStyle.stroke)
+          ..line(style: PaintingStyle.stroke));
+    final plot = tester.getRect(plotFinder);
+    await tester.tapAt(plot.centerRight - const Offset(2, 0));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Valeur actuelle'), findsNothing);
+    expect(find.textContaining('Données du '), findsOneWidget);
+    await tester.tapAt(plot.centerRight - const Offset(2, 0));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Valeur actuelle'), findsOneWidget);
+
+    await tester.tap(find.text('Inclure les liquidités'));
+    await tester.pumpAndSettle();
+    expect(series().headline?.value, 1570);
+    expect(series().points.last.value, 1536);
+    expect(find.textContaining('Liquidités partielles'), findsOneWidget);
   });
   for (final width in [320.0, 390.0]) {
     testWidgets('French investment tabs and chart gestures at $width points',

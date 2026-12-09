@@ -194,6 +194,32 @@ PeriodReturn combineSeries(List<List<ReturnDay>> series) {
 PeriodReturn combineSeriesUnion(List<List<ReturnDay>> series) =>
     _combineSeriesUnion(series, useObservedAccounts: false);
 
+/// Dates whose valuation includes an older close or a missing account.
+/// The value is the oldest close used, or null if an account has no close yet.
+Map<DateTime, DateTime?> partialPortfolioValueDates(
+    Iterable<DateTime> dates, List<List<ReturnDay>> series) {
+  final observed = [
+    for (final days in series) days.map((d) => d.date).toSet(),
+  ];
+  final lastClose = List<DateTime?>.filled(series.length, null);
+  final partial = <DateTime, DateTime?>{};
+  for (final date in dates) {
+    var oldest = date;
+    var missing = false;
+    for (var i = 0; i < observed.length; i++) {
+      if (observed[i].contains(date)) lastClose[i] = date;
+      final close = lastClose[i];
+      if (close == null) {
+        missing = true;
+      } else if (close.isBefore(oldest)) {
+        oldest = close;
+      }
+    }
+    if (missing || oldest != date) partial[date] = missing ? null : oldest;
+  }
+  return partial;
+}
+
 /// Estimates return using the accounts that have begun reporting. Once an
 /// account joins the curve, a missing or unreconciled mark still leaves a gap.
 List<ReturnPoint> estimateObservedPortfolioCurve(List<List<ReturnDay>> series) =>

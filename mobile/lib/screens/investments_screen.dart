@@ -11,6 +11,7 @@ import '../models/portfolio_history.dart';
 import '../services/portfolio_report.dart';
 import '../widgets/cash_flow_donut_chart.dart';
 import '../widgets/portfolio_curve.dart';
+import '../widgets/sure_time_series_chart.dart';
 import '../providers/auth_provider.dart';
 import '../providers/privacy_provider.dart';
 import '../models/account.dart';
@@ -913,9 +914,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       }
     } else {
       for (final e in byCurrency.entries) {
-        final subtotal =
-            PositionGroup.sumComplete(e.value.map((x) => x.value.value));
-        final complete = wallets.every((w) => w.positions != null);
+        final subtotal = _positionsValue(wallets, e.value.map((p) => p.value));
         assets.add(SureCard(
             margin: const EdgeInsets.only(bottom: 12),
             child:
@@ -923,15 +922,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               Text('${l.positionValue} · ${e.key}',
                   style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: 4),
-              Text(_money(complete ? subtotal : null, e.key, hidden),
+              Text(_money(subtotal, e.key, hidden),
                   style: SureMoney.tabular(
                       Theme.of(context).textTheme.headlineMedium)),
               if ((!isLoading && !_pullRefreshing) ||
                   report != null ||
                   _period == 4) ...[
                 const SizedBox(height: SureSpacing.xs),
-                _positionTotalReturn(e.key, e.value, complete ? subtotal : null,
-                    report, l, hidden),
+                _positionTotalReturn(
+                    e.key, e.value, subtotal, report, l, hidden),
               ],
             ])));
         final returns = {
@@ -951,8 +950,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           assets.add(_positionTile(p, l, hidden, report,
               performance: returns[p.key],
               isLoading: isLoading,
-              weight: complete &&
-                      subtotal != null &&
+              weight: subtotal != null &&
                       subtotal > 0 &&
                       p.value.value != null
                   ? p.value.value! / subtotal
@@ -965,6 +963,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     }
     if (groups.isEmpty) assets.add(Text(l.investmentsNoPositions));
     return assets;
+  }
+
+  double? _positionsValue(
+      List<InvestmentAccount> wallets, Iterable<PositionGroup> groups) {
+    if (wallets.any((w) => w.positions == null)) return null;
+    return PositionGroup.sumComplete(groups.map((group) => group.value));
   }
 
   Widget _positionTotalReturn(
@@ -1684,6 +1688,61 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         _ratio(target / 100, hidden), _masked('$gap pp', hidden));
   }
 
+  ChartHeadline? _currentPortfolioValue(
+      String currency,
+      List<InvestmentAccount> wallets,
+      Iterable<PositionGroup> groups,
+      DateTime today,
+      AppLocalizations l) {
+    final value = _positionsValue(wallets, groups);
+    if (value == null) return null;
+    final cashAccounts = wallets
+        .where((w) => w.account.currency == currency)
+        .map((w) => w.account);
+    final holdingDates = [
+      for (final group in groups)
+        for (final lot in group.lots) dayOf(lot.holding.date),
+    ]..sort();
+    if (holdingDates.any((date) => date.isAfter(today))) return null;
+    final cashDates = [
+      for (final account in cashAccounts)
+        if (account.balanceDate case final date?)
+          if (!dayOf(date).isAfter(today)) dayOf(date),
+    ]..sort();
+    final date = holdingDates.lastOrNull ??
+        (_includeCash ? cashDates.lastOrNull : null);
+    var total = value;
+    var partialCash = false;
+    var hasCash = false;
+    if (_includeCash) {
+      for (final account in cashAccounts) {
+        final cents = account.cashBalanceCents;
+        final amount = cents == null
+            ? moneyValue(account.cashBalance)
+            : cents / minorScale(currency);
+        final balanceDate = account.balanceDate;
+        if (amount != null &&
+            balanceDate != null &&
+            dayOf(balanceDate) == date) {
+          total += amount;
+          hasCash = true;
+        } else {
+          partialCash = true;
+        }
+      }
+    }
+    if (groups.isEmpty && partialCash && !hasCash) return null;
+
+    return (
+      value: total,
+      caption: [
+        l.portfolioCurrentValue,
+        if (date != null) _shortRange(holdingDates.firstOrNull ?? date, date),
+        if (partialCash) l.portfolioPartialCash,
+      ].join(' · '),
+    );
+  }
+
   List<Widget> _performanceView(List<InvestmentAccount> wallets,
       AppLocalizations l, bool hidden, PortfolioReport? report,
       {bool isLoading = false, Widget? status}) {
@@ -1704,6 +1763,16 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       return report.wallets[key] ?? <ReturnDay>[];
     }
     final range = _range();
+    final showCurrent = !_rateCurve && range.$2 == dayOf(DateTime.now());
+    final selectedWallets = scope == null ? visible : [scope];
+    final currentGroups = showCurrent
+        ? groupPositions(selectedWallets)
+        : <PositionKey, PositionGroup>{};
+    final currencies = {
+      for (final w in selectedWallets) w.account.currency,
+      for (final key in currentGroups.keys) key.currency,
+    };
+    final valueLabel = investedOnly ? l.positionValue : l.portfolioTotalValue;
     final palette = SureColors.of(context).palette;
     return [
       // Single compact filter bar (wallet selector + type chips)
@@ -1793,15 +1862,17 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 .textTheme
                 .labelSmall
                 ?.copyWith(color: palette.textSecondary)),
-      if (status != null) status,
-      if (report != null)
-      for (final c in (scope == null
-          ? visible.map((w) => w.account.currency).toSet()
-          : {scope.account.currency}))
+      for (final c in currencies)
         Builder(builder: (context) {
-          final accounts = (scope == null ? visible : [scope])
-              .where((w) => w.account.currency == c)
-              .toList();
+          final accounts =
+              selectedWallets.where((w) => w.account.currency == c).toList();
+          final groups = currentGroups.entries
+              .where((entry) => entry.key.currency == c)
+              .map((entry) => entry.value);
+          final current = showCurrent &&
+                  (groups.isNotEmpty || !investedOnly || currentGroups.isEmpty)
+              ? _currentPortfolioValue(c, selectedWallets, groups, range.$2, l)
+              : null;
           final series = [
             for (final w in accounts)
               walletSeries((account: w.account.id, currency: c)),
@@ -1809,6 +1880,33 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final missingHistory = series.any((days) => days.isEmpty);
           final r = combineSeriesUnion(series);
           if (r.days.isEmpty) {
+            if (current != null) {
+              final theme = Theme.of(context).textTheme;
+              return SureCard(
+                margin: const EdgeInsets.only(top: SureSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(valueLabel, style: theme.labelLarge),
+                    Text(_money(current.value, c, hidden),
+                        style: SureMoney.tabular(theme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w600))),
+                    Text(current.caption,
+                        style: theme.bodySmall
+                            ?.copyWith(color: palette.textSecondary)),
+                    if (report != null && accounts.isNotEmpty) ...[
+                      const SizedBox(height: SureSpacing.sm),
+                      Text(
+                          investedOnly
+                              ? l.performanceMissingHoldingsHistory
+                              : l.performanceMissingPortfolioHistory,
+                          style: theme.bodySmall),
+                    ],
+                  ],
+                ),
+              );
+            }
+            if (report == null) return const SizedBox.shrink();
             return ListTile(
               title: Text(c),
               subtitle: Text(investedOnly
@@ -1820,9 +1918,24 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               _money(n == null ? null : n / minorScale(c), c, hidden);
           final years = r.days.map((d) => d.date.year).toSet();
           final first = r.days.first.date, last = r.days.last.date;
+          final partialDateLabels = _rateCurve
+              ? const <DateTime, String>{}
+              : partialPortfolioValueDates(r.days.map((d) => d.date), series)
+                  .map((date, oldest) {
+                  if (oldest == null) {
+                    return MapEntry(
+                        date, '${_date(date)} · ${l.portfolioPartialValue}');
+                  }
+                  final format = oldest.year == date.year
+                      ? DateFormat.MMMd(_locale)
+                      : DateFormat.yMMMd(_locale);
+                  return MapEntry(
+                      date,
+                      l.portfolioMixedDates(
+                          format.format(oldest), format.format(date)));
+                });
           int? cashAtClose;
-          if (_includeCash && !_rateCurve) {
-            final accounts = scope == null ? visible : [scope];
+          if (_includeCash && !_rateCurve && current == null && report != null) {
             final investedCloses = accounts
                 .where((w) => w.account.currency == c)
                 .map((w) => report
@@ -1879,6 +1992,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final hasPartialResult = r.gain == null && r.hasEstimatedReturn;
           final result = hasPartialResult ? r.partialReturn : r;
           final hasResult = !useEstimatedCurve && (r.gain != null || hasPartialResult);
+          final showResultDates = hasResult &&
+              (hasPartialResult ||
+                  result.days.first.date.isAfter(range.$1 ?? first) ||
+                  result.days.last.date.isBefore(range.$2));
           final historyDetails = incomplete
               ? IconButton(
                   key: const ValueKey('portfolio-history-details'),
@@ -1962,18 +2079,19 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                     isLoading: isLoading,
                                     skeletonWidth: 116,
                                   ),
-                                  Semantics(
-                                    label: hasPartialResult
-                                        ? l.performancePartialReturn
-                                        : null,
-                                    child: Text(
-                                      _shortRange(result.days.first.date,
-                                          result.days.last.date),
-                                      style: theme.labelSmall?.copyWith(
-                                        color: palette.textSecondary,
+                                  if (showResultDates)
+                                    Semantics(
+                                      label: hasPartialResult
+                                          ? l.performancePartialReturn
+                                          : null,
+                                      child: Text(
+                                        _shortRange(result.days.first.date,
+                                            result.days.last.date),
+                                        style: theme.labelSmall?.copyWith(
+                                          color: palette.textSecondary,
+                                        ),
                                       ),
                                     ),
-                                  ),
                                 ],
                               ],
                             ),
@@ -1999,9 +2117,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           connectEstimatedGaps: !showObservedCoverage,
                           headerAction:
                               useEstimatedCurve ? historyDetails : null,
-                          valueLabel: investedOnly
-                              ? l.positionValue
-                              : l.portfolioTotalValue,
+                          valueLabel: valueLabel,
+                          headline: current,
+                          partialDateLabels: partialDateLabels,
                           rate: _rateCurve,
                           currency: c,
                           scale: minorScale(c),
@@ -2055,6 +2173,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     ],
                   ]));
         }),
+      if (status != null) status,
       _performancePeriods(l),
     ];
   }

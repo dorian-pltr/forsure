@@ -1772,6 +1772,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get portfolioTotalValue => 'Portfolio value';
 
   @override
+  String get portfolioCurrentValue => 'Current value';
+
+  @override
+  String get portfolioPartialCash => 'Partial cash balances';
+
+  @override
+  String get portfolioPartialValue => 'Partial data';
+
+  @override
+  String portfolioMixedDates(String first, String last) {
+    return 'Data from $first to $last';
+  }
+
+  @override
   String get includeCash => 'Include cash';
 
   @override

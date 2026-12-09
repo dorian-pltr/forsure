@@ -1789,6 +1789,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String get portfolioTotalValue => 'Portföljvärde';
 
   @override
+  String get portfolioCurrentValue => 'Aktuellt värde';
+
+  @override
+  String get portfolioPartialCash => 'Ofullständiga likvida medel';
+
+  @override
+  String get portfolioPartialValue => 'Ofullständiga uppgifter';
+
+  @override
+  String portfolioMixedDates(String first, String last) {
+    return 'Uppgifter från $first till $last';
+  }
+
+  @override
   String get includeCash => 'Inkludera likvida medel';
 
   @override
