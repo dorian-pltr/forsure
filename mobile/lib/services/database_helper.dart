@@ -97,7 +97,7 @@ class DatabaseHelper {
 
       return await openDatabase(
         path,
-        version: 6,
+        version: 7,
         onCreate: _createDB,
         onUpgrade: _upgradeDB,
       );
@@ -273,18 +273,20 @@ class DatabaseHelper {
       }
     }
     if (oldVersion < 5) {
-      // An unacknowledged create has no server ID. A legacy 'failed' row
-      // with an ID is ambiguous; never issue a DELETE based on that alone.
-      await db.execute("""
-        UPDATE transactions SET sync_status = 'pending'
-        WHERE sync_status = 'failed' AND server_id IS NULL
-      """);
       for (final field in ['subtype TEXT','status TEXT','balance_cents INTEGER','balance_date TEXT','exclude_from_reports INTEGER']) {
         await db.execute('ALTER TABLE accounts ADD COLUMN $field');
       }
     }
     if (oldVersion < 6) {
       await _createApiCacheTable(db);
+    }
+    if (oldVersion < 7) {
+      // An unacknowledged create has no server ID. A legacy 'failed' row
+      // with an ID is ambiguous; never issue a DELETE based on that alone.
+      await db.execute("""
+        UPDATE transactions SET sync_status = 'pending'
+        WHERE sync_status = 'failed' AND server_id IS NULL
+      """);
     }
   }
 

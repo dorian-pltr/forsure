@@ -128,7 +128,7 @@ void main() {
           serverId: id,
           syncStatus: SyncStatus.failed);
     }
-    await db.setVersion(4);
+    await db.setVersion(6);
     await DatabaseHelper.instance.close();
     expect((await storage.getPendingTransactions()).single.id, isNull);
     expect(await storage.getPendingDeletes(), isEmpty);

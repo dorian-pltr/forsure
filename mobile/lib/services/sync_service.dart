@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/account.dart';
-import '../models/offline_transaction.dart';
 import '../models/transaction.dart';
 import 'offline_storage_service.dart';
 import 'transactions_service.dart';

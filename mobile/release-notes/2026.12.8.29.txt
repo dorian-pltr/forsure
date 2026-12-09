@@ -1,0 +1,4 @@
+• Les gains et pertes utilisent les mêmes badges en euros et en pourcentage dans Investissements.
+• Les courbes distinguent plus clairement les estimations et les périodes réellement couvertes.
+• La synchronisation reprend les opérations hors ligne après une coupure, avec une protection contre les doublons.
+• ForSure intègre la base Sure 2026.12.8.
