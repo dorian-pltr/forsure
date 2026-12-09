@@ -9,14 +9,25 @@
       "name": "ForSure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "v1.0.0 · Wealth, FIRE & investments for Sure",
+      "subtitle": "v1.0.1 · Wealth, FIRE & investments for Sure",
       "localizedDescription": "ForSure is an enhanced, independent iOS companion for self-hosted Sure (v2026.12+).\n\nWhat ForSure adds beyond Sure Original:\n• Invest hub: positions by security or wallet, weighted cost basis, allocation targets, interactive TWR/MWR performance curves and annual returns\n• Wealth Projections & FIRE simulator: pre-filled compound interest calculator, FIRE / Coast FIRE / Lean FIRE milestones, and Monte Carlo probability cones\n• Native iOS navigation (Liquid Glass on iOS 26), privacy mode, and 30-day offline read cache\n• Accounts, transactions, budgets with recurring bill matches, calendar, and cash flow\n\nConnect to your own Sure server and sign the unsigned IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/forsure/forsure-v1.0.0/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
-      "version": "1.0.0",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/forsure/forsure-v1.0.1/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "version": "1.0.1",
       "versionDate": "2026-12-09",
-      "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.0.0/ForSure-1.0.0-unsigned.ipa",
-      "size": 15735360,
+      "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.0.1/ForSure-1.0.1-unsigned.ipa",
+      "size": 15736733,
       "versions": [
+        {
+          "version": "1.0.1",
+          "buildVersion": "31",
+          "marketingVersion": "1.0.1",
+          "date": "2026-12-09",
+          "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.0.1/ForSure-1.0.1-unsigned.ipa",
+          "size": 15736733,
+          "minOSVersion": "15.0",
+          "sha256": "80dd4080e71ec16210be2b273d1f6b41ed37a96b4e191bf8bff9af0b83784768",
+          "localizedDescription": "v1.0.1 (Build 31) — • Invest: show reconciled partial period returns (with reconciled dates) on the Positions total card and Performance headline instead of \"Return unavailable\" whenever reconciled history is available.\n• Position detail: move the closing-price period filters underneath the chart using the exact same compact bar style as the Invest Performance screen.\n• Projections & FIRE: stack the purchasing-power tag underneath the projected headline to prevent overflow on narrow screens, and move the pre-filled status into the AppBar subtitle (matching other screens)."
+        },
         {
           "version": "1.0.0",
           "buildVersion": "30",
@@ -332,9 +343,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "30",
-      "marketingVersion": "1.0.0",
-      "versionDescription": "v1.0.0 (Build 30) — • Independent SemVer 1.0.0 release (compatible with self-hosted Sure 2026.12+).\n• New Wealth Projections & FIRE simulator (100% on-device): pre-filled from your live invested wealth and 12-month cash flow, with real-time compound interest sliders, inflation-adjusted view, inflection point, FIRE / Coast FIRE / Lean FIRE / Fat FIRE milestones, saved scenarios, and Monte Carlo probability cones (P10 / P50 / P90).\n• New Position Market Panel in Invest: closing price charts, period low/high, security details (exchange, country, website), trade fees, and refined allocation & chart polish.\n• English FlareStore catalog (`ForSure` alongside `Sure Original`), updated GitHub documentation, and dedicated product roadmap."
+      "buildVersion": "31",
+      "marketingVersion": "1.0.1",
+      "versionDescription": "v1.0.1 (Build 31) — • Invest: show reconciled partial period returns (with reconciled dates) on the Positions total card and Performance headline instead of \"Return unavailable\" whenever reconciled history is available.\n• Position detail: move the closing-price period filters underneath the chart using the exact same compact bar style as the Invest Performance screen.\n• Projections & FIRE: stack the purchasing-power tag underneath the projected headline to prevent overflow on narrow screens, and move the pre-filled status into the AppBar subtitle (matching other screens)."
     },
     {
       "name": "Sure Original",
