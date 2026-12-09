@@ -314,7 +314,7 @@
       "versionDescription": "Build 28 · 2026.11.30.28 — • Positions affiche le gain ou la perte totale en euros et en pourcentage pour la période choisie.\n• Performance reprend la valeur actuelle de Positions hors liquidités. Les segments en pointillés signalent des données de dates différentes ou incomplètes. Le détail s’affiche au toucher.\n• Les liquidités sont ajoutées à la date de valorisation, avec une indication si une partie manque.\n• Les noms de mois commencent par une majuscule dans Budget."
     },
     {
-      "name": "Sure Original",
+      "name": "Sure",
       "bundleIdentifier": "am.sure.original",
       "developerName": "Sure contributors",
       "subtitle": "Sure Finances · Alpha officielle",
