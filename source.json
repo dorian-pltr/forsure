@@ -8,14 +8,25 @@
       "name": "ForSure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 27 · Companion app for self-hosted Sure",
+      "subtitle": "Build 28 · Companion app for self-hosted Sure",
       "localizedDescription": "ForSure brings accounts, transactions, budgets and investment tracking to iPhone. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.27/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.28/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
       "version": "2026.11.30",
-      "versionDate": "2026-12-08",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.27/For-Sure-2026.11.30-27-unsigned.ipa",
-      "size": 15551844,
+      "versionDate": "2026-12-09",
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.28/For-Sure-2026.11.30-28-unsigned.ipa",
+      "size": 15556632,
       "versions": [
+        {
+          "version": "2026.11.30",
+          "buildVersion": "28",
+          "marketingVersion": "2026.11.30.28",
+          "date": "2026-12-09",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.28/For-Sure-2026.11.30-28-unsigned.ipa",
+          "size": 15556632,
+          "minOSVersion": "15.0",
+          "sha256": "2c1d76f9493415c9486e2578a836314d283cbe4daf4506780d8fd4e111cbf6c7",
+          "localizedDescription": "Build 28 · 2026.11.30.28 — • Positions affiche le gain ou la perte totale en euros et en pourcentage pour la période choisie.\n• Performance reprend la valeur actuelle de Positions hors liquidités. Les segments en pointillés signalent des données de dates différentes ou incomplètes. Le détail s’affiche au toucher.\n• Les liquidités sont ajoutées à la date de valorisation, avec une indication si une partie manque.\n• Les noms de mois commencent par une majuscule dans Budget."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "27",
@@ -298,9 +309,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "27",
-      "marketingVersion": "2026.11.30.27",
-      "versionDescription": "Build 27 · 2026.11.30.27 — • ForSure s’affiche désormais en un seul mot sur l’iPhone et dans FlareStore.\n• Le calendrier reprend les cartes et sélecteurs communs. Les jours sans mouvement restent sans montant. Un zéro indique un solde net nul.\n• Un toucher ouvre la journée en plein écran. Les lignes reprennent le style d’Activité et du Budget et ouvrent le détail de chaque transaction."
+      "buildVersion": "28",
+      "marketingVersion": "2026.11.30.28",
+      "versionDescription": "Build 28 · 2026.11.30.28 — • Positions affiche le gain ou la perte totale en euros et en pourcentage pour la période choisie.\n• Performance reprend la valeur actuelle de Positions hors liquidités. Les segments en pointillés signalent des données de dates différentes ou incomplètes. Le détail s’affiche au toucher.\n• Les liquidités sont ajoutées à la date de valorisation, avec une indication si une partie manque.\n• Les noms de mois commencent par une majuscule dans Budget."
     }
   ],
   "news": []
