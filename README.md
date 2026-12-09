@@ -1,9 +1,6 @@
 # ForSure
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="mobile/assets/icon/app_icon_dark.png">
-  <img src="mobile/assets/icon/app_icon.png" width="144" height="144" alt="ForSure">
-</picture>
+<img src="docs/screenshots/forsure-source.png" width="144" height="144" alt="ForSure artwork">
 
 ForSure is an iOS companion for self-hosted [Sure](https://github.com/we-promise/sure).
 This independent fork builds on Sure and Maybe Finance and is distributed under

@@ -2,6 +2,7 @@
   "name": "ForSure",
   "identifier": "am.sure.community.source",
   "description": "Unsigned iOS releases of ForSure, an independent companion for self-hosted Sure.",
+  "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-community/docs/screenshots/forsure-source.png",
   "website": "https://github.com/dorian-pltr/sure",
   "apps": [
     {
