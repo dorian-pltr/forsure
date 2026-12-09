@@ -9,14 +9,25 @@
       "name": "ForSure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "Build 28 · Companion app for self-hosted Sure",
+      "subtitle": "Build 29 · Companion app for self-hosted Sure",
       "localizedDescription": "ForSure brings accounts, transactions, budgets and investment tracking to iPhone. Connect to your own Sure server and sign the IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.11.30.28/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
-      "version": "2026.11.30",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure/ios-2026.12.8.29/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "version": "2026.12.8",
       "versionDate": "2026-12-09",
-      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.11.30.28/For-Sure-2026.11.30-28-unsigned.ipa",
-      "size": 15556632,
+      "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.12.8.29/For-Sure-2026.12.8-29-unsigned.ipa",
+      "size": 15558443,
       "versions": [
+        {
+          "version": "2026.12.8",
+          "buildVersion": "29",
+          "marketingVersion": "2026.12.8.29",
+          "date": "2026-12-09",
+          "downloadURL": "https://github.com/dorian-pltr/sure/releases/download/ios-2026.12.8.29/For-Sure-2026.12.8-29-unsigned.ipa",
+          "size": 15558443,
+          "minOSVersion": "15.0",
+          "sha256": "ed406b9817657502de9cce007688c3c24c77ea3813c8f218bdcf269829c2d67f",
+          "localizedDescription": "Build 29 · 2026.12.8.29 — • Les gains et pertes utilisent les mêmes badges en euros et en pourcentage dans Investissements.\n• Les courbes distinguent plus clairement les estimations et les périodes réellement couvertes.\n• La synchronisation reprend les opérations hors ligne après une coupure, avec une protection contre les doublons.\n• ForSure intègre la base Sure 2026.12.8."
+        },
         {
           "version": "2026.11.30",
           "buildVersion": "28",
@@ -310,9 +321,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "28",
-      "marketingVersion": "2026.11.30.28",
-      "versionDescription": "Build 28 · 2026.11.30.28 — • Positions affiche le gain ou la perte totale en euros et en pourcentage pour la période choisie.\n• Performance reprend la valeur actuelle de Positions hors liquidités. Les segments en pointillés signalent des données de dates différentes ou incomplètes. Le détail s’affiche au toucher.\n• Les liquidités sont ajoutées à la date de valorisation, avec une indication si une partie manque.\n• Les noms de mois commencent par une majuscule dans Budget."
+      "buildVersion": "29",
+      "marketingVersion": "2026.12.8.29",
+      "versionDescription": "Build 29 · 2026.12.8.29 — • Les gains et pertes utilisent les mêmes badges en euros et en pourcentage dans Investissements.\n• Les courbes distinguent plus clairement les estimations et les périodes réellement couvertes.\n• La synchronisation reprend les opérations hors ligne après une coupure, avec une protection contre les doublons.\n• ForSure intègre la base Sure 2026.12.8."
     },
     {
       "name": "Sure",
