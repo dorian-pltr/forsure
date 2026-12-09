@@ -2176,4 +2176,157 @@ class AppLocalizationsEn extends AppLocalizations {
   String projectionsMonteCarloNote(int count) {
     return 'Based on $count log-normal market trajectories using your expected return and volatility.';
   }
+
+  @override
+  String get byType => 'By type';
+
+  @override
+  String get investmentsTools => 'Wealth tools';
+
+  @override
+  String get rebalanceShort => 'Smart DCA';
+
+  @override
+  String get rebalanceTitle => 'Smart DCA Rebalancing';
+
+  @override
+  String get rebalanceSubtitle =>
+      'Allocate your next contribution toward target weights without selling.';
+
+  @override
+  String get rebalanceContributionLabel => 'Contribution amount';
+
+  @override
+  String get rebalanceBuyOnly => 'Buy only';
+
+  @override
+  String get rebalanceFull => 'Full rebalance';
+
+  @override
+  String rebalanceTargetShort(String target) {
+    return 'target $target';
+  }
+
+  @override
+  String get concentrationTitle => 'Concentration';
+
+  @override
+  String concentrationSingleAlert(String label, String weight) {
+    return '$label represents $weight of your portfolio.';
+  }
+
+  @override
+  String concentrationTop3Alert(String weight) {
+    return 'Top 3 positions represent $weight of your portfolio.';
+  }
+
+  @override
+  String get moreFees => 'Fee Analyzer';
+
+  @override
+  String get moreFeesSubtitle => 'Paid fees, ETF TERs & compounded drag';
+
+  @override
+  String get feesTitle => 'Fee Analyzer';
+
+  @override
+  String get feesTabReal => 'Paid fees';
+
+  @override
+  String get feesTabOngoing => 'TER & Wrappers';
+
+  @override
+  String get feesTabDrag => 'Fee Drag';
+
+  @override
+  String get feesResetDefault => 'Reset default';
+
+  @override
+  String get feesTotalPaid => 'Total fees paid';
+
+  @override
+  String get feesTradingFees => 'Trading & brokerage';
+
+  @override
+  String get feesAccountBankFees => 'Account & bank fees';
+
+  @override
+  String get feesTradedVolume => 'Traded volume';
+
+  @override
+  String get feesVolumeRatio => 'Fee / volume';
+
+  @override
+  String get feesNoPaidFees => 'No fees recorded for this period.';
+
+  @override
+  String get feesByAccount => 'By account';
+
+  @override
+  String get feesBySecurity => 'By security';
+
+  @override
+  String feesEventCount(int count) {
+    return '$count fee(s)';
+  }
+
+  @override
+  String get feesWeightedRate => 'Weighted ongoing fee rate';
+
+  @override
+  String get feesEstimatedAnnualCost => 'Estimated yearly cost';
+
+  @override
+  String get feesTerVsWrapper => 'TER + Wrapper';
+
+  @override
+  String feesHighFeeAlert(int count) {
+    return '$count high-fee position(s) or wrapper(s) detected (≥ 0.50%/yr).';
+  }
+
+  @override
+  String get feesHoldingsTerHeader => 'Securities TER (tap to edit)';
+
+  @override
+  String get feesAccountsWrapperHeader => 'Account wrapper fees (tap to edit)';
+
+  @override
+  String get feesSourceCustom => 'Custom';
+
+  @override
+  String get feesSourceAuto => 'Auto TER';
+
+  @override
+  String get feesSourceUnset => 'Unset (0%)';
+
+  @override
+  String feesDragHeadline(int years) {
+    return 'Compounded cost of fees over $years years';
+  }
+
+  @override
+  String feesDragComparison(String current, String target) {
+    return 'Current $current vs target $target';
+  }
+
+  @override
+  String feesExtraFireDelay(int months) {
+    return 'This fee gap delays your FIRE target by about $months month(s).';
+  }
+
+  @override
+  String feesDragCurrentCurve(String rate) {
+    return 'Current ($rate)';
+  }
+
+  @override
+  String feesDragTargetCurve(String rate) {
+    return 'Target ($rate)';
+  }
+
+  @override
+  String get feesDragLostLabel => 'Lost to fees';
+
+  @override
+  String get feesTargetFeeRate => 'Target fee rate';
 }

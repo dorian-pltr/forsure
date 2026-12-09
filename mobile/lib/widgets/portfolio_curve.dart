@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/portfolio_history.dart';
-import 'sure_gain_badge.dart';
 import 'sure_time_series_chart.dart';
 
 class PortfolioCurve extends StatelessWidget {
@@ -79,13 +78,6 @@ class PortfolioCurve extends StatelessWidget {
         ...carriedDates,
         if (includeOpening && carriedDates.contains(first.date)) openingDate,
       },
-      valueBuilder: rate
-          ? (value) => SureGainBadge(
-                percent: value,
-                style: Theme.of(context).textTheme.headlineMedium,
-                textAlign: TextAlign.start,
-              )
-          : null,
       showEstimatedGaps: estimatedRange != null && connectEstimatedGaps,
       colorBySign: rate,
       openingLabel: openingLabel,

@@ -20,6 +20,7 @@ import '../models/account_holding.dart';
 import '../services/api_config.dart';
 import '../services/cache_repository.dart';
 import '../services/investments_service.dart';
+import '../services/rebalancing_engine.dart';
 import '../theme/sure_spacing.dart';
 import '../utils/money_masker.dart';
 import '../utils/finance_display.dart';
@@ -33,9 +34,14 @@ import '../widgets/sure_chip.dart';
 import '../theme/sure_colors.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_segmented_control.dart';
+import 'fee_analyzer_screen.dart';
 import 'projections_screen.dart';
 
 enum _View { positions, allocation, performance }
+
+enum _Grouping { security, wallet, type }
+
+enum _InvestTool { projections, fees }
 
 typedef _AllocationItem = ({
   String label,
@@ -79,7 +85,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   final _reportLoadedAt = <(DateTime?, DateTime), DateTime>{};
   final _expandedWallets = <String>{};
   int _revision = 0;
-  bool _byWallet = false, _rateCurve = false;
+  _Grouping _grouping = _Grouping.security;
+  bool _rateCurve = false;
   String? _allocationType;
   bool _includeCash = true;
   String? _performanceWallet;
@@ -282,8 +289,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     try {
       final preferences = await SharedPreferences.getInstance();
       if (!mounted) return;
+      final savedGrouping = preferences.getString('$key.grouping');
+      final legacyWallet = preferences.getBool('$key.wallet') ?? false;
       setState(() {
-        _byWallet = preferences.getBool('$key.wallet') ?? false;
+        _grouping = switch (savedGrouping) {
+          'wallet' => _Grouping.wallet,
+          'type' => _Grouping.type,
+          'security' => _Grouping.security,
+          _ => legacyWallet ? _Grouping.wallet : _Grouping.security,
+        };
         _includeCash = preferences.getBool('$key.cash') ?? true;
       });
       final text = preferences.getString(key);
@@ -422,14 +436,34 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   onRetry: positionsFailed ? _refresh : _retryHistory,
                 ),
                 actions: [
-                  IconButton(
-                    tooltip: l.projectionsTitle,
+                  PopupMenuButton<_InvestTool>(
+                    tooltip: l.investmentsTools,
                     icon: const Icon(Icons.auto_graph_outlined),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ProjectionsScreen(),
+                    onSelected: (value) {
+                      if (value == _InvestTool.projections) {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ProjectionsScreen(),
+                          ),
+                        );
+                      } else if (value == _InvestTool.fees) {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const FeeAnalyzerScreen(),
+                          ),
+                        );
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: _InvestTool.projections,
+                        child: Text(l.projectionsTitle),
                       ),
-                    ),
+                      PopupMenuItem(
+                        value: _InvestTool.fees,
+                        child: Text(l.feesTitle),
+                      ),
+                    ],
                   ),
                   ...(widget.appBarActions ??
                       [
@@ -652,13 +686,22 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     });
   }
 
-  Future<void> _group(bool wallet) async {
-    setState(() => _byWallet = wallet);
+  Future<void> _group(_Grouping grouping) async {
+    setState(() => _grouping = grouping);
     if (_targetsKey != null) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('$_targetsKey.wallet', wallet);
+      await prefs.setString('$_targetsKey.grouping', grouping.name);
+      await prefs.setBool(
+          '$_targetsKey.wallet', grouping == _Grouping.wallet);
     }
   }
+
+  String _accountTypeLabel(AppLocalizations l, String accountType) =>
+      switch (accountType) {
+        'crypto' => l.cryptoAccountType,
+        'investment' => l.investmentType,
+        _ => accountType,
+      };
 
   Future<void> _setIncludeCash(bool include) async {
     setState(() => _includeCash = include);
@@ -760,8 +803,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(spacing: SureSpacing.sm, children: [
               if (_view != _View.performance)
-                filter(Icons.layers_outlined, _byWallet,
-                    {false: l.bySecurity, true: l.byWallet}, _group),
+                filter(
+                    Icons.layers_outlined,
+                    _grouping,
+                    {
+                      _Grouping.security: l.bySecurity,
+                      _Grouping.wallet: l.byWallet,
+                      _Grouping.type: l.byType,
+                    },
+                    _group),
               if (_view != _View.allocation)
                 filter(
                     Icons.date_range_outlined,
@@ -778,7 +828,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       for (var y = year - 1; y >= year - 5; y--) y: '$y'
                     },
                     _selectPeriod),
-              if (_view == _View.positions && !_byWallet)
+              if (_view == _View.positions && _grouping == _Grouping.security)
                 filter(
                     Icons.sort,
                     _sort,
@@ -796,7 +846,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       (byCurrency[e.key.currency] ??= []).add(e);
     }
     final assets = <Widget>[];
-    if (_byWallet) {
+    if (_grouping == _Grouping.wallet) {
       final theme = Theme.of(context).textTheme;
       final palette = SureColors.of(context).palette;
       for (final w in wallets) {
@@ -896,6 +946,155 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       for (final e in groupPositions([w]).entries)
                         _positionTile(e, l, hidden, report, wallet: w),
                   ])));
+        }
+      }
+    } else if (_grouping == _Grouping.type) {
+      final theme = Theme.of(context).textTheme;
+      final palette = SureColors.of(context).palette;
+      final walletsByType = <String, List<InvestmentAccount>>{};
+      for (final w in wallets) {
+        (walletsByType[w.account.accountType] ??= []).add(w);
+      }
+      for (final entry in walletsByType.entries) {
+        final typeKey = entry.key;
+        final typeWallets = entry.value;
+        final typePositions = groupPositions(typeWallets);
+        final currencies = {
+          for (final w in typeWallets) w.account.currency,
+          for (final p in typePositions.keys) p.currency,
+        };
+        final singleCurrency = currencies.length == 1 ? currencies.single : null;
+        final subtotal = singleCurrency == null
+            ? null
+            : _positionsValue(
+                typeWallets,
+                typePositions.entries
+                    .where((p) => p.key.currency == singleCurrency)
+                    .map((p) => p.value),
+              );
+        final series = singleCurrency == null
+            ? <List<ReturnDay>>[]
+            : [
+                for (final w in typeWallets)
+                  if (report?.wallets[(
+                    account: w.account.id,
+                    currency: singleCurrency
+                  )]
+                      case final List<ReturnDay> days)
+                    days,
+              ];
+        final displayReturn = series.isEmpty
+            ? null
+            : combineSeriesUnion(series).availableReturn;
+        final periodLabel = displayReturn != null &&
+                displayReturn.hasReturn &&
+                !_coversSelectedPeriod(displayReturn)
+            ? _returnDates(displayReturn)
+            : l.periodGain;
+        final expandedKey = 'type:$typeKey';
+        final expanded = _expandedWallets.contains(expandedKey);
+        assets.add(SureCard(
+          margin: const EdgeInsets.only(bottom: SureSpacing.md),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          onTap: () => setState(() {
+            if (expanded) {
+              _expandedWallets.remove(expandedKey);
+            } else {
+              _expandedWallets.add(expandedKey);
+            }
+          }),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _accountTypeLabel(l, typeKey),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      periodLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.bodySmall
+                          ?.copyWith(color: palette.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: SureSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (singleCurrency != null)
+                      Text(
+                        _money(subtotal, singleCurrency, hidden),
+                        textAlign: TextAlign.end,
+                        style: SureMoney.tabular(theme.titleMedium),
+                      ),
+                    if (singleCurrency != null)
+                      _returnBadge(
+                        displayReturn,
+                        singleCurrency,
+                        hidden,
+                        style: theme.labelMedium,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 5),
+              Icon(
+                expanded
+                    ? Icons.keyboard_arrow_up
+                    : Icons.keyboard_arrow_down,
+                size: 20,
+                color: palette.textSubdued,
+              ),
+            ],
+          ),
+        ));
+        if (expanded) {
+          final sorted = typePositions.entries.toList()
+            ..sort((a, b) =>
+                (b.value.value ?? double.negativeInfinity)
+                    .compareTo(a.value.value ?? double.negativeInfinity));
+          assets.add(Padding(
+            padding: const EdgeInsets.only(
+                left: SureSpacing.lg, bottom: SureSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (sorted.isEmpty)
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: SureSpacing.md),
+                    child: Text(l.investmentsNoPositions),
+                  )
+                else
+                  for (final p in sorted)
+                    _positionTile(
+                      p,
+                      l,
+                      hidden,
+                      report,
+                      performance: combineSeriesUnion([
+                        for (final lot in p.value.lots)
+                          if (report?.positionWallets[(
+                            lot.wallet.account.id,
+                            p.key
+                          )]
+                              case final List<ReturnDay> days)
+                            days,
+                      ]),
+                    ),
+              ],
+            ),
+          ));
         }
       }
     } else {
@@ -1564,7 +1763,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   List<Widget> _allocation(List<InvestmentAccount> wallets,
       AppLocalizations l, bool hidden, PortfolioReport? report) {
     final types = wallets.map((w) => w.account.accountType).toSet();
-    final type = types.contains(_allocationType) ? _allocationType : null;
+    final type = _grouping == _Grouping.type
+        ? null
+        : (types.contains(_allocationType) ? _allocationType : null);
     final chosen = wallets
         .where((w) => type == null || w.account.accountType == type)
         .toList();
@@ -1578,6 +1779,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final grouped = <(String, String), _AllocationItem>{};
     final invalid = <String>{};
     final cashByCurrency = <String, double>{};
+    var cryptoTotalAll = 0.0;
+    var investmentsTotalAll = 0.0;
     for (final w in chosen) {
       final cb = moneyValue(w.account.cashBalance);
       if (cb != null && cb > 0) {
@@ -1597,15 +1800,27 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             invalid.add(c);
             continue;
           }
-          final key =
-              (c, _byWallet ? w.account.id : holdingKey(w.account.id, h));
+          if (w.account.accountType == 'crypto') {
+            cryptoTotalAll += n;
+          } else {
+            investmentsTotalAll += n;
+          }
+          final key = switch (_grouping) {
+            _Grouping.security => (c, holdingKey(w.account.id, h)),
+            _Grouping.wallet => (c, w.account.id),
+            _Grouping.type => (c, w.account.accountType),
+          };
+          final label = switch (_grouping) {
+            _Grouping.security =>
+              symbol.isEmpty ? l.accountDetailHoldingFallback : symbol,
+            _Grouping.wallet => w.account.name,
+            _Grouping.type => _accountTypeLabel(l, w.account.accountType),
+          };
           final old = grouped[key];
           final lots = old?.lots ?? <HoldingLot>[];
           lots.add((wallet: w, holding: h));
           grouped[key] = (
-            label: _byWallet
-                ? w.account.name
-                : (symbol.isEmpty ? l.accountDetailHoldingFallback : symbol),
+            label: label,
             ticker: symbol,
             value: (old?.value ?? 0) + n,
             lots: lots,
@@ -1616,7 +1831,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         if (!invalid.contains(e.key.$1)) (rows[e.key.$1] ??= []).add(e.value);
       }
     }
-    final compare = !_byWallet &&
+    final compare = _grouping == _Grouping.security &&
         type == null &&
         rows.length == 1 &&
         invalid.isEmpty &&
@@ -1627,7 +1842,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
     return [
-      if (types.length > 1) ...[
+      if (types.length > 1 && _grouping != _Grouping.type) ...[
         SureSegmentedControl<String>(
             selected: type ?? 'all',
             segments: [
@@ -1648,6 +1863,16 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             style: theme.bodySmall?.copyWith(color: palette.textSecondary),
           ),
         ),
+        if (compare)
+          TextButton.icon(
+            onPressed: () => _openSmartDcaSheet(
+              currency: rows.keys.first,
+              items: rows.values.first,
+              hidden: hidden,
+            ),
+            icon: const Icon(Icons.balance_outlined, size: 18),
+            label: Text(l.rebalanceShort),
+          ),
         if (_targetsKey != null)
           TextButton.icon(
               onPressed: _editTargets,
@@ -1655,7 +1880,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               label: Text(l.investmentsTargets)),
       ]),
       if (rows.isEmpty) Text(l.investmentsUnavailable),
-      if (!_byWallet && type == null && _targets.isNotEmpty && !compare)
+      if (_grouping == _Grouping.security &&
+          type == null &&
+          _targets.isNotEmpty &&
+          !compare)
         Text(l.investmentsTargetsUnavailable),
       for (final e in rows.entries)
         Builder(builder: (context) {
@@ -1730,15 +1958,205 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       subtitle: _targetText(l, t, 0, hidden),
                       trailing: Text(_ratio(0, hidden))),
             ]),
+            if (_grouping == _Grouping.security && items.length > 1) ...[
+              const SizedBox(height: SureSpacing.lg),
+              _buildConcentrationCard(
+                l: l,
+                hidden: hidden,
+                summary: RebalancingEngine.analyzeConcentration(
+                  holdings: [
+                    for (final item in items)
+                      (label: item.label, value: item.value),
+                  ],
+                  cryptoValue: cryptoTotalAll,
+                  investmentsValue: investmentsTotalAll,
+                ),
+              ),
+            ],
           ]);
         }),
     ];
   }
 
+  Widget _buildConcentrationCard({
+    required AppLocalizations l,
+    required bool hidden,
+    required ConcentrationSummary summary,
+  }) {
+    final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context).textTheme;
+    final hasAlert =
+        summary.highSingleConcentration || summary.highTop3Concentration;
+    return SureCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(l.concentrationTitle, style: theme.titleSmall),
+              ),
+              if (hasAlert)
+                Icon(Icons.warning_amber_rounded,
+                    size: 18, color: palette.warning),
+            ],
+          ),
+          const SizedBox(height: SureSpacing.sm),
+          Wrap(
+            spacing: SureSpacing.lg,
+            runSpacing: SureSpacing.xs,
+            children: [
+              if (summary.top1Label != null)
+                Text(
+                  'Top 1 (${summary.top1Label}): ${_ratio(summary.top1Weight, hidden)}',
+                  style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+                ),
+              if (summary.holdingCount >= 3)
+                Text(
+                  'Top 3: ${_ratio(summary.top3Weight, hidden)}',
+                  style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+                ),
+              if (summary.cryptoWeight > 0 && summary.investmentsWeight > 0)
+                Text(
+                  '${l.investmentType} ${_ratio(summary.investmentsWeight, hidden)} · ${l.cryptoAccountType} ${_ratio(summary.cryptoWeight, hidden)}',
+                  style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+                ),
+            ],
+          ),
+          if (hasAlert) ...[
+            const SizedBox(height: SureSpacing.xs),
+            Text(
+              summary.highSingleConcentration
+                  ? l.concentrationSingleAlert(
+                      summary.top1Label ?? '',
+                      _ratio(summary.top1Weight, hidden),
+                    )
+                  : l.concentrationTop3Alert(
+                      _ratio(summary.top3Weight, hidden),
+                    ),
+              style: theme.bodySmall?.copyWith(color: palette.warning),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openSmartDcaSheet({
+    required String currency,
+    required List<_AllocationItem> items,
+    required bool hidden,
+  }) async {
+    final values = <String, double>{
+      for (final item in items) item.ticker: item.value,
+    };
+    var contribution = 1000.0;
+    var buyOnly = true;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            final l = AppLocalizations.of(sheetContext);
+            final palette = SureColors.of(sheetContext).palette;
+            final theme = Theme.of(sheetContext).textTheme;
+            final plan = RebalancingEngine.compute(
+              currentValues: values,
+              targetsPercent: _targets,
+              contribution: contribution,
+              buyOnly: buyOnly,
+            );
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                SureSpacing.xl,
+                0,
+                SureSpacing.xl,
+                SureSpacing.xl + MediaQuery.viewInsetsOf(sheetContext).bottom,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.rebalanceTitle, style: theme.titleLarge),
+                    const SizedBox(height: SureSpacing.xs),
+                    Text(
+                      l.rebalanceSubtitle,
+                      style: theme.bodySmall
+                          ?.copyWith(color: palette.textSecondary),
+                    ),
+                    const SizedBox(height: SureSpacing.md),
+                    TextFormField(
+                      initialValue: contribution.toStringAsFixed(0),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: l.rebalanceContributionLabel,
+                        suffixText: currency,
+                      ),
+                      onChanged: (raw) {
+                        final parsed = double.tryParse(
+                          raw.trim().replaceAll(',', '.'),
+                        );
+                        if (parsed != null && parsed.isFinite && parsed >= 0) {
+                          setSheetState(() => contribution = parsed);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: SureSpacing.md),
+                    SureSegmentedControl<bool>(
+                      selected: buyOnly,
+                      onChanged: (v) => setSheetState(() => buyOnly = v),
+                      segments: [
+                        SureSegment(value: true, label: l.rebalanceBuyOnly),
+                        SureSegment(value: false, label: l.rebalanceFull),
+                      ],
+                    ),
+                    const SizedBox(height: SureSpacing.lg),
+                    SureListGroup(
+                      children: [
+                        for (final item in plan.items)
+                          SureListRow(
+                            title: item.ticker,
+                            subtitle:
+                                '${_ratio(item.currentWeight, hidden)} → ${_ratio(item.postWeight, hidden)} (${l.rebalanceTargetShort(_ratio(item.targetPercent / 100, hidden))})',
+                            trailing: Text(
+                              item.tradeAmount.abs() < 0.5
+                                  ? '—'
+                                  : '${item.tradeAmount > 0 ? '+' : ''}${_money(item.tradeAmount, currency, hidden)}',
+                              style: SureMoney.tabular(
+                                theme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: item.tradeAmount > 0.5
+                                      ? palette.success
+                                      : item.tradeAmount < -0.5
+                                          ? palette.destructive
+                                          : palette.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _openAllocationDetails(
       _AllocationItem item, PortfolioReport? report) {
     final positions = groupHoldingLots(item.lots);
-    final wallet = _byWallet ? item.lots.first.wallet : null;
+    final wallet =
+        _grouping == _Grouping.wallet ? item.lots.first.wallet : null;
 
     PeriodReturn performance(MapEntry<PositionKey, PositionGroup> position) =>
         combineSeriesUnion([

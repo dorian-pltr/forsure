@@ -3981,6 +3981,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Based on {count} log-normal market trajectories using your expected return and volatility.'**
   String projectionsMonteCarloNote(int count);
+
+  /// No description provided for @byType.
+  ///
+  /// In en, this message translates to:
+  /// **'By type'**
+  String get byType;
+
+  /// No description provided for @investmentsTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Wealth tools'**
+  String get investmentsTools;
+
+  /// No description provided for @rebalanceShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart DCA'**
+  String get rebalanceShort;
+
+  /// No description provided for @rebalanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart DCA Rebalancing'**
+  String get rebalanceTitle;
+
+  /// No description provided for @rebalanceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocate your next contribution toward target weights without selling.'**
+  String get rebalanceSubtitle;
+
+  /// No description provided for @rebalanceContributionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contribution amount'**
+  String get rebalanceContributionLabel;
+
+  /// No description provided for @rebalanceBuyOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy only'**
+  String get rebalanceBuyOnly;
+
+  /// No description provided for @rebalanceFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full rebalance'**
+  String get rebalanceFull;
+
+  /// No description provided for @rebalanceTargetShort.
+  ///
+  /// In en, this message translates to:
+  /// **'target {target}'**
+  String rebalanceTargetShort(String target);
+
+  /// No description provided for @concentrationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Concentration'**
+  String get concentrationTitle;
+
+  /// No description provided for @concentrationSingleAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} represents {weight} of your portfolio.'**
+  String concentrationSingleAlert(String label, String weight);
+
+  /// No description provided for @concentrationTop3Alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Top 3 positions represent {weight} of your portfolio.'**
+  String concentrationTop3Alert(String weight);
+
+  /// No description provided for @moreFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee Analyzer'**
+  String get moreFees;
+
+  /// No description provided for @moreFeesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid fees, ETF TERs & compounded drag'**
+  String get moreFeesSubtitle;
+
+  /// No description provided for @feesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee Analyzer'**
+  String get feesTitle;
+
+  /// No description provided for @feesTabReal.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid fees'**
+  String get feesTabReal;
+
+  /// No description provided for @feesTabOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'TER & Wrappers'**
+  String get feesTabOngoing;
+
+  /// No description provided for @feesTabDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee Drag'**
+  String get feesTabDrag;
+
+  /// No description provided for @feesResetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset default'**
+  String get feesResetDefault;
+
+  /// No description provided for @feesTotalPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Total fees paid'**
+  String get feesTotalPaid;
+
+  /// No description provided for @feesTradingFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Trading & brokerage'**
+  String get feesTradingFees;
+
+  /// No description provided for @feesAccountBankFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & bank fees'**
+  String get feesAccountBankFees;
+
+  /// No description provided for @feesTradedVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Traded volume'**
+  String get feesTradedVolume;
+
+  /// No description provided for @feesVolumeRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee / volume'**
+  String get feesVolumeRatio;
+
+  /// No description provided for @feesNoPaidFees.
+  ///
+  /// In en, this message translates to:
+  /// **'No fees recorded for this period.'**
+  String get feesNoPaidFees;
+
+  /// No description provided for @feesByAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'By account'**
+  String get feesByAccount;
+
+  /// No description provided for @feesBySecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'By security'**
+  String get feesBySecurity;
+
+  /// No description provided for @feesEventCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} fee(s)'**
+  String feesEventCount(int count);
+
+  /// No description provided for @feesWeightedRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Weighted ongoing fee rate'**
+  String get feesWeightedRate;
+
+  /// No description provided for @feesEstimatedAnnualCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated yearly cost'**
+  String get feesEstimatedAnnualCost;
+
+  /// No description provided for @feesTerVsWrapper.
+  ///
+  /// In en, this message translates to:
+  /// **'TER + Wrapper'**
+  String get feesTerVsWrapper;
+
+  /// No description provided for @feesHighFeeAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} high-fee position(s) or wrapper(s) detected (≥ 0.50%/yr).'**
+  String feesHighFeeAlert(int count);
+
+  /// No description provided for @feesHoldingsTerHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Securities TER (tap to edit)'**
+  String get feesHoldingsTerHeader;
+
+  /// No description provided for @feesAccountsWrapperHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Account wrapper fees (tap to edit)'**
+  String get feesAccountsWrapperHeader;
+
+  /// No description provided for @feesSourceCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get feesSourceCustom;
+
+  /// No description provided for @feesSourceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto TER'**
+  String get feesSourceAuto;
+
+  /// No description provided for @feesSourceUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Unset (0%)'**
+  String get feesSourceUnset;
+
+  /// No description provided for @feesDragHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Compounded cost of fees over {years} years'**
+  String feesDragHeadline(int years);
+
+  /// No description provided for @feesDragComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Current {current} vs target {target}'**
+  String feesDragComparison(String current, String target);
+
+  /// No description provided for @feesExtraFireDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'This fee gap delays your FIRE target by about {months} month(s).'**
+  String feesExtraFireDelay(int months);
+
+  /// No description provided for @feesDragCurrentCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Current ({rate})'**
+  String feesDragCurrentCurve(String rate);
+
+  /// No description provided for @feesDragTargetCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Target ({rate})'**
+  String feesDragTargetCurve(String rate);
+
+  /// No description provided for @feesDragLostLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost to fees'**
+  String get feesDragLostLabel;
+
+  /// No description provided for @feesTargetFeeRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Target fee rate'**
+  String get feesTargetFeeRate;
 }
 
 class _AppLocalizationsDelegate

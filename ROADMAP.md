@@ -5,7 +5,7 @@ Our guiding principle is **100% client-side wealth intelligence**: every feature
 
 ---
 
-## `v1.0.0` — Independent Launch & Wealth Projections *(Current)*
+## `v1.0.0` — Independent Launch & Wealth Projections *(Shipped)*
 - [x] Independent Semantic Versioning (`MAJOR.MINOR.PATCH`, tags `forsure-vX.Y.Z`) decoupled from Sure server CalVer
 - [x] Dedicated **Projections & FIRE** simulator pre-filled from live accounts and 12-month cash flow:
   - Interactive compound interest chart (initial capital, contributions, compound gains) with inflation-adjusted mode and inflection point
@@ -17,14 +17,15 @@ Our guiding principle is **100% client-side wealth intelligence**: every feature
 
 ---
 
-## `v1.1.0` — Fee Intelligence & Smart Rebalancing *(Next)*
-- [ ] **Fee Analyzer & Scanner**
+## `v1.1.0` — Fee Intelligence & Smart Rebalancing *(Current)*
+- [x] **Fee Analyzer & Scanner**
   - Automatic aggregation of actual trading fees (`trades.fee`) and bank fee transactions across 1M / YTD / 1Y / All-Time
   - Ongoing cost scanner: built-in ETF TER dictionary (editable per security) + annual wrapper fees per account (weighted TER & yearly cost)
   - **Fee Drag Simulator**: 10/20/30-year compounded cost comparison showing lost wealth and extra months to FIRE
-- [ ] **Smart DCA Rebalancing**
-  - Built directly on existing Invest allocation targets: enter this month's investment amount and compute exact buy-only allocations to close drift without selling
+- [x] **Smart DCA Rebalancing & Type Grouping**
+  - Built directly on existing Invest allocation targets: enter this month's investment amount and compute exact buy-only allocations to close drift without selling (plus full rebalance mode)
   - Concentration alerts (Top 1 / Top 3 weight, equities vs crypto split)
+  - Added **By type** grouping in Invest Positions & Allocation and aligned Performance Return & Value curve styling
 
 ---
 

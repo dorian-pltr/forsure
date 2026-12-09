@@ -6,6 +6,7 @@ import '../widgets/sure_list_group.dart';
 import 'calendar_screen.dart';
 import 'cash_flow_screen.dart';
 import 'chat_list_screen.dart';
+import 'fee_analyzer_screen.dart';
 import 'finance_activity_screen.dart';
 import 'projections_screen.dart';
 
@@ -76,6 +77,20 @@ class MoreScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) => const ProjectionsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                SureListRow(
+                  leading: _iconBadge(context, Icons.percent),
+                  title: l.moreFees,
+                  subtitle: l.moreFeesSubtitle,
+                  showChevron: true,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const FeeAnalyzerScreen(),
                       ),
                     );
                   },

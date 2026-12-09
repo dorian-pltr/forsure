@@ -2201,4 +2201,158 @@ class AppLocalizationsFr extends AppLocalizations {
   String projectionsMonteCarloNote(int count) {
     return 'Basé sur $count trajectoires de marché log-normales selon ton rendement et ta volatilité.';
   }
+
+  @override
+  String get byType => 'Par type';
+
+  @override
+  String get investmentsTools => 'Outils patrimoniaux';
+
+  @override
+  String get rebalanceShort => 'Smart DCA';
+
+  @override
+  String get rebalanceTitle => 'Rééquilibrage Smart DCA';
+
+  @override
+  String get rebalanceSubtitle =>
+      'Répartis ton prochain apport vers tes cibles sans rien vendre.';
+
+  @override
+  String get rebalanceContributionLabel => 'Montant à investir';
+
+  @override
+  String get rebalanceBuyOnly => 'Achat seul';
+
+  @override
+  String get rebalanceFull => 'Complet';
+
+  @override
+  String rebalanceTargetShort(String target) {
+    return 'cible $target';
+  }
+
+  @override
+  String get concentrationTitle => 'Concentration';
+
+  @override
+  String concentrationSingleAlert(String label, String weight) {
+    return '$label représente $weight de ton portefeuille.';
+  }
+
+  @override
+  String concentrationTop3Alert(String weight) {
+    return 'Le Top 3 représente $weight de ton portefeuille.';
+  }
+
+  @override
+  String get moreFees => 'Analyseur de frais';
+
+  @override
+  String get moreFeesSubtitle => 'Frais payés, TER des ETF & impact composé';
+
+  @override
+  String get feesTitle => 'Analyseur de frais';
+
+  @override
+  String get feesTabReal => 'Frais payés';
+
+  @override
+  String get feesTabOngoing => 'TER & Enveloppes';
+
+  @override
+  String get feesTabDrag => 'Impact composé';
+
+  @override
+  String get feesResetDefault => 'Valeur par défaut';
+
+  @override
+  String get feesTotalPaid => 'Total des frais payés';
+
+  @override
+  String get feesTradingFees => 'Courtage & échanges';
+
+  @override
+  String get feesAccountBankFees => 'Frais de compte & banque';
+
+  @override
+  String get feesTradedVolume => 'Volume échangé';
+
+  @override
+  String get feesVolumeRatio => 'Frais / volume';
+
+  @override
+  String get feesNoPaidFees => 'Aucun frais enregistré sur cette période.';
+
+  @override
+  String get feesByAccount => 'Par compte';
+
+  @override
+  String get feesBySecurity => 'Par titre';
+
+  @override
+  String feesEventCount(int count) {
+    return '$count frais';
+  }
+
+  @override
+  String get feesWeightedRate => 'Taux de frais courants pondéré';
+
+  @override
+  String get feesEstimatedAnnualCost => 'Coût annuel estimé';
+
+  @override
+  String get feesTerVsWrapper => 'TER + Enveloppe';
+
+  @override
+  String feesHighFeeAlert(int count) {
+    return '$count position(s) ou enveloppe(s) à frais élevés détectée(s) (≥ 0,50 %/an).';
+  }
+
+  @override
+  String get feesHoldingsTerHeader => 'TER par titre (toucher pour modifier)';
+
+  @override
+  String get feesAccountsWrapperHeader =>
+      'Frais d’enveloppe par compte (toucher pour modifier)';
+
+  @override
+  String get feesSourceCustom => 'Personnalisé';
+
+  @override
+  String get feesSourceAuto => 'TER auto';
+
+  @override
+  String get feesSourceUnset => 'Non défini (0 %)';
+
+  @override
+  String feesDragHeadline(int years) {
+    return 'Manque à gagner des frais sur $years ans';
+  }
+
+  @override
+  String feesDragComparison(String current, String target) {
+    return 'Actuel $current vs cible $target';
+  }
+
+  @override
+  String feesExtraFireDelay(int months) {
+    return 'Cet écart de frais retarde ton objectif FIRE d’environ $months mois.';
+  }
+
+  @override
+  String feesDragCurrentCurve(String rate) {
+    return 'Actuel ($rate)';
+  }
+
+  @override
+  String feesDragTargetCurve(String rate) {
+    return 'Cible ($rate)';
+  }
+
+  @override
+  String get feesDragLostLabel => 'Perdu en frais';
+
+  @override
+  String get feesTargetFeeRate => 'Taux de frais cible';
 }

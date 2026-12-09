@@ -2193,4 +2193,160 @@ class AppLocalizationsSv extends AppLocalizations {
   String projectionsMonteCarloNote(int count) {
     return 'Baserat på $count log-normala marknadsbanor med din avkastning och volatilitet.';
   }
+
+  @override
+  String get byType => 'Per typ';
+
+  @override
+  String get investmentsTools => 'Förmögenhetsverktyg';
+
+  @override
+  String get rebalanceShort => 'Smart DCA';
+
+  @override
+  String get rebalanceTitle => 'Smart DCA-ombalansering';
+
+  @override
+  String get rebalanceSubtitle =>
+      'Fördela ditt nästa sparande mot målvikter utan att sälja.';
+
+  @override
+  String get rebalanceContributionLabel => 'Belopp att investera';
+
+  @override
+  String get rebalanceBuyOnly => 'Endast köp';
+
+  @override
+  String get rebalanceFull => 'Full ombalansering';
+
+  @override
+  String rebalanceTargetShort(String target) {
+    return 'mål $target';
+  }
+
+  @override
+  String get concentrationTitle => 'Koncentration';
+
+  @override
+  String concentrationSingleAlert(String label, String weight) {
+    return '$label utgör $weight av din portfölj.';
+  }
+
+  @override
+  String concentrationTop3Alert(String weight) {
+    return 'Topp 3 utgör $weight av din portfölj.';
+  }
+
+  @override
+  String get moreFees => 'Avgiftsanalys';
+
+  @override
+  String get moreFeesSubtitle =>
+      'Betalda avgifter, ETF-TER & ränta-på-ränta-effekt';
+
+  @override
+  String get feesTitle => 'Avgiftsanalys';
+
+  @override
+  String get feesTabReal => 'Betalda avgifter';
+
+  @override
+  String get feesTabOngoing => 'TER & Konton';
+
+  @override
+  String get feesTabDrag => 'Avgiftseffekt';
+
+  @override
+  String get feesResetDefault => 'Återställ standard';
+
+  @override
+  String get feesTotalPaid => 'Totalt betalda avgifter';
+
+  @override
+  String get feesTradingFees => 'Courtage & handel';
+
+  @override
+  String get feesAccountBankFees => 'Konto- & bankavgifter';
+
+  @override
+  String get feesTradedVolume => 'Handlad volym';
+
+  @override
+  String get feesVolumeRatio => 'Avgift / volym';
+
+  @override
+  String get feesNoPaidFees => 'Inga avgifter registrerade för perioden.';
+
+  @override
+  String get feesByAccount => 'Per konto';
+
+  @override
+  String get feesBySecurity => 'Per värdepapper';
+
+  @override
+  String feesEventCount(int count) {
+    return '$count avgift(er)';
+  }
+
+  @override
+  String get feesWeightedRate => 'Viktad löpande avgift';
+
+  @override
+  String get feesEstimatedAnnualCost => 'Beräknad årskostnad';
+
+  @override
+  String get feesTerVsWrapper => 'TER + Konto';
+
+  @override
+  String feesHighFeeAlert(int count) {
+    return '$count innehav eller konto med hög avgift (≥ 0,50 %/år).';
+  }
+
+  @override
+  String get feesHoldingsTerHeader =>
+      'TER per värdepapper (tryck för att ändra)';
+
+  @override
+  String get feesAccountsWrapperHeader =>
+      'Årlig kontoavgift (tryck för att ändra)';
+
+  @override
+  String get feesSourceCustom => 'Anpassad';
+
+  @override
+  String get feesSourceAuto => 'Auto TER';
+
+  @override
+  String get feesSourceUnset => 'Ej angiven (0 %)';
+
+  @override
+  String feesDragHeadline(int years) {
+    return 'Sammansatt avgiftskostnad på $years år';
+  }
+
+  @override
+  String feesDragComparison(String current, String target) {
+    return 'Nuvarande $current mot mål $target';
+  }
+
+  @override
+  String feesExtraFireDelay(int months) {
+    return 'Avgiftsskillnaden försenar ditt FIRE-mål med ca $months månad(er).';
+  }
+
+  @override
+  String feesDragCurrentCurve(String rate) {
+    return 'Nuvarande ($rate)';
+  }
+
+  @override
+  String feesDragTargetCurve(String rate) {
+    return 'Mål ($rate)';
+  }
+
+  @override
+  String get feesDragLostLabel => 'Förlorat i avgifter';
+
+  @override
+  String get feesTargetFeeRate => 'Målavgift';
 }

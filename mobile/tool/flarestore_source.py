@@ -129,8 +129,9 @@ def main():
             app["localizedDescription"] = (
                 "ForSure is an enhanced, independent iOS companion for self-hosted Sure (v2026.12+).\n\n"
                 "What ForSure adds beyond Sure Original:\n"
-                "• Invest hub: positions by security or wallet, weighted cost basis, allocation targets, interactive TWR/MWR performance curves and annual returns\n"
-                "• Wealth Projections & FIRE simulator: pre-filled compound interest calculator, FIRE / Coast FIRE / Lean FIRE milestones, and Monte Carlo probability cones\n"
+                "• Invest hub: positions & allocation by security, wallet or type, weighted cost basis, Smart DCA rebalancing, concentration alerts, interactive TWR/MWR performance curves and market detail panel\n"
+                "• Fee Analyzer & Scanner: real paid trading/bank fees, ETF TER & account wrapper scanner, and 10/20/30-year compounded Fee Drag simulator\n"
+                "• Wealth Projections & FIRE simulator: pre-filled compound interest calculator, FIRE / Coast FIRE / Lean FIRE / Fat FIRE milestones, and Monte Carlo probability cones\n"
                 "• Native iOS navigation (Liquid Glass on iOS 26), privacy mode, and 30-day offline read cache\n"
                 "• Accounts, transactions, budgets with recurring bill matches, calendar, and cash flow\n\n"
                 "Connect to your own Sure server and sign the unsigned IPA before installing."
