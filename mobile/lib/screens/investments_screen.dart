@@ -820,6 +820,96 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   String _returnDates(PeriodReturn result) =>
       _shortRange(result.days.first.date, result.days.last.date);
 
+  Widget _positionGroupCard({
+    required String title,
+    required String? value,
+    required String? currency,
+    required List<List<ReturnDay>> series,
+    required AppLocalizations l,
+    required bool hidden,
+    required bool expanded,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context).textTheme;
+    final palette = SureColors.of(context).palette;
+    final full = combineSeriesUnion(series);
+    final exact = full.availableReturn;
+    var periodLabel = exact.hasReturn && !_coversSelectedPeriod(exact)
+        ? _returnDates(exact)
+        : l.periodGain;
+    double? estimatedRate;
+    String? estimateNote;
+    if (!_coversSelectedPeriod(full) || !full.hasReturn) {
+      final estimate = estimateObservedPortfolioCurve(series);
+      if (estimate.length >= 2 &&
+          (!exact.hasReturn ||
+              estimate.first.day.date.isBefore(exact.days.first.date) ||
+              estimate.last.day.date.isAfter(exact.days.last.date))) {
+        periodLabel =
+            _shortRange(estimate.first.day.date, estimate.last.day.date);
+        estimatedRate = estimate.last.rate;
+        estimateNote = series.any((days) =>
+                days.isEmpty || days.first.date.isAfter(full.days.first.date))
+            ? l.performanceObservedAccounts
+            : l.performancePartialReturn;
+      }
+    }
+
+    return SureCard(
+      margin: const EdgeInsets.only(bottom: SureSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            flex: 5,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.titleMedium),
+                const SizedBox(height: 2),
+                Text(periodLabel,
+                    style: theme.bodySmall
+                        ?.copyWith(color: palette.textSecondary)),
+              ],
+            ),
+          ),
+          if (currency != null && value != null) ...[
+            const SizedBox(width: SureSpacing.sm),
+            Flexible(
+              flex: 6,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(value,
+                      textAlign: TextAlign.end,
+                      style: SureMoney.tabular(theme.titleMedium)),
+                  if (estimatedRate == null)
+                    _returnBadge(exact, currency, hidden,
+                        style: theme.labelMedium)
+                  else
+                    SureGainBadge(
+                      percent: estimatedRate,
+                      label: l.chartEstimate,
+                      note: estimateNote,
+                      hidden: hidden,
+                      style: theme.labelMedium,
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(width: 5),
+          Icon(expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+              size: 20, color: palette.textSubdued),
+        ],
+      ),
+    );
+  }
+
   Widget _controls(AppLocalizations l) {
     final year = DateTime.now().year;
     Widget filter<T>(IconData icon, T current, Map<T, String> options,
@@ -901,68 +991,24 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       final theme = Theme.of(context).textTheme;
       final palette = SureColors.of(context).palette;
       for (final w in wallets) {
-        final c = w.account.currency,
-            days = report?.wallets[(
-              account: w.account.id,
-              currency: w.account.currency
-            )];
-        final displayReturn =
-            days == null ? null : PeriodReturn(days).availableReturn;
-        final periodLabel = displayReturn != null &&
-                displayReturn.hasReturn &&
-                !_coversSelectedPeriod(displayReturn)
-            ? _returnDates(displayReturn)
-            : l.periodGain;
+        final c = w.account.currency;
+        final days = report?.wallets[(account: w.account.id, currency: c)];
         final expanded = _expandedWallets.contains(w.account.id);
-        assets.add(SureCard(
-            margin: const EdgeInsets.only(bottom: SureSpacing.md),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        assets.add(_positionGroupCard(
+            title: w.account.name,
+            value: _masked(displayBalance(context, w.account), hidden),
+            currency: c,
+            series: [if (days != null) days],
+            l: l,
+            hidden: hidden,
+            expanded: expanded,
             onTap: () => setState(() {
                   if (expanded) {
                     _expandedWallets.remove(w.account.id);
                   } else {
                     _expandedWallets.add(w.account.id);
                   }
-                }),
-            child: Row(children: [
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(w.account.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.titleMedium),
-                    const SizedBox(height: 2),
-                    Text(periodLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.bodySmall
-                            ?.copyWith(color: palette.textSecondary)),
-                  ])),
-              const SizedBox(width: SureSpacing.md),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                    Text(_masked(displayBalance(context, w.account), hidden),
-                        textAlign: TextAlign.end,
-                        style: SureMoney.tabular(theme.titleMedium)),
-                    _returnBadge(
-                      displayReturn,
-                      c,
-                      hidden,
-                      style: theme.labelMedium,
-                    ),
-                  ])),
-              const SizedBox(width: 5),
-              Icon(
-                  expanded
-                      ? Icons.keyboard_arrow_up
-                      : Icons.keyboard_arrow_down,
-                  size: 20,
-                  color: palette.textSubdued),
-            ])));
+                })));
         if (expanded) {
           assets.add(Padding(
               padding: const EdgeInsets.only(
@@ -1000,8 +1046,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         }
       }
     } else if (_grouping == _Grouping.type) {
-      final theme = Theme.of(context).textTheme;
-      final palette = SureColors.of(context).palette;
       final walletsByType = <String, List<InvestmentAccount>>{};
       for (final w in wallets) {
         (walletsByType[w.account.accountType] ??= []).add(w);
@@ -1027,26 +1071,24 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             ? <List<ReturnDay>>[]
             : [
                 for (final w in typeWallets)
-                  if (report?.wallets[(
-                    account: w.account.id,
-                    currency: singleCurrency
-                  )]
-                      case final List<ReturnDay> days)
-                    days,
+                  report?.wallets[(
+                        account: w.account.id,
+                        currency: singleCurrency
+                      )] ??
+                      [],
               ];
-        final displayReturn = series.isEmpty
-            ? null
-            : combineSeriesUnion(series).availableReturn;
-        final periodLabel = displayReturn != null &&
-                displayReturn.hasReturn &&
-                !_coversSelectedPeriod(displayReturn)
-            ? _returnDates(displayReturn)
-            : l.periodGain;
         final expandedKey = 'type:$typeKey';
         final expanded = _expandedWallets.contains(expandedKey);
-        assets.add(SureCard(
-          margin: const EdgeInsets.only(bottom: SureSpacing.md),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        assets.add(_positionGroupCard(
+          title: _accountTypeLabel(l, typeKey),
+          value: singleCurrency == null
+              ? null
+              : _money(subtotal, singleCurrency, hidden),
+          currency: singleCurrency,
+          series: series,
+          l: l,
+          hidden: hidden,
+          expanded: expanded,
           onTap: () => setState(() {
             if (expanded) {
               _expandedWallets.remove(expandedKey);
@@ -1054,60 +1096,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               _expandedWallets.add(expandedKey);
             }
           }),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _accountTypeLabel(l, typeKey),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.titleMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      periodLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.bodySmall
-                          ?.copyWith(color: palette.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: SureSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (singleCurrency != null)
-                      Text(
-                        _money(subtotal, singleCurrency, hidden),
-                        textAlign: TextAlign.end,
-                        style: SureMoney.tabular(theme.titleMedium),
-                      ),
-                    if (singleCurrency != null)
-                      _returnBadge(
-                        displayReturn,
-                        singleCurrency,
-                        hidden,
-                        style: theme.labelMedium,
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 5),
-              Icon(
-                expanded
-                    ? Icons.keyboard_arrow_up
-                    : Icons.keyboard_arrow_down,
-                size: 20,
-                color: palette.textSubdued,
-              ),
-            ],
-          ),
         ));
         if (expanded) {
           final sorted = typePositions.entries.toList()
@@ -1882,8 +1870,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         if (!invalid.contains(e.key.$1)) (rows[e.key.$1] ??= []).add(e.value);
       }
     }
-    final compare = _grouping == _Grouping.security &&
-        type == null &&
+    final showsTargets = _grouping == _Grouping.security && type == null;
+    final compare = showsTargets &&
         rows.length == 1 &&
         invalid.isEmpty &&
         _targets.isNotEmpty &&
@@ -1924,17 +1912,14 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             icon: const Icon(Icons.balance_outlined, size: 18),
             label: Text(l.rebalanceShort),
           ),
-        if (_targetsKey != null)
+        if (showsTargets && _targetsKey != null)
           TextButton.icon(
               onPressed: _editTargets,
               icon: const Icon(Icons.tune, size: 18),
               label: Text(l.investmentsTargets)),
       ]),
       if (rows.isEmpty) Text(l.investmentsUnavailable),
-      if (_grouping == _Grouping.security &&
-          type == null &&
-          _targets.isNotEmpty &&
-          !compare)
+      if (showsTargets && _targets.isNotEmpty && !compare)
         Text(l.investmentsTargetsUnavailable),
       for (final e in rows.entries)
         Builder(builder: (context) {
@@ -2521,8 +2506,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final partial = r.gain == null || r.twr == null;
           final coversPeriod = r.coversPeriod(range.$1, range.$2);
           final incomplete = missingHistory || !coversPeriod || partial;
+          final changingScope = series
+              .any((days) => days.isEmpty || days.first.date.isAfter(first));
           final estimateObservedAccounts =
-              _rateCurve && investedOnly && incomplete;
+              _rateCurve && incomplete && (investedOnly || changingScope);
           var estimate = const <ReturnPoint>[];
           if (estimateObservedAccounts) {
             estimate = estimateObservedPortfolioCurve(series);
@@ -2534,11 +2521,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final chartPoints = useEstimatedCurve
               ? estimate
               : _rateCurve && partial && r.partialReturn.days.isNotEmpty
-              ? r.partialReturn.points
-              : r.points;
-          final verified = useEstimatedCurve
-              ? estimate.last
-              : r.points.where((p) => p.rate != null).lastOrNull;
+                  ? r.partialReturn.points
+                  : r.points;
+          final verified = chartPoints.where((p) => p.rate != null).lastOrNull;
           final affected = <(String, DateTime)>[];
           for (var index = 0; index < accounts.length; index++) {
             final unchecked = series[index].where((day) => !day.verified).firstOrNull;
@@ -2547,15 +2532,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             }
           }
           final theme = Theme.of(context).textTheme;
-          final showObservedCoverage =
-              useEstimatedCurve && estimateObservedAccounts;
           final coveredFrom =
-              showObservedCoverage ? estimate.first.day.date : first;
+              useEstimatedCurve ? estimate.first.day.date : first;
           final coveredThrough =
-              showObservedCoverage ? estimate.last.day.date : last;
-          final changingScope = showObservedCoverage &&
-              series.any((days) =>
-                  days.isEmpty || days.first.date.isAfter(coveredFrom));
+              useEstimatedCurve ? estimate.last.day.date : last;
           final result = r.availableReturn;
           final hasFullResult = coversPeriod && r.hasReturn;
           final hasPartialResult = !hasFullResult && result.hasReturn;
@@ -2582,15 +2562,16 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                   ? l.performanceMissingHoldingsHistory
                                   : l.performanceMissingPortfolioHistory,
                             ),
-                          if (showObservedCoverage)
-                            Text(l.performanceCoverage(estimate.length, expected))
+                          if (useEstimatedCurve)
+                            Text(l.performanceCoverage(
+                                estimate.length, expected))
                           else if (r.days.length < expected)
                             Text(l.performanceCoverage(r.days.length, expected)),
                           Text(
                             '${_date(coveredFrom)} – ${_date(coveredThrough)} · $c',
                             style: theme.bodySmall,
                           ),
-                          if (changingScope)
+                          if (useEstimatedCurve && changingScope)
                             Text(l.performanceObservedAccounts,
                                 style: theme.bodySmall)
                           else if (useEstimatedCurve)
@@ -2606,7 +2587,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                   textAlign: TextAlign.start),
                             ),
                           ],
-                          if (!showObservedCoverage &&
+                          if (!useEstimatedCurve &&
                               verified != null &&
                               verified.day.date != last)
                             Text(
@@ -2671,7 +2652,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           )),
                           points: chartPoints,
                           estimatedRange: useEstimatedCurve ? range : null,
-                          connectEstimatedGaps: !showObservedCoverage,
+                          connectEstimatedGaps: !estimateObservedAccounts,
                           headerAction:
                               useEstimatedCurve ? historyDetails : null,
                           valueLabel: valueLabel,

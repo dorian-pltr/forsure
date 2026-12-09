@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:sure_mobile/l10n/app_localizations.dart';
 import 'package:sure_mobile/models/account.dart';
@@ -42,8 +43,11 @@ class _Auth extends AuthProvider {
 }
 
 class _Fixtures extends InvestmentsService {
-  _Fixtures({DateTime? date, this.completeOneMonth = false})
-      : date = date ?? DateTime.utc(2026, 10, 5),
+  _Fixtures({
+    DateTime? date,
+    this.completeOneMonth = false,
+    this.accountType = 'investment',
+  })  : date = date ?? DateTime.utc(2026, 10, 5),
         super(
           client: MockClient(_marketResponse),
           cache: CacheRepository(persistence: MemoryCachePersistence()),
@@ -79,6 +83,7 @@ class _Fixtures extends InvestmentsService {
 
   final DateTime date;
   final bool completeOneMonth;
+  final String accountType;
   @override
   Future<List<InvestmentAccount>> positions(String token) async {
     return [
@@ -88,7 +93,7 @@ class _Fixtures extends InvestmentsService {
               name: 'Portefeuille démo',
               balance: '1520.00',
               currency: 'EUR',
-              accountType: 'investment'),
+              accountType: accountType),
           [
             for (final asset in [
               (
@@ -191,7 +196,7 @@ class _DelayedHistoryFixture extends _Fixtures {
 }
 
 class _PartialFixtures extends _Fixtures {
-  _PartialFixtures()
+  _PartialFixtures({super.accountType})
       : super(date: dayOf(DateTime.now()).subtract(const Duration(days: 30)));
 
   @override
@@ -444,7 +449,8 @@ void main() {
     expect(spinner, findsNothing);
     expect(find.text('ALP'), findsOneWidget);
   });
-  testWidgets('positions use earlier wallets while cash keeps common coverage',
+  testWidgets(
+      'estimated performance includes earlier wallets with or without cash',
       (tester) async {
     final service = _PartialFixtures();
     addTearDown(service.close);
@@ -510,8 +516,10 @@ void main() {
         find.descendant(of: chart, matching: find.text(text)));
     expect(chartText('Estimé').style!.fontSize,
         lessThan(chartText('Rendement').style!.fontSize!));
-    expect(estimated.showEstimatedGaps, isTrue);
+    expect(estimated.showEstimatedGaps, isFalse);
     expect(estimated.points.skip(1).map((point) => point.date), [
+      service.date,
+      service.date.add(const Duration(days: 1)),
       service.date.add(const Duration(days: 2)),
       service.date.add(const Duration(days: 4)),
     ]);
@@ -552,7 +560,7 @@ void main() {
     await tester.tap(find.text('Crypto').first);
     await tester.pumpAndSettle();
     await openDetails();
-    expect(find.textContaining('Historique · 3/'), findsOneWidget);
+    expect(find.textContaining('Historique · 2/'), findsOneWidget);
     await closeDetails();
     await tester.tap(find.text('Valeur').first);
     await tester.pumpAndSettle();
@@ -575,7 +583,61 @@ void main() {
     expect(coverage, findsOneWidget);
   });
 
-  testWidgets('Performance separates the current value from mixed closing dates',
+  testWidgets('the crypto group dates its estimate and keeps the badge compact',
+      (tester) async {
+    final service = _PartialFixtures(accountType: 'crypto');
+    addTearDown(service.close);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await loadPreviewFonts(tester);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth()),
+          ChangeNotifierProvider<PrivacyProvider>(
+              create: (_) => PrivacyProvider(initialHidden: false)),
+        ],
+        child: MaterialApp(
+            locale: const Locale('fr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: SureTheme.dark.copyWith(platform: TargetPlatform.iOS),
+            home: InvestmentsScreen(service: service))));
+    await tester.pumpAndSettle();
+
+    Future<void> choice(String current, String next) async {
+      await tester.tap(find.byTooltip(current));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byWidgetPredicate(
+          (w) => w is CheckedPopupMenuItem && w.child is Text &&
+              (w.child as Text).data == next));
+      await tester.pumpAndSettle();
+    }
+
+    await choice('Par titre', 'Par type');
+    await choice('1 mois', '3 mois');
+    final card =
+        find.ancestor(of: find.text('Crypto'), matching: find.byType(SureCard));
+    final badge =
+        find.descendant(of: card, matching: find.byType(SureGainBadge));
+    final summary = tester.widget<SureGainBadge>(badge);
+    final l = AppLocalizations.of(tester.element(badge));
+    final last = service.date.add(const Duration(days: 4));
+    final format = service.date.year == last.year
+        ? DateFormat.MMMd(l.localeName)
+        : DateFormat.yMMMd(l.localeName);
+    expect(find.text('${format.format(service.date)} – ${format.format(last)}'),
+        findsOneWidget);
+    expect(summary.label, l.chartEstimate);
+    expect(summary.amount, isNull);
+    expect(summary.percent, isNotNull);
+    expect(
+        tester.getSize(badge).width, lessThan(tester.getSize(card).width / 2));
+  });
+
+  testWidgets(
+      'Performance separates the current value from mixed closing dates',
       (tester) async {
     final service = _DatedPortfolio();
     addTearDown(service.close);
@@ -824,6 +886,11 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await capture(tester, 'allocation-${width.toInt()}');
+      await choice('Par titre', 'Par type');
+      expect(find.text('Objectifs de répartition'), findsNothing);
+      expect(find.byType(CashFlowDonutChart), findsOneWidget);
+      await choice('Par type', 'Par titre');
+      expect(find.text('Objectifs de répartition'), findsOneWidget);
       await choice('Par titre', 'Par portefeuille');
       await tester.ensureVisible(find.text('Portefeuille démo'));
       await tester.tap(find.text('Portefeuille démo'));
