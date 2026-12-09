@@ -9,6 +9,7 @@ import '../theme/sure_spacing.dart';
 import 'money_text.dart';
 
 typedef ChartPoint = ({DateTime date, double value});
+typedef ChartHeadline = ({double value, String caption});
 
 /// Daily values with a shared touch, pointer and accessibility interaction.
 class SureTimeSeriesChart extends StatefulWidget {
@@ -27,6 +28,8 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.headerAction,
     this.summary,
     this.openingLabel,
+    this.headline,
+    this.partialDateLabels = const {},
   }) : assert(points.length > 0);
 
   final String label;
@@ -45,6 +48,8 @@ class SureTimeSeriesChart extends StatefulWidget {
   /// A short note for a series that represents one observation.
   final String? summary;
   final String? openingLabel;
+  final ChartHeadline? headline;
+  final Map<DateTime, String> partialDateLabels;
 
   @override
   State<SureTimeSeriesChart> createState() => _SureTimeSeriesChartState();
@@ -70,7 +75,8 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
     final locale = Localizations.localeOf(context).toString();
     final selected = points.indexWhere((point) => point.date == _selectedDate);
     final active = selected < 0 ? points.length - 1 : selected;
-    final value = points[active].value;
+    final headline = selected < 0 ? widget.headline : null;
+    final value = headline?.value ?? points[active].value;
     final start = widget.start ?? points.first.date;
     final end = widget.end ?? points.last.date;
     final days = math.max(1, _day(end) - _day(start));
@@ -103,9 +109,11 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
       if (_selectedDate != next) setState(() => _selectedDate = next);
     }
 
-    String dateAt(int index) => index == 0 && widget.openingLabel != null
-        ? widget.openingLabel!
-        : stamp.format(points[index].date);
+    String dateAt(int index) =>
+        widget.partialDateLabels[points[index].date] ??
+        (index == 0 && widget.openingLabel != null
+            ? widget.openingLabel!
+            : stamp.format(points[index].date));
     String spoken(int index) =>
         '${dateAt(index)} · ${widget.formatValue(points[index].value)}';
 
@@ -133,7 +141,7 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
           else
             header,
           Text(widget.formatValue(value), style: valueStyle),
-          Text(dateAt(active), style: dateStyle),
+          Text(headline?.caption ?? dateAt(active), style: dateStyle),
         ],
         if (widget.summary case final String note) ...[
           const SizedBox(height: SureSpacing.sm),
@@ -143,7 +151,7 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
           if (!widget.compact)
             Text(widget.formatValue(high), style: theme.labelSmall),
           LayoutBuilder(builder: (context, box) {
-            void inspect(double x) {
+            void inspect(double x, {bool toggle = false}) {
               final day = _day(start) + (x / box.maxWidth).clamp(0, 1) * days;
               var best = 0;
               for (var i = 1; i < points.length; i++) {
@@ -152,7 +160,7 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
                   best = i;
                 }
               }
-              select(best);
+              select(toggle && selected == best ? null : best);
             }
 
             return Semantics(
@@ -173,7 +181,8 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
                 child: GestureDetector(
                   key: widget.plotKey,
                   behavior: HitTestBehavior.opaque,
-                  onTapDown: (event) => inspect(event.localPosition.dx),
+                  onTapUp: (event) => inspect(event.localPosition.dx,
+                      toggle: widget.headline != null),
                   onHorizontalDragUpdate: (event) =>
                       inspect(event.localPosition.dx),
                   onHorizontalDragEnd: (_) => select(null),
@@ -186,9 +195,10 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
                       low: low,
                       high: high,
                       color: chartColor,
-                      active: active,
+                      active: headline == null ? active : null,
                       grid: palette.borderSecondary,
                       showEstimatedGaps: widget.showEstimatedGaps,
+                      partialDates: widget.partialDateLabels.keys.toSet(),
                     ),
                     child: SizedBox(
                       width: double.infinity,
@@ -228,13 +238,16 @@ class _TimeSeriesPainter extends CustomPainter {
     required this.active,
     required this.grid,
     required this.showEstimatedGaps,
+    required this.partialDates,
   });
 
   final List<ChartPoint> points;
-  final int start, days, active;
+  final int start, days;
+  final int? active;
   final double low, high;
   final Color color, grid;
   final bool showEstimatedGaps;
+  final Set<DateTime> partialDates;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -249,9 +262,11 @@ class _TimeSeriesPainter extends CustomPainter {
               ? size.height / 2
               : (high - point.value) / (high - low) * (size.height - 8) + 4,
         );
-    final marker = position(points[active]);
-    canvas.drawLine(
-        Offset(marker.dx, 0), Offset(marker.dx, size.height), guide);
+    final marker = active == null ? null : position(points[active!]);
+    if (marker != null) {
+      canvas.drawLine(
+          Offset(marker.dx, 0), Offset(marker.dx, size.height), guide);
+    }
 
     final stroke = Paint()
       ..color = color
@@ -268,14 +283,19 @@ class _TimeSeriesPainter extends CustomPainter {
 
     var segmentStart = 0;
     for (var i = 1; i <= points.length; i++) {
-      if (i < points.length &&
-          _day(points[i].date) - _day(points[i - 1].date) == 1) {
-        continue;
-      }
+      final hasNext = i < points.length;
+      final adjacent =
+          hasNext && _day(points[i].date) - _day(points[i - 1].date) == 1;
+      final partial = hasNext &&
+          (partialDates.contains(points[i - 1].date) ||
+              partialDates.contains(points[i].date));
+      if (adjacent && !partial) continue;
 
       final first = position(points[segmentStart]);
       if (i - segmentStart == 1) {
-        canvas.drawCircle(first, 2, Paint()..color = color);
+        if (!partialDates.contains(points[segmentStart].date)) {
+          canvas.drawCircle(first, 2, Paint()..color = color);
+        }
       } else {
         final path = Path()..moveTo(first.dx, first.dy);
         for (var j = segmentStart + 1; j < i; j++) {
@@ -289,7 +309,7 @@ class _TimeSeriesPainter extends CustomPainter {
         canvas.drawPath(area, fill);
         canvas.drawPath(path, stroke);
       }
-      if (showEstimatedGaps && i < points.length) {
+      if (hasNext && (showEstimatedGaps || (adjacent && partial))) {
         final from = position(points[i - 1]);
         final to = position(points[i]);
         final distance = (to - from).distance;
@@ -303,8 +323,10 @@ class _TimeSeriesPainter extends CustomPainter {
       }
       segmentStart = i;
     }
-    canvas.drawCircle(marker, 7, Paint()..color = color.withValues(alpha: .15));
-    canvas.drawCircle(marker, 3.8, Paint()..color = color);
+    if (marker != null) {
+      canvas.drawCircle(marker, 7, Paint()..color = color.withValues(alpha: .15));
+      canvas.drawCircle(marker, 3.8, Paint()..color = color);
+    }
   }
 
   @override
@@ -317,5 +339,6 @@ class _TimeSeriesPainter extends CustomPainter {
       old.color != color ||
       old.grid != grid ||
       old.showEstimatedGaps != showEstimatedGaps ||
+      !setEquals(old.partialDates, partialDates) ||
       !listEquals(old.points, points);
 }

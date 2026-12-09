@@ -3244,6 +3244,30 @@ abstract class AppLocalizations {
   /// **'Portfolio value'**
   String get portfolioTotalValue;
 
+  /// No description provided for @portfolioCurrentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Current value'**
+  String get portfolioCurrentValue;
+
+  /// No description provided for @portfolioPartialCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial cash balances'**
+  String get portfolioPartialCash;
+
+  /// No description provided for @portfolioPartialValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial data'**
+  String get portfolioPartialValue;
+
+  /// No description provided for @portfolioMixedDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from {first} to {last}'**
+  String portfolioMixedDates(String first, String last);
+
   /// No description provided for @includeCash.
   ///
   /// In en, this message translates to:

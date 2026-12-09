@@ -12,6 +12,8 @@ class PortfolioCurve extends StatelessWidget {
     this.estimatedRange,
     this.connectEstimatedGaps = true,
     this.headerAction,
+    this.headline,
+    this.partialDateLabels = const {},
     required this.points,
     required this.rate,
     required this.currency,
@@ -23,6 +25,8 @@ class PortfolioCurve extends StatelessWidget {
   final (DateTime?, DateTime)? estimatedRange;
   final bool connectEstimatedGaps;
   final Widget? headerAction;
+  final ChartHeadline? headline;
+  final Map<DateTime, String> partialDateLabels;
   final List<ReturnPoint> points;
   final bool rate;
   final String currency, locale;
@@ -47,6 +51,9 @@ class PortfolioCurve extends StatelessWidget {
     final format = rate
         ? NumberFormat.decimalPercentPattern(locale: locale, decimalDigits: 2)
         : NumberFormat.simpleCurrency(locale: locale, name: currency);
+    final openingLabel = includeOpening
+        ? l.performanceOpening(DateFormat.yMMMd(locale).format(first.date))
+        : null;
 
     return SureTimeSeriesChart(
       label: rate ? l.chartReturn : (valueLabel ?? l.chartMarketValue),
@@ -59,11 +66,15 @@ class PortfolioCurve extends StatelessWidget {
           ? requestedEnd
           : lastPoint,
       headerAction: headerAction,
+      headline: headline,
+      partialDateLabels: {
+        ...partialDateLabels,
+        if (openingLabel != null && partialDateLabels.containsKey(first.date))
+          openingDate: '$openingLabel · ${l.portfolioPartialValue}',
+      },
       showEstimatedGaps: estimatedRange != null && connectEstimatedGaps,
       colorBySign: rate,
-      openingLabel: includeOpening
-          ? l.performanceOpening(DateFormat.yMMMd(locale).format(first.date))
-          : null,
+      openingLabel: openingLabel,
       formatValue: (value) =>
           '${rate && value > 0 ? '+' : ''}${format.format(value)}',
       summary: rate && verified.length == 1 && estimatedRange == null
