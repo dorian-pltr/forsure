@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sure_mobile/providers/categories_provider.dart';
+import 'package:sure_mobile/services/cache_repository.dart';
 
 /// Serves `GET /api/v1/categories` the way the API pages it: `per_page` outside
 /// 1..100 becomes 25, and categories are named `Category 001`, `Category 002`,
@@ -58,6 +59,8 @@ Future<CategoriesProvider> fetchCategories(MockClient client) {
 }
 
 void main() {
+  setUp(() => CacheRepository.instance.clearAll());
+
   test('loads every category when the family has more than 100', () async {
     final requests = <http.Request>[];
     final provider = await fetchCategories(
