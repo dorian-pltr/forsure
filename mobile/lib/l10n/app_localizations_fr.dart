@@ -273,12 +273,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get investmentsTargets => 'Objectifs de répartition';
 
   @override
-  String get investmentsTargetFormat =>
-      'Un symbole et un pourcentage par ligne, par exemple ABC=60';
+  String get investmentsAddTicker => 'Ajouter un symbole';
+
+  @override
+  String investmentsTargetsTotal(String weight) {
+    return '$weight sur 100 % répartis';
+  }
 
   @override
   String get investmentsInvalidTargets =>
-      'Chaque symbole doit être unique et les poids totaliser 100 %.';
+      'Saisis jusqu’à 100 symboles uniques et des poids qui totalisent 100 %.';
 
   @override
   String get investmentsTargetSaveError =>
@@ -2216,16 +2220,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rebalanceSubtitle =>
-      'Répartis ton prochain apport vers tes cibles sans rien vendre.';
+      'Simule les achats ou ventes pour te rapprocher de tes cibles.';
 
   @override
   String get rebalanceContributionLabel => 'Montant à investir';
 
   @override
-  String get rebalanceBuyOnly => 'Achat seul';
+  String get rebalanceBuyOnly => 'Achats seuls';
 
   @override
-  String get rebalanceFull => 'Complet';
+  String get rebalanceFull => 'Achats et ventes';
 
   @override
   String rebalanceTargetShort(String target) {

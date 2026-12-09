@@ -64,7 +64,7 @@ import 'app_localizations_sv.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -87,17 +87,17 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('fr'),
-    Locale('sv'),
+    Locale('sv')
   ];
 
   /// Application title shown in the OS task switcher.
@@ -598,16 +598,22 @@ abstract class AppLocalizations {
   /// **'Allocation targets'**
   String get investmentsTargets;
 
-  /// No description provided for @investmentsTargetFormat.
+  /// No description provided for @investmentsAddTicker.
   ///
   /// In en, this message translates to:
-  /// **'One ticker and percentage per line, e.g. ABC=60'**
-  String get investmentsTargetFormat;
+  /// **'Add a ticker'**
+  String get investmentsAddTicker;
+
+  /// No description provided for @investmentsTargetsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned {weight} of 100%'**
+  String investmentsTargetsTotal(String weight);
 
   /// No description provided for @investmentsInvalidTargets.
   ///
   /// In en, this message translates to:
-  /// **'Enter unique tickers with weights totaling 100%.'**
+  /// **'Use up to 100 unique tickers with weights totaling 100%.'**
   String get investmentsInvalidTargets;
 
   /// No description provided for @investmentsTargetSaveError.
@@ -4009,7 +4015,7 @@ abstract class AppLocalizations {
   /// No description provided for @rebalanceSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Allocate your next contribution toward target weights without selling.'**
+  /// **'Simulate how to move your portfolio toward your targets.'**
   String get rebalanceSubtitle;
 
   /// No description provided for @rebalanceContributionLabel.
@@ -4027,7 +4033,7 @@ abstract class AppLocalizations {
   /// No description provided for @rebalanceFull.
   ///
   /// In en, this message translates to:
-  /// **'Full rebalance'**
+  /// **'Buy and sell'**
   String get rebalanceFull;
 
   /// No description provided for @rebalanceTargetShort.
@@ -4276,9 +4282,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }

@@ -273,12 +273,16 @@ class AppLocalizationsSv extends AppLocalizations {
   String get investmentsTargets => 'Målfördelning';
 
   @override
-  String get investmentsTargetFormat =>
-      'En symbol och procentandel per rad, t.ex. ABC=60';
+  String get investmentsAddTicker => 'Lägg till en symbol';
+
+  @override
+  String investmentsTargetsTotal(String weight) {
+    return 'Fördelat $weight av 100 %';
+  }
 
   @override
   String get investmentsInvalidTargets =>
-      'Ange unika symboler med vikter som summerar till 100 %.';
+      'Ange upp till 100 unika symboler med vikter som summerar till 100 %.';
 
   @override
   String get investmentsTargetSaveError =>
@@ -2208,7 +2212,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get rebalanceSubtitle =>
-      'Fördela ditt nästa sparande mot målvikter utan att sälja.';
+      'Simulera köp och försäljningar för att närma dig dina målvikter.';
 
   @override
   String get rebalanceContributionLabel => 'Belopp att investera';
@@ -2217,7 +2221,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get rebalanceBuyOnly => 'Endast köp';
 
   @override
-  String get rebalanceFull => 'Full ombalansering';
+  String get rebalanceFull => 'Köp och sälj';
 
   @override
   String rebalanceTargetShort(String target) {

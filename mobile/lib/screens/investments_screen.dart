@@ -376,64 +376,122 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     return targets.isEmpty || (total - 100).abs() < 0.0001 ? targets : null;
   }
 
-  Future<void> _editTargets() async {
+  Future<void> _editTargets(Iterable<String> heldTickers) async {
     final key = _targetsKey;
     if (key == null) return;
     final l = AppLocalizations.of(context);
-    final initialValue = _targets.entries
-        .map((entry) => '${entry.key}=${entry.value}')
-        .join('\n');
-    final form = GlobalKey<FormState>();
-    String? saved;
-    final text = await showDialog<String>(
+    final tickers = {
+      ...heldTickers.where((ticker) => ticker.isNotEmpty),
+      ..._targets.keys
+    }.toList()
+      ..sort();
+    final weights = {
+      for (final ticker in tickers) ticker: _targets[ticker]?.toString() ?? ''
+    };
+    var pendingTicker = '';
+    var tickerFieldRevision = 0;
+    final validTicker = RegExp(r'^[A-Z0-9._-]{1,32}$');
+    final targets = await showDialog<Map<String, double>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.investmentsTargets),
-        content: Form(
-          key: form,
-          child: TextFormField(
-            initialValue: initialValue,
-            onSaved: (value) => saved = value,
-            keyboardType: TextInputType.multiline,
-            minLines: 3,
-            maxLines: 6,
-            decoration: InputDecoration(labelText: l.investmentsTargetFormat),
-            validator: (value) => _parseTargets(value ?? '') == null
-                ? l.investmentsInvalidTargets
-                : null,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) {
-                form.currentState!.save();
-                Navigator.pop(context, saved);
-              }
-            },
-            child: Text(l.commonSave),
-          ),
-        ],
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) {
+          final parsed = _parseTargets(weights.entries
+              .where((entry) => entry.value.trim().isNotEmpty)
+              .map((entry) => '${entry.key}=${entry.value.trim()}')
+              .join('\n'));
+          final canSave = parsed != null && parsed.length <= 100;
+          final total = weights.values.fold(0.0, (sum, value) {
+            final percent = double.tryParse(value.replaceAll(',', '.'));
+            return sum + (percent != null && percent.isFinite ? percent : 0);
+          });
+          final canAdd = validTicker.hasMatch(pendingTicker) &&
+              !weights.containsKey(pendingTicker);
+          void addTicker() {
+            if (!canAdd) return;
+            update(() {
+              weights[pendingTicker] = '';
+              pendingTicker = '';
+              tickerFieldRevision++;
+            });
+          }
+
+          return AlertDialog(
+            title: Text(l.investmentsTargets),
+            content: SizedBox(
+              width: 360,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.investmentsTargetsTotal(_ratio(total / 100, false))),
+                    if (!canSave) Text(l.investmentsInvalidTargets),
+                    for (final entry in weights.entries)
+                      Padding(
+                        padding: const EdgeInsets.only(top: SureSpacing.sm),
+                        child: TextFormField(
+                          key: ValueKey(entry.key),
+                          initialValue: entry.value,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration: InputDecoration(
+                              labelText: entry.key, suffixText: '%'),
+                          onChanged: (value) =>
+                              update(() => weights[entry.key] = value),
+                        ),
+                      ),
+                    const SizedBox(height: SureSpacing.sm),
+                    TextFormField(
+                      key: ValueKey(tickerFieldRevision),
+                      textCapitalization: TextCapitalization.characters,
+                      onChanged: (value) => update(
+                          () => pendingTicker = value.trim().toUpperCase()),
+                      onFieldSubmitted: (_) => addTicker(),
+                      decoration: InputDecoration(
+                        labelText: l.investmentsAddTicker,
+                        suffixIcon: IconButton(
+                          tooltip: l.investmentsAddTicker,
+                          onPressed: canAdd ? addTicker : null,
+                          icon: const Icon(Icons.add),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child:
+                    Text(MaterialLocalizations.of(context).cancelButtonLabel),
+              ),
+              FilledButton(
+                onPressed:
+                    canSave ? () => Navigator.pop(context, parsed) : null,
+                child: Text(l.commonSave),
+              ),
+            ],
+          );
+        },
       ),
     );
-    if (text == null || !mounted) return;
+    if (targets == null || !mounted) return;
     try {
+      final text = targets.entries
+          .map((entry) => '${entry.key}=${entry.value}')
+          .join('\n');
       final preferences = await SharedPreferences.getInstance();
       if (!await preferences.setString(key, text)) {
         throw const InvestmentLoadException();
       }
       if (!mounted) return;
-      final parsed = _parseTargets(text)!;
       setState(() {
         _targets
           ..clear()
-          ..addAll(parsed);
+          ..addAll(targets);
       });
-      unawaited(_pushTargetsToRemote(parsed));
+      unawaited(_pushTargetsToRemote(targets));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1871,13 +1929,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       }
     }
     final showsTargets = _grouping == _Grouping.security && type == null;
-    final compare = showsTargets &&
+    final canRebalance = showsTargets &&
         rows.length == 1 &&
         invalid.isEmpty &&
-        _targets.isNotEmpty &&
         rows.values.first.every((r) => r.ticker.isNotEmpty) &&
         rows.values.first.map((r) => r.ticker).toSet().length ==
             rows.values.first.length;
+    final compare = canRebalance && _targets.isNotEmpty;
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
     return [
@@ -1902,25 +1960,17 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             style: theme.bodySmall?.copyWith(color: palette.textSecondary),
           ),
         ),
-        if (compare)
-          TextButton.icon(
-            onPressed: () => _openSmartDcaSheet(
-              currency: rows.keys.first,
-              items: rows.values.first,
-              hidden: hidden,
-            ),
-            icon: const Icon(Icons.balance_outlined, size: 18),
-            label: Text(l.rebalanceShort),
-          ),
         if (showsTargets && _targetsKey != null)
-          TextButton.icon(
-              onPressed: _editTargets,
-              icon: const Icon(Icons.tune, size: 18),
-              label: Text(l.investmentsTargets)),
+          FilledButton.tonalIcon(
+              onPressed: () => _openSmartDcaSheet(
+                    currency: canRebalance ? rows.keys.first : null,
+                    items: rows.values.expand((items) => items).toList(),
+                    hidden: hidden,
+                  ),
+              icon: const Icon(Icons.balance_outlined, size: 18),
+              label: Text(l.rebalanceShort)),
       ]),
       if (rows.isEmpty) Text(l.investmentsUnavailable),
-      if (showsTargets && _targets.isNotEmpty && !compare)
-        Text(l.investmentsTargetsUnavailable),
       for (final e in rows.entries)
         Builder(builder: (context) {
           final items = e.value..sort((a, b) => b.value.compareTo(a.value));
@@ -2079,14 +2129,14 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   }
 
   Future<void> _openSmartDcaSheet({
-    required String currency,
+    required String? currency,
     required List<_AllocationItem> items,
     required bool hidden,
   }) async {
     final values = <String, double>{
       for (final item in items) item.ticker: item.value,
     };
-    var contribution = 1000.0;
+    double? contribution;
     var buyOnly = true;
 
     await showModalBottomSheet<void>(
@@ -2100,12 +2150,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             final l = AppLocalizations.of(sheetContext);
             final palette = SureColors.of(sheetContext).palette;
             final theme = Theme.of(sheetContext).textTheme;
-            final plan = RebalancingEngine.compute(
-              currentValues: values,
-              targetsPercent: _targets,
-              contribution: contribution,
-              buyOnly: buyOnly,
-            );
+            final entered = contribution;
+            final plan = currency == null || entered == null || _targets.isEmpty
+                ? null
+                : RebalancingEngine.compute(
+                    currentValues: values,
+                    targetsPercent: _targets,
+                    contribution: entered,
+                    buyOnly: buyOnly,
+                  );
             return Padding(
               padding: EdgeInsets.fromLTRB(
                 SureSpacing.xl,
@@ -2125,59 +2178,75 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       style: theme.bodySmall
                           ?.copyWith(color: palette.textSecondary),
                     ),
-                    const SizedBox(height: SureSpacing.md),
-                    TextFormField(
-                      initialValue: contribution.toStringAsFixed(0),
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(
-                        labelText: l.rebalanceContributionLabel,
-                        suffixText: currency,
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: () async {
+                          await _editTargets(values.keys);
+                          if (sheetContext.mounted) setSheetState(() {});
+                        },
+                        icon: const Icon(Icons.tune, size: 18),
+                        label: Text(l.investmentsTargets),
                       ),
-                      onChanged: (raw) {
-                        final parsed = double.tryParse(
-                          raw.trim().replaceAll(',', '.'),
-                        );
-                        if (parsed != null && parsed.isFinite && parsed >= 0) {
-                          setSheetState(() => contribution = parsed);
-                        }
-                      },
                     ),
-                    const SizedBox(height: SureSpacing.md),
-                    SureSegmentedControl<bool>(
-                      selected: buyOnly,
-                      onChanged: (v) => setSheetState(() => buyOnly = v),
-                      segments: [
-                        SureSegment(value: true, label: l.rebalanceBuyOnly),
-                        SureSegment(value: false, label: l.rebalanceFull),
-                      ],
-                    ),
-                    const SizedBox(height: SureSpacing.lg),
-                    SureListGroup(
-                      children: [
-                        for (final item in plan.items)
-                          SureListRow(
-                            title: item.ticker,
-                            subtitle:
-                                '${_ratio(item.currentWeight, hidden)} → ${_ratio(item.postWeight, hidden)} (${l.rebalanceTargetShort(_ratio(item.targetPercent / 100, hidden))})',
-                            trailing: Text(
-                              item.tradeAmount.abs() < 0.5
-                                  ? '—'
-                                  : '${item.tradeAmount > 0 ? '+' : ''}${_money(item.tradeAmount, currency, hidden)}',
-                              style: SureMoney.tabular(
-                                theme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: item.tradeAmount > 0.5
-                                      ? palette.success
-                                      : item.tradeAmount < -0.5
-                                          ? palette.destructive
-                                          : palette.textSecondary,
+                    if (currency == null) Text(l.investmentsTargetsUnavailable),
+                    if (currency != null && _targets.isNotEmpty) ...[
+                      TextFormField(
+                        initialValue: entered?.toString(),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration: InputDecoration(
+                          labelText: l.rebalanceContributionLabel,
+                          suffixText: currency,
+                        ),
+                        onChanged: (raw) {
+                          final parsed =
+                              double.tryParse(raw.trim().replaceAll(',', '.'));
+                          setSheetState(() => contribution =
+                              parsed != null && parsed.isFinite && parsed >= 0
+                                  ? parsed
+                                  : null);
+                        },
+                      ),
+                      const SizedBox(height: SureSpacing.md),
+                      SureSegmentedControl<bool>(
+                        selected: buyOnly,
+                        onChanged: (v) => setSheetState(() => buyOnly = v),
+                        segments: [
+                          SureSegment(value: true, label: l.rebalanceBuyOnly),
+                          SureSegment(value: false, label: l.rebalanceFull),
+                        ],
+                      ),
+                    ],
+                    if (plan != null && currency != null) ...[
+                      const SizedBox(height: SureSpacing.lg),
+                      SureListGroup(
+                        children: [
+                          for (final item in plan.items)
+                            SureListRow(
+                              title: item.ticker,
+                              subtitle:
+                                  '${_ratio(item.currentWeight, hidden)} → ${_ratio(item.postWeight, hidden)} (${l.rebalanceTargetShort(_ratio(item.targetPercent / 100, hidden))})',
+                              trailing: Text(
+                                item.tradeAmount.abs() <
+                                        .5 / minorScale(currency)
+                                    ? '—'
+                                    : '${item.tradeAmount > 0 ? '+' : ''}${_money(item.tradeAmount, currency, hidden)}',
+                                style: SureMoney.tabular(
+                                  theme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: item.tradeAmount > 0
+                                        ? palette.success
+                                        : item.tradeAmount < 0
+                                            ? palette.destructive
+                                            : palette.textSecondary,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

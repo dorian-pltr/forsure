@@ -270,12 +270,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get investmentsTargets => 'Allocation targets';
 
   @override
-  String get investmentsTargetFormat =>
-      'One ticker and percentage per line, e.g. ABC=60';
+  String get investmentsAddTicker => 'Add a ticker';
+
+  @override
+  String investmentsTargetsTotal(String weight) {
+    return 'Assigned $weight of 100%';
+  }
 
   @override
   String get investmentsInvalidTargets =>
-      'Enter unique tickers with weights totaling 100%.';
+      'Use up to 100 unique tickers with weights totaling 100%.';
 
   @override
   String get investmentsTargetSaveError =>
@@ -2191,7 +2195,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rebalanceSubtitle =>
-      'Allocate your next contribution toward target weights without selling.';
+      'Simulate how to move your portfolio toward your targets.';
 
   @override
   String get rebalanceContributionLabel => 'Contribution amount';
@@ -2200,7 +2204,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rebalanceBuyOnly => 'Buy only';
 
   @override
-  String get rebalanceFull => 'Full rebalance';
+  String get rebalanceFull => 'Buy and sell';
 
   @override
   String rebalanceTargetShort(String target) {
