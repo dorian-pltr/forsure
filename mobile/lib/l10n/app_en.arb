@@ -132,6 +132,8 @@
   "@investmentsQuantity": {"placeholders": {"quantity": {"type": "String"}}},
   "investmentsCost": "Avg. cost {cost}",
   "@investmentsCost": {"placeholders": {"cost": {"type": "String"}}},
+  "forSureSaveConflict": "These settings changed on Sure. Review the refreshed values and try again.",
+  "forSureSaveUnavailable": "Save failed. Connect to Sure and try again.",
   "investmentsTargets": "Allocation targets",
   "investmentsTargetAllocation": "Target allocation",
   "investmentsAddTicker": "Add an investment",

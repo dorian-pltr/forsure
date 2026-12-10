@@ -267,6 +267,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get forSureSaveConflict =>
+      'These settings changed on Sure. Review the refreshed values and try again.';
+
+  @override
+  String get forSureSaveUnavailable =>
+      'Save failed. Connect to Sure and try again.';
+
+  @override
   String get investmentsTargets => 'Allocation targets';
 
   @override

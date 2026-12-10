@@ -270,6 +270,14 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get forSureSaveConflict =>
+      'Inställningarna ändrades på Sure. Kontrollera de uppdaterade värdena och försök igen.';
+
+  @override
+  String get forSureSaveUnavailable =>
+      'Det gick inte att spara. Anslut till Sure och försök igen.';
+
+  @override
   String get investmentsTargets => 'Målfördelning';
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import '../services/api_config.dart';
 import '../services/cash_flow_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/forsure_state_sync.dart';
+import '../widgets/forsure_save_feedback.dart';
 import '../services/projection_storage.dart';
 import '../services/wealth_projection_engine.dart';
 import '../theme/sure_colors.dart';
@@ -78,6 +80,11 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
 
   ProjectionStorage? _storage;
   Timer? _syncDebounce;
+  ({ProjectionInputs inputs, int revision})? _pendingProjection;
+  late final _preferences =
+      widget.storage == null ? context.read<ForSurePreferences?>() : null;
+  String? _syncedScenarios;
+  bool _sendingProjection = false;
 
   @override
   void initState() {
@@ -88,6 +95,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           monthlyContribution: 500,
           monthlyExpenses: 2000,
         );
+    _preferences?.addListener(_applySyncedScenarios);
     _recompute(includeMonteCarlo: false);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
   }
@@ -95,6 +103,8 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
   @override
   void dispose() {
     _syncDebounce?.cancel();
+    unawaited(_sendProjectionDraft());
+    _preferences?.removeListener(_applySyncedScenarios);
     if (widget.cashFlowService == null) _cashFlowService.close();
     super.dispose();
   }
@@ -113,10 +123,15 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
 
   Future<void> _initialize() async {
     if (!mounted) return;
-    _storage = _resolveStorage();
+    if (_preferences == null) _storage = _resolveStorage();
     _readLiveAccounts();
 
-    final saved = await _storage?.loadScenarios() ?? const <ProjectionInputs>[];
+    final saved = _preferences?.state.projections ??
+        await _storage?.loadScenarios() ??
+        const <ProjectionInputs>[];
+    if (_preferences != null) {
+      _syncedScenarios = jsonEncode(_scenarioJson(saved));
+    }
     if (!mounted) return;
 
     if (widget.initialInputs == null) {
@@ -137,52 +152,57 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
 
     await _loadLiveCashFlow(
         applyIfFresh: widget.initialInputs == null && saved.isEmpty);
-    if (widget.storage == null && mounted) {
-      unawaited(_syncScenariosWithRemote(hadLocal: saved.isNotEmpty));
-    }
   }
 
-  Future<void> _syncScenariosWithRemote({required bool hadLocal}) async {
-    try {
-      final token = await context.read<AuthProvider>().getValidAccessToken();
-      if (token == null || !mounted) return;
-      final remote = await ForSureStateSync.instance
-          .fetchState(accessToken: token);
-      if (remote == null || !mounted) return;
-      if (!hadLocal && remote.projections.isNotEmpty) {
-        setState(() {
-          _scenarios = remote.projections;
-          _inputs = remote.projections.first;
-          _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
-        });
-        await _storage?.saveScenarios(remote.projections);
-      } else if (_scenarios.isNotEmpty && remote.projections.isEmpty) {
-        await ForSureStateSync.instance.pushPatch(
-          accessToken: token,
-          projections: _scenarios,
-        );
-      }
-    } catch (_) {
-      // Optional server sync never blocks local usage.
-    }
-  }
+  static List<Map<String, dynamic>> _scenarioJson(
+          List<ProjectionInputs> scenarios) =>
+      [for (final scenario in scenarios) scenario.toJson()];
 
-  void _scheduleRemotePush(List<ProjectionInputs> scenarios) {
-    if (widget.storage != null) return;
-    _syncDebounce?.cancel();
-    _syncDebounce = Timer(const Duration(milliseconds: 600), () async {
-      if (!mounted) return;
-      try {
-        final token = await context.read<AuthProvider>().getValidAccessToken();
-        if (token == null) return;
-        await ForSureStateSync.instance.pushPatch(
-          accessToken: token,
-          projections: scenarios,
-        );
-      } catch (_) {
-        // Ignore transient offline/server errors.
-      }
+  void _applySyncedScenarios() {
+    if (!mounted) return;
+    final scenarios = _preferences!.state.projections;
+    final signature = jsonEncode(_scenarioJson(scenarios));
+    if (_syncedScenarios == signature) return;
+    _syncedScenarios = signature;
+    setState(() {
+      _scenarios = scenarios;
+      if (_sendingProjection || _syncDebounce?.isActive == true) return;
+      final selected =
+          scenarios.where((value) => value.id == _inputs.id).firstOrNull;
+      _inputs = selected ?? scenarios.firstOrNull ?? _freshInputs();
+      _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
     });
+  }
+
+  ProjectionInputs _freshInputs() =>
+      widget.initialInputs ??
+      ProjectionInputs(
+        startingCapital: _liveInvestedWealth ?? _liveNetWorth ?? 10000,
+        monthlyContribution: _liveMonthlySavings ?? 500,
+        monthlyExpenses: _liveMonthlyExpenses ?? 2000,
+      );
+
+  Future<bool> _saveScenarios(List<ProjectionInputs> scenarios,
+      {int? expectedRevision}) async {
+    final preferences = _preferences;
+    if (preferences == null) {
+      await _storage?.saveScenarios(scenarios);
+      return true;
+    }
+    _sendingProjection = true;
+    final result = await preferences.save(
+        ForSureSection.projections, _scenarioJson(scenarios),
+        expectedRevision: expectedRevision ??
+            preferences.state.revision(ForSureSection.projections));
+    _sendingProjection = false;
+    if (mounted && result != ForSureSaveResult.saved) {
+      if (result == ForSureSaveResult.conflict) {
+        _syncedScenarios = null;
+        _applySyncedScenarios();
+      }
+      showForSureSaveFailure(context, result);
+    }
+    return result == ForSureSaveResult.saved;
   }
 
   void _readLiveAccounts() {
@@ -314,7 +334,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           }
           _liveMonthlyExpenses = avgExpenses;
           _liveMonthlySavings = avgSavings;
-          if (applyIfFresh) {
+          if (applyIfFresh && _scenarios.isEmpty) {
             _inputs = _inputs.copyWith(
               monthlyExpenses: avgExpenses != null
                   ? _roundToStep(avgExpenses, 50)
@@ -352,20 +372,50 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
     }
   }
 
-  Future<void> _persistActiveScenario(ProjectionInputs active) async {
-    if (_storage == null) return;
+  List<ProjectionInputs> _withScenario(ProjectionInputs active) {
     final list = List<ProjectionInputs>.from(_scenarios);
-    final idx = list.indexWhere((s) => s.id == active.id);
-    if (idx >= 0) {
-      list[idx] = active;
-    } else if (list.isEmpty) {
+    final index = list.indexWhere((s) => s.id == active.id);
+    if (list.isEmpty) {
       list.add(active);
     } else {
-      list[0] = active;
+      list[index < 0 ? 0 : index] = active;
     }
-    _scenarios = list;
-    await _storage!.saveScenarios(list);
-    _scheduleRemotePush(list);
+    return list;
+  }
+
+  Future<void> _persistActiveScenario(ProjectionInputs active) async {
+    final preferences = _preferences;
+    if (preferences == null) {
+      if (_storage == null) return;
+      _scenarios = _withScenario(active);
+      await _storage!.saveScenarios(_scenarios);
+      return;
+    }
+    _pendingProjection = (
+      inputs: active,
+      revision: preferences.state.revision(ForSureSection.projections)
+    );
+    _syncDebounce?.cancel();
+    _syncDebounce = Timer(const Duration(milliseconds: 450),
+        () => unawaited(_sendProjectionDraft()));
+  }
+
+  Future<void> _sendProjectionDraft() async {
+    final draft = _pendingProjection;
+    if (_sendingProjection || draft == null) return;
+    _pendingProjection = null;
+    final saved = await _saveScenarios(_withScenario(draft.inputs),
+        expectedRevision: draft.revision);
+    final next = _pendingProjection;
+    if (next == null) return;
+    final revision = _preferences!.state.revision(ForSureSection.projections);
+    if (saved &&
+        next.revision == draft.revision &&
+        revision == draft.revision + 1) {
+      // A newer drag in this screen can build on its own acknowledged write.
+      _pendingProjection = (inputs: next.inputs, revision: revision);
+    }
+    if (_syncDebounce?.isActive != true) unawaited(_sendProjectionDraft());
   }
 
   void _recompute({required bool includeMonteCarlo}) {
@@ -414,6 +464,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
   Future<void> _saveScenarioAs() async {
     final l = AppLocalizations.of(context);
     var draftName = '';
+    final revision = _preferences?.state.revision(ForSureSection.projections);
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -449,20 +500,28 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
         ..._scenarios,
       created,
     ];
+    _syncDebounce?.cancel();
+    _pendingProjection = null;
+    if (!await _saveScenarios(updated, expectedRevision: revision) || !mounted) {
+      return;
+    }
     setState(() {
-      _scenarios = updated;
-      _inputs = created;
+      _scenarios = _preferences?.state.projections ?? updated;
+      _inputs =
+          _scenarios.where((value) => value.id == created.id).firstOrNull ??
+              created;
       _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
     });
-    await _storage?.saveScenarios(updated);
-    _scheduleRemotePush(updated);
   }
 
   Future<void> _deleteScenario(ProjectionInputs scenario) async {
     if (scenario.id == ProjectionInputs.defaultScenarioId) return;
     final updated = _scenarios.where((s) => s.id != scenario.id).toList();
+    _syncDebounce?.cancel();
+    _pendingProjection = null;
+    if (!await _saveScenarios(updated) || !mounted) return;
     setState(() {
-      _scenarios = updated;
+      _scenarios = _preferences?.state.projections ?? updated;
       if (_inputs.id == scenario.id) {
         _inputs = updated.isNotEmpty
             ? updated.first
@@ -470,8 +529,6 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
         _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
       }
     });
-    await _storage?.saveScenarios(updated);
-    _scheduleRemotePush(updated);
   }
 
   Future<void> _editNumberDialog({

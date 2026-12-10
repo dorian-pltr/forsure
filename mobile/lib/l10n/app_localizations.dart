@@ -592,6 +592,18 @@ abstract class AppLocalizations {
   /// **'Avg. cost {cost}'**
   String investmentsCost(String cost);
 
+  /// No description provided for @forSureSaveConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'These settings changed on Sure. Review the refreshed values and try again.'**
+  String get forSureSaveConflict;
+
+  /// No description provided for @forSureSaveUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Save failed. Connect to Sure and try again.'**
+  String get forSureSaveUnavailable;
+
   /// No description provided for @investmentsTargets.
   ///
   /// In en, this message translates to:

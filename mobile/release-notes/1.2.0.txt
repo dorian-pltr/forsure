@@ -1,0 +1,3 @@
+• ForSure syncs allocation targets, FIRE scenarios, and custom fees with compatible Sure servers on launch, resume, and reconnection. Offline access uses the last confirmed settings.
+• Smart DCA now has a dedicated target allocation screen with a live chart, sliders, exact percentages, and a shortcut to use current weights.
+• Investment performance uses available history for newer wallets and labels estimates. Position cards show the dates covered and use more compact gain badges.

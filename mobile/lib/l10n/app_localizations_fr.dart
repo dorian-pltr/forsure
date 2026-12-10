@@ -270,6 +270,14 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get forSureSaveConflict =>
+      'Ces réglages ont changé sur Sure. Vérifie les valeurs actualisées puis réessaie.';
+
+  @override
+  String get forSureSaveUnavailable =>
+      'Enregistrement impossible. Connecte-toi à Sure puis réessaie.';
+
+  @override
   String get investmentsTargets => 'Objectifs de répartition';
 
   @override

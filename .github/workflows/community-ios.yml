@@ -39,8 +39,8 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 60
     env:
-      SURE_BUILD_VERSION: '1.1.0'
-      SURE_BUILD_NUMBER: '32'
+      SURE_BUILD_VERSION: '1.2.0'
+      SURE_BUILD_NUMBER: '33'
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
@@ -90,9 +90,22 @@ jobs:
           xcrun simctl boot "$SURE_SIMULATOR"
           ruby tool/ios-smoke/add_target.rb
           xcrun simctl bootstatus "$SURE_SIMULATOR" -b
-          xcodebuild -workspace ios/Runner.xcworkspace -scheme SureNavigation -configuration Debug \
-            -destination "id=$SURE_SIMULATOR" -parallel-testing-enabled NO \
-            -resultBundlePath "$RUNNER_TEMP/navigation.xcresult" ONLY_ACTIVE_ARCH=YES FLUTTER_TARGET=test/support/ios_navigation_fixture.dart test
+          smoke() {
+            xcodebuild -workspace ios/Runner.xcworkspace -scheme SureNavigation -configuration Debug \
+              -destination "id=$SURE_SIMULATOR" -parallel-testing-enabled NO \
+              -resultBundlePath "$RUNNER_TEMP/navigation.xcresult" ONLY_ACTIVE_ARCH=YES FLUTTER_TARGET=test/support/ios_navigation_fixture.dart test
+          }
+          set -o pipefail
+          if ! smoke 2>&1 | tee "$RUNNER_TEMP/navigation.log"; then
+            grep -Fq 'Timed out waiting for AX loaded notification' "$RUNNER_TEMP/navigation.log" || exit 1
+            if [ -d "$RUNNER_TEMP/navigation.xcresult" ]; then
+              mv "$RUNNER_TEMP/navigation.xcresult" "$RUNNER_TEMP/navigation-first.xcresult"
+            fi
+            xcrun simctl shutdown "$SURE_SIMULATOR"
+            xcrun simctl boot "$SURE_SIMULATOR"
+            xcrun simctl bootstatus "$SURE_SIMULATOR" -b
+            smoke
+          fi
       - name: Export simulator screenshots
         if: always()
         run: |

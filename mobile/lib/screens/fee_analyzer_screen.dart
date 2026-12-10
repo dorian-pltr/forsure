@@ -15,6 +15,7 @@ import '../providers/privacy_provider.dart';
 import '../services/api_config.dart';
 import '../services/fee_analysis_engine.dart';
 import '../services/forsure_state_sync.dart';
+import '../widgets/forsure_save_feedback.dart';
 import '../services/investments_service.dart';
 import '../services/portfolio_reader.dart';
 import '../services/portfolio_report.dart';
@@ -67,6 +68,8 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
 
   FeeRateConfig _config = const FeeRateConfig();
   FeeConfigStorage? _storage;
+  late final _preferences =
+      widget.storage == null ? context.read<ForSurePreferences?>() : null;
 
   List<InvestmentAccount> _wallets = const [];
   RealFeesSummary? _realFees;
@@ -87,6 +90,8 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
   @override
   void initState() {
     super.initState();
+    _preferences?.addListener(_applySyncedFees);
+    _config = _preferences?.state.feeConfig ?? _config;
     _wallets = widget.initialWallets ?? const [];
     _realFees = widget.initialRealFees;
     if (widget.currency != null) _currency = widget.currency!;
@@ -95,6 +100,7 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
 
   @override
   void dispose() {
+    _preferences?.removeListener(_applySyncedFees);
     _http.close();
     if (widget.investmentsService == null) _investmentsService.close();
     super.dispose();
@@ -114,7 +120,7 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
 
   Future<void> _initialize() async {
     if (!mounted) return;
-    _storage = _resolveStorage();
+    if (_preferences == null) _storage = _resolveStorage();
     if (widget.currency == null) {
       try {
         final ap = context.read<AccountsProvider>();
@@ -131,9 +137,6 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
     if (loadedConfig != null) {
       setState(() => _config = loadedConfig);
     }
-    if (widget.storage == null && mounted) {
-      unawaited(_syncFeeConfigWithRemote());
-    }
 
     if (widget.initialWallets == null) {
       await _loadWallets();
@@ -143,30 +146,8 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
     }
   }
 
-  Future<void> _syncFeeConfigWithRemote() async {
-    try {
-      final token = await _accessToken();
-      if (token == null || !mounted) return;
-      final remote = await ForSureStateSync.instance
-          .fetchState(accessToken: token);
-      if (remote == null || !mounted) return;
-      final localEmpty = _config.securityTerOverrides.isEmpty &&
-          _config.accountWrapperFees.isEmpty;
-      final remoteHasData =
-          remote.feeConfig.securityTerOverrides.isNotEmpty ||
-              remote.feeConfig.accountWrapperFees.isNotEmpty;
-      if (localEmpty && remoteHasData) {
-        setState(() => _config = remote.feeConfig);
-        await _storage?.save(remote.feeConfig);
-      } else if (!localEmpty && !remoteHasData) {
-        await ForSureStateSync.instance.pushPatch(
-          accessToken: token,
-          feeConfig: _config,
-        );
-      }
-    } catch (_) {
-      // Optional server sync never blocks local fee settings.
-    }
+  void _applySyncedFees() {
+    if (mounted) setState(() => _config = _preferences!.state.feeConfig);
   }
 
   Future<String?> _accessToken() async {
@@ -336,18 +317,17 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
   }
 
   Future<void> _saveConfig(FeeRateConfig next) async {
+    final preferences = _preferences;
+    if (preferences != null) {
+      final result = await preferences.save(ForSureSection.fees, next.toJson(),
+          expectedRevision: preferences.state.revision(ForSureSection.fees));
+      if (mounted && result != ForSureSaveResult.saved) {
+        showForSureSaveFailure(context, result);
+      }
+      return;
+    }
     setState(() => _config = next);
     await _storage?.save(next);
-    if (widget.storage == null) {
-      unawaited(() async {
-        final token = await _accessToken();
-        if (token == null) return;
-        await ForSureStateSync.instance.pushPatch(
-          accessToken: token,
-          feeConfig: next,
-        );
-      }());
-    }
   }
 
   Future<void> _editRateDialog({
@@ -358,6 +338,15 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
   }) async {
     final l = AppLocalizations.of(context);
     var draft = (currentRate * 100).toStringAsFixed(2);
+    final revision = _preferences?.state.revision(ForSureSection.fees);
+    bool stillCurrent() {
+      if (revision == _preferences?.state.revision(ForSureSection.fees)) {
+        return true;
+      }
+      showForSureSaveFailure(context, ForSureSaveResult.conflict);
+      return false;
+    }
+
     double? parse(String raw) {
       final parsed = double.tryParse(raw.trim().replaceAll(',', '.'));
       if (parsed == null || !parsed.isFinite) return null;
@@ -381,7 +370,7 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
             TextButton(
               onPressed: () {
                 Navigator.pop(context);
-                onReset();
+                if (stillCurrent()) onReset();
               },
               child: Text(l.feesResetDefault),
             ),
@@ -396,7 +385,7 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
         ],
       ),
     );
-    if (result != null && mounted) onSaved(result);
+    if (result != null && mounted && stillCurrent()) onSaved(result);
   }
 
   String _formatMoney(double value, {bool compact = false, int? decimals}) {

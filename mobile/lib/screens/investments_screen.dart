@@ -20,6 +20,7 @@ import '../models/account_holding.dart';
 import '../services/api_config.dart';
 import '../services/cache_repository.dart';
 import '../services/forsure_state_sync.dart';
+import '../widgets/forsure_save_feedback.dart';
 import '../services/investments_service.dart';
 import '../services/rebalancing_engine.dart';
 import '../theme/sure_spacing.dart';
@@ -68,6 +69,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   late final _service = widget.service ?? InvestmentsService();
   final _cache = CacheRepository.instance;
   late final _auth = context.read<AuthProvider>();
+  late final _preferences = context.read<ForSurePreferences?>();
   late final _targetsKey = _auth.user == null
       ? null
       : 'investment_targets.${ApiConfig.baseUrl}.${_auth.user!.id}';
@@ -103,12 +105,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   void initState() {
     super.initState();
     _positions = _loadPositions(reuseFreshCache: true);
+    _preferences?.addListener(_applySyncedTargets);
+    _targets.addAll(_preferences?.state.targets ?? {});
     _loadTargets();
     _cache.addInvalidationListener(_onCacheInvalidated);
   }
 
   @override
   void dispose() {
+    _preferences?.removeListener(_applySyncedTargets);
     _cache.removeInvalidationListener(_onCacheInvalidated);
     if (widget.service == null) _service.close();
     super.dispose();
@@ -302,79 +307,23 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         };
         _includeCash = preferences.getBool('$key.cash') ?? true;
       });
-      final text = preferences.getString(key);
+      final text = _preferences == null ? preferences.getString(key) : null;
       if (text != null && mounted) {
-        final targets = _parseTargets(text);
+        final targets = parseTargetPreferences(text);
         if (targets != null) setState(() => _targets.addAll(targets));
       }
     } catch (_) {
       // The positions are independent of this optional personal preference.
     }
-    if (widget.service == null && mounted) {
-      unawaited(_syncTargetsWithRemote(key));
-    }
   }
 
-  Future<void> _syncTargetsWithRemote(String key) async {
-    try {
-      final token = await _auth.getValidAccessToken();
-      if (token == null || !mounted) return;
-      final remote = await ForSureStateSync.instance
-          .fetchState(accessToken: token);
-      if (remote == null || !mounted) return;
-      if (_targets.isEmpty && remote.targets.isNotEmpty) {
-        final serialized = remote.targets.entries
-            .map((e) => '${e.key}=${e.value}')
-            .join('\n');
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(key, serialized);
-        if (!mounted) return;
-        setState(() {
-          _targets
-            ..clear()
-            ..addAll(remote.targets);
-        });
-      } else if (_targets.isNotEmpty && remote.targets.isEmpty) {
-        await ForSureStateSync.instance.pushPatch(
-          accessToken: token,
-          targets: Map<String, double>.from(_targets),
-        );
-      }
-    } catch (_) {
-      // Optional server sync never blocks local preferences.
-    }
-  }
-
-  Future<void> _pushTargetsToRemote(Map<String, double> targets) async {
-    if (widget.service != null) return;
-    try {
-      final token = await _auth.getValidAccessToken();
-      if (token == null) return;
-      await ForSureStateSync.instance.pushPatch(
-        accessToken: token,
-        targets: targets,
-      );
-    } catch (_) {
-      // Optional server sync never blocks local saves.
-    }
-  }
-
-  static Map<String, double>? _parseTargets(String text) {
-    final targets = <String, double>{};
-    for (final line in text.split('\n').map((line) => line.trim())) {
-      if (line.isEmpty) continue;
-      final match =
-          RegExp(r'^([A-Za-z0-9._-]+)\s*=\s*(\d+(?:[.,]\d{1,2})?)\s*%?$')
-              .firstMatch(line);
-      if (match == null) return null;
-      final ticker = match[1]!.toUpperCase();
-      if (targets.containsKey(ticker)) return null;
-      final percent = double.parse(match[2]!.replaceAll(',', '.'));
-      if (percent > 100) return null;
-      targets[ticker] = percent;
-    }
-    final total = targets.values.fold<double>(0, (sum, value) => sum + value);
-    return targets.isEmpty || (total - 100).abs() < 0.0001 ? targets : null;
+  void _applySyncedTargets() {
+    if (!mounted) return;
+    setState(() {
+      _targets
+        ..clear()
+        ..addAll(_preferences!.state.targets);
+    });
   }
 
   Future<bool> _editTargets({
@@ -382,7 +331,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     Map<String, double>? currentValues,
   }) async {
     final key = _targetsKey;
-    if (key == null) return false;
+    final preferences = _preferences;
+    if (key == null && preferences == null) return false;
+    final revision = preferences?.state.revision(ForSureSection.targets);
     final l = AppLocalizations.of(context);
     final targets = await Navigator.of(context).push<Map<String, double>>(
       MaterialPageRoute(
@@ -394,12 +345,20 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       ),
     );
     if (targets == null || !mounted) return false;
+    if (preferences != null) {
+      final result = await preferences.save(ForSureSection.targets, targets,
+          expectedRevision: revision!);
+      if (mounted && result != ForSureSaveResult.saved) {
+        showForSureSaveFailure(context, result);
+      }
+      return result == ForSureSaveResult.saved;
+    }
     try {
       final text = targets.entries
           .map((entry) => '${entry.key}=${entry.value}')
           .join('\n');
       final preferences = await SharedPreferences.getInstance();
-      if (!await preferences.setString(key, text)) {
+      if (!await preferences.setString(key!, text)) {
         throw const InvestmentLoadException();
       }
       if (!mounted) return false;
@@ -408,7 +367,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           ..clear()
           ..addAll(targets);
       });
-      unawaited(_pushTargetsToRemote(targets));
       return true;
     } catch (_) {
       if (mounted) {
@@ -1879,7 +1837,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             style: theme.bodySmall?.copyWith(color: palette.textSecondary),
           ),
         ),
-        if (showsTargets && _targetsKey != null)
+        if (showsTargets && (_targetsKey != null || _preferences != null))
           FilledButton.tonalIcon(
               onPressed: () => _openSmartDcaSheet(
                     currency: canRebalance ? rows.keys.first : null,

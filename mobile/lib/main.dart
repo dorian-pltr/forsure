@@ -23,6 +23,7 @@ import 'services/api_config.dart';
 import 'services/cache_repository.dart';
 import 'services/offline_storage_service.dart';
 import 'services/connectivity_service.dart';
+import 'services/forsure_state_sync.dart';
 import 'services/log_service.dart';
 import 'services/preferences_service.dart';
 import 'services/telemetry_service.dart';
@@ -116,6 +117,17 @@ class _SessionDataProviders extends StatelessWidget {
     return MultiProvider(
       key: ValueKey(scope),
       providers: [
+        if (identity != null)
+          ChangeNotifierProvider(
+            lazy: false,
+            create: (context) => ForSurePreferences(
+              baseUrl: ApiConfig.baseUrl,
+              identity: identity,
+              accessToken: context.read<AuthProvider>().getValidAccessToken,
+              sessionActive: sessionActive,
+              connectivity: context.read<ConnectivityService>(),
+            )..refresh(),
+          ),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
         ChangeNotifierProvider(create: (_) => CategoriesProvider()),
         ChangeNotifierProvider(create: (_) => MerchantsProvider()),

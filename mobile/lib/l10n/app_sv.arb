@@ -42,6 +42,8 @@
   "investmentsSnapshot": "Innehav per {date}",
   "investmentsQuantity": "Antal {quantity}",
   "investmentsCost": "Snittkostnad {cost}",
+  "forSureSaveConflict": "Inställningarna ändrades på Sure. Kontrollera de uppdaterade värdena och försök igen.",
+  "forSureSaveUnavailable": "Det gick inte att spara. Anslut till Sure och försök igen.",
   "investmentsTargets": "Målfördelning",
   "investmentsTargetAllocation": "Målfördelning",
   "investmentsAddTicker": "Lägg till ett värdepapper",

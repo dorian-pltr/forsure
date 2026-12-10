@@ -10,6 +10,8 @@
   "investmentsAllocation": "Répartition",
   "investmentsPositions": "Positions",
   "investmentsPerformance": "Performance",
+  "forSureSaveConflict": "Ces réglages ont changé sur Sure. Vérifie les valeurs actualisées puis réessaie.",
+  "forSureSaveUnavailable": "Enregistrement impossible. Connecte-toi à Sure puis réessaie.",
   "investmentsTargets": "Objectifs de répartition",
   "investmentsTargetAllocation": "Répartition cible",
   "investmentsCost": "PRU {cost}",
