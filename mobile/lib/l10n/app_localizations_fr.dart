@@ -273,12 +273,39 @@ class AppLocalizationsFr extends AppLocalizations {
   String get investmentsTargets => 'Objectifs de répartition';
 
   @override
-  String get investmentsAddTicker => 'Ajouter un symbole';
+  String get investmentsTargetAllocation => 'Répartition cible';
+
+  @override
+  String get investmentsAddTicker => 'Ajouter un titre';
+
+  @override
+  String get investmentsTickerInvalid =>
+      'Saisis un symbole unique de 32 caractères maximum.';
+
+  @override
+  String get investmentsWeightInvalid =>
+      'Saisis un poids de 0 à 100 avec deux décimales au maximum.';
+
+  @override
+  String get investmentsUseCurrentWeights => 'Reprendre les poids actuels';
 
   @override
   String investmentsTargetsTotal(String weight) {
     return '$weight sur 100 % répartis';
   }
+
+  @override
+  String investmentsTargetsRemaining(String weight) {
+    return '$weight à répartir';
+  }
+
+  @override
+  String investmentsTargetsOver(String weight) {
+    return 'Retire $weight du total';
+  }
+
+  @override
+  String get investmentsClearTargets => 'Effacer les cibles';
 
   @override
   String get investmentsInvalidTargets =>

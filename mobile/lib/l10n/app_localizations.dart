@@ -598,17 +598,59 @@ abstract class AppLocalizations {
   /// **'Allocation targets'**
   String get investmentsTargets;
 
+  /// No description provided for @investmentsTargetAllocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Target allocation'**
+  String get investmentsTargetAllocation;
+
   /// No description provided for @investmentsAddTicker.
   ///
   /// In en, this message translates to:
-  /// **'Add a ticker'**
+  /// **'Add an investment'**
   String get investmentsAddTicker;
+
+  /// No description provided for @investmentsTickerInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a unique ticker, up to 32 characters.'**
+  String get investmentsTickerInvalid;
+
+  /// No description provided for @investmentsWeightInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight from 0 to 100 with up to two decimals.'**
+  String get investmentsWeightInvalid;
+
+  /// No description provided for @investmentsUseCurrentWeights.
+  ///
+  /// In en, this message translates to:
+  /// **'Use current weights'**
+  String get investmentsUseCurrentWeights;
 
   /// No description provided for @investmentsTargetsTotal.
   ///
   /// In en, this message translates to:
   /// **'Assigned {weight} of 100%'**
   String investmentsTargetsTotal(String weight);
+
+  /// No description provided for @investmentsTargetsRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} left to assign'**
+  String investmentsTargetsRemaining(String weight);
+
+  /// No description provided for @investmentsTargetsOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce the total by {weight}'**
+  String investmentsTargetsOver(String weight);
+
+  /// No description provided for @investmentsClearTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear targets'**
+  String get investmentsClearTargets;
 
   /// No description provided for @investmentsInvalidTargets.
   ///

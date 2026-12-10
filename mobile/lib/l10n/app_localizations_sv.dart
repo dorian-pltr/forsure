@@ -273,12 +273,39 @@ class AppLocalizationsSv extends AppLocalizations {
   String get investmentsTargets => 'Målfördelning';
 
   @override
-  String get investmentsAddTicker => 'Lägg till en symbol';
+  String get investmentsTargetAllocation => 'Målfördelning';
+
+  @override
+  String get investmentsAddTicker => 'Lägg till ett värdepapper';
+
+  @override
+  String get investmentsTickerInvalid =>
+      'Ange en unik symbol på högst 32 tecken.';
+
+  @override
+  String get investmentsWeightInvalid =>
+      'Ange en vikt mellan 0 och 100 med högst två decimaler.';
+
+  @override
+  String get investmentsUseCurrentWeights => 'Använd nuvarande vikter';
 
   @override
   String investmentsTargetsTotal(String weight) {
     return 'Fördelat $weight av 100 %';
   }
+
+  @override
+  String investmentsTargetsRemaining(String weight) {
+    return '$weight kvar att fördela';
+  }
+
+  @override
+  String investmentsTargetsOver(String weight) {
+    return 'Minska summan med $weight';
+  }
+
+  @override
+  String get investmentsClearTargets => 'Rensa målen';
 
   @override
   String get investmentsInvalidTargets =>

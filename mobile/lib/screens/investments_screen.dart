@@ -35,6 +35,7 @@ import '../widgets/sure_chip.dart';
 import '../theme/sure_colors.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_segmented_control.dart';
+import 'allocation_targets_screen.dart';
 import 'fee_analyzer_screen.dart';
 import 'projections_screen.dart';
 
@@ -376,107 +377,23 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     return targets.isEmpty || (total - 100).abs() < 0.0001 ? targets : null;
   }
 
-  Future<void> _editTargets(Iterable<String> heldTickers) async {
+  Future<bool> _editTargets({
+    required Map<String, String> securities,
+    Map<String, double>? currentValues,
+  }) async {
     final key = _targetsKey;
-    if (key == null) return;
+    if (key == null) return false;
     final l = AppLocalizations.of(context);
-    final tickers = {
-      ...heldTickers.where((ticker) => ticker.isNotEmpty),
-      ..._targets.keys
-    }.toList()
-      ..sort();
-    final weights = {
-      for (final ticker in tickers) ticker: _targets[ticker]?.toString() ?? ''
-    };
-    var pendingTicker = '';
-    var tickerFieldRevision = 0;
-    final validTicker = RegExp(r'^[A-Z0-9._-]{1,32}$');
-    final targets = await showDialog<Map<String, double>>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, update) {
-          final parsed = _parseTargets(weights.entries
-              .where((entry) => entry.value.trim().isNotEmpty)
-              .map((entry) => '${entry.key}=${entry.value.trim()}')
-              .join('\n'));
-          final canSave = parsed != null && parsed.length <= 100;
-          final total = weights.values.fold(0.0, (sum, value) {
-            final percent = double.tryParse(value.replaceAll(',', '.'));
-            return sum + (percent != null && percent.isFinite ? percent : 0);
-          });
-          final canAdd = validTicker.hasMatch(pendingTicker) &&
-              !weights.containsKey(pendingTicker);
-          void addTicker() {
-            if (!canAdd) return;
-            update(() {
-              weights[pendingTicker] = '';
-              pendingTicker = '';
-              tickerFieldRevision++;
-            });
-          }
-
-          return AlertDialog(
-            title: Text(l.investmentsTargets),
-            content: SizedBox(
-              width: 360,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(l.investmentsTargetsTotal(_ratio(total / 100, false))),
-                    if (!canSave) Text(l.investmentsInvalidTargets),
-                    for (final entry in weights.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(top: SureSpacing.sm),
-                        child: TextFormField(
-                          key: ValueKey(entry.key),
-                          initialValue: entry.value,
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          decoration: InputDecoration(
-                              labelText: entry.key, suffixText: '%'),
-                          onChanged: (value) =>
-                              update(() => weights[entry.key] = value),
-                        ),
-                      ),
-                    const SizedBox(height: SureSpacing.sm),
-                    TextFormField(
-                      key: ValueKey(tickerFieldRevision),
-                      textCapitalization: TextCapitalization.characters,
-                      onChanged: (value) => update(
-                          () => pendingTicker = value.trim().toUpperCase()),
-                      onFieldSubmitted: (_) => addTicker(),
-                      decoration: InputDecoration(
-                        labelText: l.investmentsAddTicker,
-                        suffixIcon: IconButton(
-                          tooltip: l.investmentsAddTicker,
-                          onPressed: canAdd ? addTicker : null,
-                          icon: const Icon(Icons.add),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child:
-                    Text(MaterialLocalizations.of(context).cancelButtonLabel),
-              ),
-              FilledButton(
-                onPressed:
-                    canSave ? () => Navigator.pop(context, parsed) : null,
-                child: Text(l.commonSave),
-              ),
-            ],
-          );
-        },
+    final targets = await Navigator.of(context).push<Map<String, double>>(
+      MaterialPageRoute(
+        builder: (_) => AllocationTargetsScreen(
+          securities: securities,
+          initialTargets: Map.of(_targets),
+          currentValues: currentValues,
+        ),
       ),
     );
-    if (targets == null || !mounted) return;
+    if (targets == null || !mounted) return false;
     try {
       final text = targets.entries
           .map((entry) => '${entry.key}=${entry.value}')
@@ -485,19 +402,21 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       if (!await preferences.setString(key, text)) {
         throw const InvestmentLoadException();
       }
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() {
         _targets
           ..clear()
           ..addAll(targets);
       });
       unawaited(_pushTargetsToRemote(targets));
+      return true;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l.investmentsTargetSaveError)),
         );
       }
+      return false;
     }
   }
 
@@ -1965,6 +1884,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               onPressed: () => _openSmartDcaSheet(
                     currency: canRebalance ? rows.keys.first : null,
                     items: rows.values.expand((items) => items).toList(),
+                    securities: {
+                      for (final holding in all)
+                        if (holding.displayTicker.isNotEmpty)
+                          holding.displayTicker.toUpperCase():
+                              holding.securityName ?? '',
+                    },
                     hidden: hidden,
                   ),
               icon: const Icon(Icons.balance_outlined, size: 18),
@@ -2131,11 +2056,18 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
   Future<void> _openSmartDcaSheet({
     required String? currency,
     required List<_AllocationItem> items,
+    required Map<String, String> securities,
     required bool hidden,
   }) async {
     final values = <String, double>{
       for (final item in items) item.ticker: item.value,
     };
+    Future<bool> editTargets() => _editTargets(
+          securities: securities,
+          currentValues: currency == null ? null : values,
+        );
+    if (_targets.isEmpty && !await editTargets()) return;
+    if (!mounted) return;
     double? contribution;
     var buyOnly = true;
 
@@ -2182,8 +2114,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       alignment: AlignmentDirectional.centerStart,
                       child: TextButton.icon(
                         onPressed: () async {
-                          await _editTargets(values.keys);
-                          if (sheetContext.mounted) setSheetState(() {});
+                          final saved = await editTargets();
+                          if (saved && sheetContext.mounted) {
+                            setSheetState(() {});
+                          }
                         },
                         icon: const Icon(Icons.tune, size: 18),
                         label: Text(l.investmentsTargets),

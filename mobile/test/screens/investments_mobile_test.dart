@@ -859,20 +859,42 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Smart DCA'));
       await tester.pumpAndSettle();
-      expect(find.text('Rééquilibrage Smart DCA'), findsOneWidget);
-      expect(find.text('Montant à investir'), findsNothing);
-      await tester.tap(find.text('Objectifs de répartition'));
-      await tester.pumpAndSettle();
-      final alphaWeight = find.byKey(const ValueKey('ALP'));
-      final novaWeight = find.byKey(const ValueKey('NOVA'));
+      expect(find.text('Répartition cible'), findsOneWidget);
+      final alpha = find.byKey(const ValueKey('ALP'));
+      final nova = find.byKey(const ValueKey('NOVA'));
+      Finder slider(Finder row) =>
+          find.descendant(of: row, matching: find.byType(Slider));
       final save = find.widgetWithText(FilledButton, 'Enregistrer');
-      await tester.enterText(alphaWeight, '60');
-      await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(save).onPressed, isNull);
-      await tester.enterText(novaWeight, '40');
+      await tester.tap(find.text('Reprendre les poids actuels'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+      expect(tester.widget<Slider>(slider(alpha)).value, 67.11);
+      expect(tester.widget<Slider>(slider(nova)).value, 32.89);
+      tester.widget<Slider>(slider(alpha)).onChanged!(80);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Retire'), findsOneWidget);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      tester.widget<Slider>(slider(alpha)).onChanged!(60);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('à répartir'), findsOneWidget);
+      final draftChart =
+          tester.widget<CashFlowDonutChart>(find.byType(CashFlowDonutChart));
+      expect(
+          draftChart.segments.map((slice) => slice.value), [6000, 3289, 711]);
+      await capture(tester, 'repartition-cible-${width.toInt()}');
+      final editNova = find.descendant(
+          of: nova, matching: find.byWidgetPredicate((w) => w is TextButton));
+      await tester.ensureVisible(editNova);
+      await tester.tap(editNova);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), '40,00');
+      await tester
+          .tap(find.descendant(of: find.byType(AlertDialog), matching: save));
       await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pumpAndSettle();
+      expect(find.text('Rééquilibrage Smart DCA'), findsOneWidget);
       final contribution = find.byType(TextFormField);
       expect(contribution, findsOneWidget);
       await tester.enterText(contribution, '100');

@@ -270,12 +270,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get investmentsTargets => 'Allocation targets';
 
   @override
-  String get investmentsAddTicker => 'Add a ticker';
+  String get investmentsTargetAllocation => 'Target allocation';
+
+  @override
+  String get investmentsAddTicker => 'Add an investment';
+
+  @override
+  String get investmentsTickerInvalid =>
+      'Enter a unique ticker, up to 32 characters.';
+
+  @override
+  String get investmentsWeightInvalid =>
+      'Enter a weight from 0 to 100 with up to two decimals.';
+
+  @override
+  String get investmentsUseCurrentWeights => 'Use current weights';
 
   @override
   String investmentsTargetsTotal(String weight) {
     return 'Assigned $weight of 100%';
   }
+
+  @override
+  String investmentsTargetsRemaining(String weight) {
+    return '$weight left to assign';
+  }
+
+  @override
+  String investmentsTargetsOver(String weight) {
+    return 'Reduce the total by $weight';
+  }
+
+  @override
+  String get investmentsClearTargets => 'Clear targets';
 
   @override
   String get investmentsInvalidTargets =>
