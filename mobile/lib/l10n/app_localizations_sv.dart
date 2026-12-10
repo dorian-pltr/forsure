@@ -2093,6 +2093,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get projectionsStartingCapital => 'Startkapital';
 
   @override
+  String get projectionsContributionStart =>
+      'Första insättningen (endast simulering)';
+
+  @override
+  String get projectionsContributionStartNow => 'Den här månaden';
+
+  @override
   String get projectionsMonthlyContribution => 'Månadssparande';
 
   @override

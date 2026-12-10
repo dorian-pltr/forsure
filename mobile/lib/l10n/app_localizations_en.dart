@@ -2076,6 +2076,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectionsStartingCapital => 'Starting capital';
 
   @override
+  String get projectionsContributionStart =>
+      'First contribution (simulation only)';
+
+  @override
+  String get projectionsContributionStartNow => 'This month';
+
+  @override
   String get projectionsMonthlyContribution => 'Monthly contribution';
 
   @override

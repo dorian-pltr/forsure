@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/fee_analysis.dart';
+import '../services/fee_config_storage.dart';
 import '../models/portfolio_history.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/auth_provider.dart';
@@ -209,64 +210,10 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
       ]);
       if (!mounted) return;
 
-      final rawTrades = results[0];
-      final rawTransactions = results[1];
-
-      final tradeEntries = <({
-        String accountName,
-        String ticker,
-        double fee,
-        double tradeAmount,
-      })>[];
-      for (final row in rawTrades) {
-        final cur = (row['currency'] ?? row['amount_currency'])?.toString();
-        if (cur != null && cur != _currency) continue;
-        final fee = double.tryParse('${row['fee_decimal'] ?? row['fee']}') ??
-            moneyValue(row['fee']) ??
-            0.0;
-        final amount = moneyValue(row['amount']) ?? 0.0;
-        final accountName = row['account']?['name']?.toString() ?? '—';
-        final ticker =
-            (row['security']?['ticker'] ?? row['name'] ?? '').toString();
-        tradeEntries.add((
-          accountName: accountName,
-          ticker: ticker,
-          fee: fee,
-          tradeAmount: amount,
-        ));
-      }
-
-      final txFeeEntries =
-          <({String accountName, String label, double feeAmount})>[];
-      for (final row in rawTransactions) {
-        if (row['split_parent'] == true) continue;
-        if (row['currency']?.toString() != _currency) continue;
-        final invLabel =
-            (row['investment_activity_label'] ?? '').toString().toLowerCase();
-        final catName =
-            (row['category']?['name'] ?? '').toString().toLowerCase();
-        final isFee = const {'fee', 'commission', 'fees'}.contains(invLabel) ||
-            catName == 'fees' ||
-            catName == 'frais' ||
-            catName.contains('frais banc') ||
-            catName.contains('bank fee');
-        if (!isFee) continue;
-        final cents = row['signed_amount_cents'];
-        final amount = cents is int
-            ? cents.abs() / minorScale(_currency)
-            : (moneyValue(row['amount'])?.abs() ?? 0.0);
-        if (amount <= 0) continue;
-        txFeeEntries.add((
-          accountName: row['account']?['name']?.toString() ?? '—',
-          label: invLabel.isNotEmpty ? invLabel : catName,
-          feeAmount: amount,
-        ));
-      }
-
-      final summary = FeeAnalysisEngine.aggregateRealFees(
+      final summary = FeeAnalysisEngine.paidFromBook(
         currency: _currency,
-        trades: tradeEntries,
-        feeTransactions: txFeeEntries,
+        trades: results[0],
+        transactions: results[1],
       );
       setState(() {
         _realFees = summary;
@@ -824,15 +771,9 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
     OngoingFeesSummary ongoing,
   ) {
     final theme = Theme.of(context).textTheme;
-    final startingCapital = ongoing.totalInvestedValue > 0
-        ? ongoing.totalInvestedValue
-        : 25000.0;
-    final currentFee = ongoing.totalWeightedRate > 0
-        ? ongoing.totalWeightedRate
-        : 0.0065;
-
+    final currentFee = ongoing.dragCurrentRate;
     final drag = FeeAnalysisEngine.simulateFeeDrag(
-      startingCapital: startingCapital,
+      startingCapital: ongoing.dragStartingCapital,
       monthlyContribution: _monthlyContribution,
       grossAnnualReturn: _grossReturn,
       currentFeeRate: currentFee,

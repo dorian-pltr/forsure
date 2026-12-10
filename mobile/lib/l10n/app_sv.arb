@@ -579,6 +579,8 @@
   "projectionsGains": "Avkastning",
   "projectionsParameters": "Parametrar",
   "projectionsStartingCapital": "Startkapital",
+  "projectionsContributionStart": "Första insättningen (endast simulering)",
+  "projectionsContributionStartNow": "Den här månaden",
   "projectionsMonthlyContribution": "Månadssparande",
   "projectionsExpectedReturn": "Förväntad årsavkastning",
   "projectionsHorizon": "Tidshorisont",

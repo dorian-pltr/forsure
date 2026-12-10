@@ -9,6 +9,7 @@ import '../models/fee_analysis.dart';
 import '../models/wealth_projection.dart';
 import 'api_config.dart';
 import 'connectivity_service.dart';
+import 'fee_config_storage.dart';
 import 'projection_storage.dart';
 
 enum ForSureSection {

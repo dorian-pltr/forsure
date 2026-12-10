@@ -4,6 +4,42 @@ DateTime dayOf(DateTime value) =>
     DateTime.utc(value.year, value.month, value.day);
 String isoDay(DateTime value) => value.toIso8601String().substring(0, 10);
 
+/// Selects the same fully covered, observed, or partial return for the
+/// mobile performance chart and the headless report.
+({
+  PeriodReturn full,
+  bool complete,
+  List<ReturnPoint> estimate,
+  bool useEstimate,
+  bool changingScope,
+  bool observed,
+}) portfolioReturnWindow(
+  List<List<ReturnDay>> series,
+  DateTime? start,
+  DateTime end, {
+  required bool investedOnly,
+}) {
+  final full = combineSeriesUnion(series);
+  final complete = full.hasReturn && full.coversPeriod(start, end);
+  final incomplete = series.any((days) => days.isEmpty) ||
+      !complete || full.twr == null || full.gain == null;
+  final first = full.days.firstOrNull?.date;
+  final changingScope = series.any((days) =>
+      days.isEmpty || (first != null && days.first.date.isAfter(first)));
+  final observed = incomplete && (investedOnly || changingScope);
+  final estimate = observed
+      ? estimateObservedPortfolioCurve(series)
+      : full.twr == null ? full.estimateCurve() : <ReturnPoint>[];
+  return (
+    full: full,
+    complete: complete,
+    estimate: estimate,
+    useEstimate: estimate.length >= (observed ? 1 : 2),
+    changingScope: changingScope,
+    observed: observed,
+  );
+}
+
 /// One day in one currency, in its minor unit. Flows enter at the open and
 /// leave at the close. A signed internal movement nets across the chosen scope.
 class ReturnDay {

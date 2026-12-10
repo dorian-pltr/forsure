@@ -615,6 +615,8 @@
   "projectionsGains": "Gains",
   "projectionsParameters": "Paramètres",
   "projectionsStartingCapital": "Capital de départ",
+  "projectionsContributionStart": "Premier versement (simulation seulement)",
+  "projectionsContributionStartNow": "Ce mois-ci",
   "projectionsMonthlyContribution": "Versement mensuel",
   "projectionsExpectedReturn": "Rendement annuel attendu",
   "projectionsHorizon": "Horizon",

@@ -246,3 +246,37 @@ flutter test --dart-define=SURE_PREVIEW_DIR=/tmp/sure-mobile-preview test/screen
 ```
 
 The snapshots use 320 and 390 logical points. This test runs on Linux or macOS with the same Flutter version as the iOS build.
+
+### Shared ForSure finance calculations
+
+Keep finance formulas in pure Dart under `lib/models` and `lib/services`.
+The iOS screens and `tool/finance_analytics.dart` call the same engines for
+Smart DCA, compound and Monte Carlo FIRE, paid and ongoing fees, and portfolio
+performance. Future features that assistants need should expose the same Dart
+calculation through the command-line adapter. Put network calls, sync, local
+storage and formatting at the edges. Reuse typed models and existing Sure
+reads. Cover new inputs and gaps in coverage with synthetic parity fixtures.
+
+Sure owns the synchronized preferences for targets, projections and fees. Use
+the existing revisioned endpoint for edits and treat the device cache as the
+last confirmed state. Use versioned calculator inputs for temporary simulation
+settings such as the first contribution month. The calculator reads JSON on
+stdin, writes JSON on stdout and has no access to Sure, credentials or tools
+that place orders. The JSON contract and preference schema have separate
+versions. Change the calculator contract version when making incompatible
+changes and update the Hermès adapter with it.
+
+The community iOS workflow builds the Linux executable from the same commit
+and pins its Flutter SDK. To build it locally from `mobile` after
+`flutter pub get --enforce-lockfile`:
+
+```sh
+dart compile exe -DFORSURE_REVISION="$(git rev-parse HEAD)" -o /tmp/forsure-analytics tool/finance_analytics.dart
+/tmp/forsure-analytics version
+```
+
+Use the selected currency and holdings scope for Smart DCA. The salary funding
+workflow has a separate envelope calculation and verified inputs inside the
+same Dart engine. Performance reports distinguish requested dates, verified
+coverage and observed estimates, including when a wallet joined the series
+later or a flow cannot be reconciled.

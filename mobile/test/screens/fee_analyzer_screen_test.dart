@@ -6,6 +6,7 @@ import 'package:sure_mobile/l10n/app_localizations.dart';
 import 'package:sure_mobile/models/account.dart';
 import 'package:sure_mobile/models/account_holding.dart';
 import 'package:sure_mobile/models/fee_analysis.dart';
+import 'package:sure_mobile/services/fee_config_storage.dart';
 import 'package:sure_mobile/providers/privacy_provider.dart';
 import 'package:sure_mobile/screens/fee_analyzer_screen.dart';
 import 'package:sure_mobile/services/investments_service.dart';

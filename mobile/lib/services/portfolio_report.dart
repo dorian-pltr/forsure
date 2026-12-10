@@ -5,8 +5,13 @@ import 'package:intl/intl.dart';
 import '../models/account_holding.dart';
 import '../models/portfolio_history.dart';
 import '../utils/amount_parser.dart';
-import 'investments_service.dart';
-import 'portfolio_reader.dart';
+import '../models/investment_account.dart';
+
+typedef JsonRow = Map<String, dynamic>;
+
+abstract interface class PortfolioDataReader {
+  Future<List<JsonRow>> list(String path, Map<String, String> filters);
+}
 
 double? moneyValue(Object? raw) {
   if (raw == null) return null;
@@ -101,7 +106,7 @@ class PortfolioReport {
   static String _listKey(String path, Map<String, String> filters) =>
       jsonEncode([path, filters]);
 
-  static Future<PortfolioReport> load(PortfolioReader api,
+  static Future<PortfolioReport> load(PortfolioDataReader api,
       List<InvestmentAccount> accounts, DateTime? start, DateTime end,
       {Map<String, Object?>? snapshot}) {
     return _build(accounts, start, end, (path, filters) async {

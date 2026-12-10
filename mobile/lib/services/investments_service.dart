@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
+import '../models/investment_account.dart';
 import 'portfolio_report.dart';
 import 'portfolio_reader.dart';
 import '../models/account_holding.dart';
@@ -13,18 +14,12 @@ import 'cache_repository.dart';
 import 'security_market_service.dart';
 import '../models/portfolio_history.dart';
 
+export '../models/investment_account.dart';
+
 class InvestmentLoadException implements Exception {
   const InvestmentLoadException({this.unauthorized = false});
 
   final bool unauthorized;
-}
-
-class InvestmentAccount {
-  const InvestmentAccount(this.account, this.positions);
-
-  final Account account;
-  // Null records an unavailable snapshot. An empty list is a valid snapshot.
-  final List<AccountHolding>? positions;
 }
 
 class InvestmentWeight {

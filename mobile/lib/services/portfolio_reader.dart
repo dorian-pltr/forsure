@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
 
-typedef JsonRow = Map<String, dynamic>;
+import 'portfolio_report.dart';
 
-class PortfolioReader {
+export 'portfolio_report.dart' show JsonRow;
+
+class PortfolioReader implements PortfolioDataReader {
   PortfolioReader(this.client, String token, {this.cancelled})
       : _baseUrl = ApiConfig.baseUrl,
         _headers = ApiConfig.getAuthHeaders(token);
@@ -36,6 +38,7 @@ class PortfolioReader {
     return jsonDecode(utf8.decode(response.bodyBytes)) as JsonRow;
   }
 
+  @override
   Future<List<JsonRow>> list(String path, Map<String, String> filters,
       {String? key}) async {
     final result = <JsonRow>[];

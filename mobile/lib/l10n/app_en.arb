@@ -1578,6 +1578,8 @@
   "projectionsGains": "Gains",
   "projectionsParameters": "Parameters",
   "projectionsStartingCapital": "Starting capital",
+  "projectionsContributionStart": "First contribution (simulation only)",
+  "projectionsContributionStartNow": "This month",
   "projectionsMonthlyContribution": "Monthly contribution",
   "projectionsExpectedReturn": "Expected annual return",
   "projectionsHorizon": "Horizon",

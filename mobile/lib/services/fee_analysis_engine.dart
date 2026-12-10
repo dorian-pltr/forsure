@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../models/fee_analysis.dart';
+import 'portfolio_report.dart' show JsonRow, minorScale, moneyValue;
 
 /// Pure Dart fee analytics engine: real paid fees aggregation, ETF/wrapper
 /// ongoing cost scanner, and compounded fee-drag simulation.
@@ -62,10 +63,8 @@ class FeeAnalysisEngine {
 
   /// Normalizes tickers like `DCAM.PA` or `CRYPTO:BTC` for lookup.
   static String normalizeTicker(String raw) {
-    final trimmed = raw
-        .trim()
-        .toUpperCase()
-        .replaceFirst(RegExp(r'^CRYPTO:'), '');
+    final trimmed =
+        raw.trim().toUpperCase().replaceFirst(RegExp(r'^CRYPTO:'), '');
     final dotIndex = trimmed.indexOf('.');
     return dotIndex > 0 ? trimmed.substring(0, dotIndex) : trimmed;
   }
@@ -93,11 +92,92 @@ class FeeAnalysisEngine {
     return (ter: 0.0, isCustom: false, isKnownDefault: false);
   }
 
+  /// Identifies a booked fee using structured evidence. A transfer or a
+  /// transaction whose description mentions fees can contain principal.
+  static bool isBookedFee({
+    required String activity,
+    required String category,
+    required bool debit,
+    required bool transfer,
+    required bool splitParent,
+  }) {
+    if (!debit || transfer || splitParent) return false;
+    final label = activity.trim().toLowerCase();
+    final name = category.trim().toLowerCase();
+    if (const {'fee', 'commission', 'fees'}.contains(label)) return true;
+    if (label.isNotEmpty) return false;
+    return const {'fees', 'frais', 'bank fees', 'bank fee'}.contains(name) ||
+        name.startsWith('frais banc');
+  }
+
+  /// Reads paid fees from the same API records on both clients.
+  static RealFeesSummary paidFromBook({
+    required String currency,
+    required List<JsonRow> trades,
+    required List<JsonRow> transactions,
+  }) {
+    final tradeEntries = [
+      for (final row in trades)
+        if ((row['currency'] ?? row['amount_currency'] ?? currency) == currency)
+          (
+            accountName: row['account']?['name']?.toString() ?? '—',
+            ticker:
+                (row['security']?['ticker'] ?? row['name'] ?? '').toString(),
+            fee: double.tryParse('${row['fee_decimal'] ?? row['fee']}') ??
+                moneyValue(row['fee']) ??
+                0.0,
+            tradeAmount: moneyValue(row['amount']) ?? 0.0,
+          ),
+    ];
+    final scale = minorScale(currency);
+    final feeEntries =
+        <({String accountName, String label, double feeAmount})>[];
+    for (final row in transactions) {
+      if (row['currency'] != currency) continue;
+      final activity = (row['investment_activity_label'] ?? '').toString();
+      final category = (row['category']?['name'] ?? '').toString();
+      final cents = row['signed_amount_cents'];
+      if (!isBookedFee(
+        activity: activity,
+        category: category,
+        debit: cents is int ? cents < 0 : row['classification'] == 'expense',
+        transfer: row['transfer'] != null ||
+            const {
+              'funds_movement',
+              'investment_contribution',
+              'cc_payment',
+              'loan_payment'
+            }.contains(row['kind']),
+        splitParent: row['split_parent'] == true,
+      )) {
+        continue;
+      }
+      final amount = cents is int
+          ? cents.abs() / scale
+          : (moneyValue(row['amount'])?.abs() ?? 0.0);
+      if (amount > 0) {
+        feeEntries.add((
+          accountName: row['account']?['name']?.toString() ?? '—',
+          label: activity.isNotEmpty ? activity : category,
+          feeAmount: amount,
+        ));
+      }
+    }
+    return aggregateRealFees(
+        currency: currency, trades: tradeEntries, feeTransactions: feeEntries);
+  }
+
   /// Aggregates actual paid fees from trade records and fee-classified
   /// transactions (investment fee/commission + bank Fees category).
   static RealFeesSummary aggregateRealFees({
     required String currency,
-    required List<({String accountName, String ticker, double fee, double tradeAmount})>
+    required List<
+            ({
+              String accountName,
+              String ticker,
+              double fee,
+              double tradeAmount
+            })>
         trades,
     required List<({String accountName, String label, double feeAmount})>
         feeTransactions,
@@ -263,10 +343,12 @@ class FeeAnalysisEngine {
     final capital0 = math.max(0.0, startingCapital);
     final monthlyContrib = math.max(0.0, monthlyContribution);
 
-    double monthlyFromAnnual(double annual) =>
-        annual <= -1.0 ? -1.0 : math.pow(1.0 + annual, 1.0 / 12.0).toDouble() - 1.0;
+    double monthlyFromAnnual(double annual) => annual <= -1.0
+        ? -1.0
+        : math.pow(1.0 + annual, 1.0 / 12.0).toDouble() - 1.0;
 
-    final currentMonthly = monthlyFromAnnual(grossAnnualReturn - currentFeeRate);
+    final currentMonthly =
+        monthlyFromAnnual(grossAnnualReturn - currentFeeRate);
     final targetMonthly = monthlyFromAnnual(grossAnnualReturn - targetFeeRate);
 
     var curBal = capital0;
@@ -282,7 +364,8 @@ class FeeAnalysisEngine {
 
     for (var y = 1; y <= horizon; y++) {
       for (var m = 0; m < 12; m++) {
-        curBal = math.max(0.0, curBal * (1.0 + currentMonthly) + monthlyContrib);
+        curBal =
+            math.max(0.0, curBal * (1.0 + currentMonthly) + monthlyContrib);
         tgtBal = math.max(0.0, tgtBal * (1.0 + targetMonthly) + monthlyContrib);
       }
       points.add(FeeDragPoint(

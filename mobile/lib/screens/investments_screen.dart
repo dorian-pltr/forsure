@@ -2048,6 +2048,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     targetsPercent: _targets,
                     contribution: entered,
                     buyOnly: buyOnly,
+                    minorUnitScale: minorScale(currency),
                   );
             return Padding(
               padding: EdgeInsets.fromLTRB(
@@ -2388,7 +2389,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               walletSeries((account: w.account.id, currency: c)),
           ];
           final missingHistory = series.any((days) => days.isEmpty);
-          final r = combineSeriesUnion(series);
+          final window = portfolioReturnWindow(
+              series, range.$1, range.$2, investedOnly: investedOnly);
+          final r = window.full;
           if (r.days.isEmpty) {
             if (current != null) {
               final theme = Theme.of(context).textTheme;
@@ -2467,18 +2470,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final partial = r.gain == null || r.twr == null;
           final coversPeriod = r.coversPeriod(range.$1, range.$2);
           final incomplete = missingHistory || !coversPeriod || partial;
-          final changingScope = series
-              .any((days) => days.isEmpty || days.first.date.isAfter(first));
-          final estimateObservedAccounts =
-              _rateCurve && incomplete && (investedOnly || changingScope);
-          var estimate = const <ReturnPoint>[];
-          if (estimateObservedAccounts) {
-            estimate = estimateObservedPortfolioCurve(series);
-          } else if (_rateCurve && r.twr == null) {
-            estimate = r.estimateCurve();
-          }
-          final useEstimatedCurve = estimate.length >= 2 ||
-              (estimateObservedAccounts && estimate.isNotEmpty);
+          final estimate = window.estimate;
+          final useEstimatedCurve = _rateCurve && window.useEstimate;
           final chartPoints = useEstimatedCurve
               ? estimate
               : _rateCurve && partial && r.partialReturn.days.isNotEmpty
@@ -2532,7 +2525,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             '${_date(coveredFrom)} – ${_date(coveredThrough)} · $c',
                             style: theme.bodySmall,
                           ),
-                          if (useEstimatedCurve && changingScope)
+                          if (useEstimatedCurve && window.changingScope)
                             Text(l.performanceObservedAccounts,
                                 style: theme.bodySmall)
                           else if (useEstimatedCurve)
@@ -2613,7 +2606,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           )),
                           points: chartPoints,
                           estimatedRange: useEstimatedCurve ? range : null,
-                          connectEstimatedGaps: !estimateObservedAccounts,
+                          connectEstimatedGaps: !_rateCurve || !window.observed,
                           headerAction:
                               useEstimatedCurve ? historyDetails : null,
                           valueLabel: valueLabel,

@@ -1,9 +1,4 @@
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
-
-/// Client-side fee overrides (per-security TER and per-account annual wrapper
-/// fees) stored locally per server & user without modifying the Sure backend.
+/// Fee overrides for a security's TER and an account's annual wrapper rate.
 class FeeRateConfig {
   const FeeRateConfig({
     this.securityTerOverrides = const {},
@@ -21,8 +16,7 @@ class FeeRateConfig {
     Map<String, double>? accountWrapperFees,
   }) =>
       FeeRateConfig(
-        securityTerOverrides:
-            securityTerOverrides ?? this.securityTerOverrides,
+        securityTerOverrides: securityTerOverrides ?? this.securityTerOverrides,
         accountWrapperFees: accountWrapperFees ?? this.accountWrapperFees,
       );
 
@@ -56,34 +50,6 @@ class FeeRateConfig {
       accountWrapperFees:
           parseMap(raw['accountWrapperFees'], uppercaseKey: false),
     );
-  }
-}
-
-class FeeConfigStorage {
-  const FeeConfigStorage(this.scopeKey);
-
-  final String scopeKey;
-
-  String get _storageKey => 'fee_config.$scopeKey';
-
-  Future<FeeRateConfig> load() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_storageKey);
-      if (raw == null || raw.isEmpty) return const FeeRateConfig();
-      return FeeRateConfig.fromJson(jsonDecode(raw));
-    } catch (_) {
-      return const FeeRateConfig();
-    }
-  }
-
-  Future<bool> save(FeeRateConfig config) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.setString(_storageKey, jsonEncode(config.toJson()));
-    } catch (_) {
-      return false;
-    }
   }
 }
 
@@ -185,6 +151,12 @@ class OngoingFeesSummary {
   final List<AccountWrapperFee> accounts;
 
   double get totalWeightedRate => weightedTerRate + weightedWrapperRate;
+
+  double get dragStartingCapital =>
+      totalInvestedValue > 0 ? totalInvestedValue : 25000.0;
+
+  double get dragCurrentRate =>
+      totalWeightedRate > 0 ? totalWeightedRate : 0.0065;
 }
 
 class FeeDragPoint {

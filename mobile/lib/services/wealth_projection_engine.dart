@@ -26,10 +26,16 @@ class WealthProjectionEngine {
     return math.pow(1.0 + annualRate, 1.0 / 12.0).toDouble() - 1.0;
   }
 
+  /// Month zero is the projection's reference month.
+  static int monthsUntilContribution(DateTime reference, DateTime first) =>
+      math.max(0,
+          (first.year - reference.year) * 12 + first.month - reference.month);
+
   /// Runs the deterministic compound interest and FIRE projection.
   static CompoundProjectionResult project(
     ProjectionInputs inputs, {
     int? startYear,
+    int contributionDelayMonths = 0,
   }) {
     final baseYear = startYear ?? DateTime.now().year;
     final horizon = inputs.horizonYears.clamp(1, 50);
@@ -71,10 +77,13 @@ class WealthProjectionEngine {
       var yearGain = 0.0;
       var yearContrib = 0.0;
       for (var m = 0; m < 12; m++) {
+        final contribution = (year - 1) * 12 + m >= contributionDelayMonths
+            ? monthlyContrib
+            : 0.0;
         final growth = balance * monthlyRate;
-        balance = math.max(0.0, balance + growth + monthlyContrib);
+        balance = math.max(0.0, balance + growth + contribution);
         yearGain += growth;
-        yearContrib += monthlyContrib;
+        yearContrib += contribution;
       }
       cumulativeContrib += yearContrib;
       final totalBasis = capital0 + cumulativeContrib;
@@ -122,12 +131,14 @@ class WealthProjectionEngine {
     final yearsToLean = _yearsToTarget(
       startingCapital: capital0,
       monthlyContribution: monthlyContrib,
+      contributionDelayMonths: contributionDelayMonths,
       monthlyRate: realMonthlyRate,
       target: leanTarget,
     );
     final yearsToCoast = _yearsToCoastFire(
       startingCapital: capital0,
       monthlyContribution: monthlyContrib,
+      contributionDelayMonths: contributionDelayMonths,
       monthlyRate: realMonthlyRate,
       fireTarget: fireTarget,
       realAnnualReturn: realAnnual,
@@ -136,12 +147,14 @@ class WealthProjectionEngine {
     final yearsToFire = _yearsToTarget(
       startingCapital: capital0,
       monthlyContribution: monthlyContrib,
+      contributionDelayMonths: contributionDelayMonths,
       monthlyRate: realMonthlyRate,
       target: fireTarget,
     );
     final yearsToFat = _yearsToTarget(
       startingCapital: capital0,
       monthlyContribution: monthlyContrib,
+      contributionDelayMonths: contributionDelayMonths,
       monthlyRate: realMonthlyRate,
       target: fatTarget,
     );
@@ -209,6 +222,7 @@ class WealthProjectionEngine {
     int simulations = defaultMonteCarloSimulations,
     int seed = 20261209,
     int? startYear,
+    int contributionDelayMonths = 0,
   }) {
     final baseYear = startYear ?? DateTime.now().year;
     final horizon = inputs.horizonYears.clamp(1, 50);
@@ -250,7 +264,10 @@ class WealthProjectionEngine {
         for (var m = 0; m < 12; m++) {
           final z = _nextGaussian(rng);
           final factor = math.exp(monthlyMu + monthlySigma * z);
-          balance = math.max(0.0, balance * factor + monthlyContrib);
+          final contribution = (year - 1) * 12 + m >= contributionDelayMonths
+              ? monthlyContrib
+              : 0.0;
+          balance = math.max(0.0, balance * factor + contribution);
         }
         yearlySnapshots[year][s] = balance;
       }
@@ -304,6 +321,7 @@ class WealthProjectionEngine {
   static double? _yearsToTarget({
     required double startingCapital,
     required double monthlyContribution,
+    required int contributionDelayMonths,
     required double monthlyRate,
     required double target,
   }) {
@@ -314,7 +332,9 @@ class WealthProjectionEngine {
     var balance = startingCapital;
     const maxMonths = maxFireSearchYears * 12;
     for (var month = 1; month <= maxMonths; month++) {
-      balance = math.max(0.0, balance * (1.0 + monthlyRate) + monthlyContribution);
+      final contribution =
+          month > contributionDelayMonths ? monthlyContribution : 0.0;
+      balance = math.max(0.0, balance * (1.0 + monthlyRate) + contribution);
       if (balance >= target) {
         return month / 12.0;
       }
@@ -327,6 +347,7 @@ class WealthProjectionEngine {
   static double? _yearsToCoastFire({
     required double startingCapital,
     required double monthlyContribution,
+    required int contributionDelayMonths,
     required double monthlyRate,
     required double fireTarget,
     required double realAnnualReturn,
@@ -344,7 +365,9 @@ class WealthProjectionEngine {
     var balance = startingCapital;
     final maxMonths = horizonYears * 12;
     for (var month = 1; month <= maxMonths; month++) {
-      balance = math.max(0.0, balance * (1.0 + monthlyRate) + monthlyContribution);
+      final contribution =
+          month > contributionDelayMonths ? monthlyContribution : 0.0;
+      balance = math.max(0.0, balance * (1.0 + monthlyRate) + contribution);
       final remainingYears = (maxMonths - month) / 12.0;
       final neededNow = realAnnualReturn <= 0
           ? fireTarget

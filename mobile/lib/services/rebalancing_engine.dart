@@ -90,8 +90,12 @@ class RebalancingEngine {
     required Map<String, double> targetsPercent,
     required double contribution,
     bool buyOnly = true,
+    int? minorUnitScale,
   }) {
-    final safeContribution = math.max(0.0, contribution);
+    final positiveContribution = math.max(0.0, contribution);
+    final safeContribution = buyOnly && minorUnitScale != null
+        ? (positiveContribution * minorUnitScale).round() / minorUnitScale
+        : positiveContribution;
     final normalizedValues = <String, double>{};
     for (final entry in currentValues.entries) {
       final key = entry.key.trim().toUpperCase();
@@ -117,8 +121,7 @@ class RebalancingEngine {
     final trades = <String, double>{for (final t in tickers) t: 0.0};
 
     if (totalAfter > 0 && normalizedTargets.isNotEmpty) {
-      final targetSum =
-          normalizedTargets.values.fold(0.0, (a, b) => a + b);
+      final targetSum = normalizedTargets.values.fold(0.0, (a, b) => a + b);
       if (targetSum > 0) {
         if (!buyOnly) {
           for (final t in tickers) {
@@ -170,6 +173,16 @@ class RebalancingEngine {
       }
     }
 
+    if (buyOnly && minorUnitScale != null && trades.values.any((v) => v > 0)) {
+      final rounded = _apportion(
+        (safeContribution * minorUnitScale).round(),
+        trades,
+      );
+      for (final entry in rounded.entries) {
+        trades[entry.key] = entry.value / minorUnitScale;
+      }
+    }
+
     final items = <RebalanceAllocationItem>[
       for (final t in tickers)
         () {
@@ -205,6 +218,83 @@ class RebalancingEngine {
     );
   }
 
+  /// Allocates new cash across policy envelopes, then across positive
+  /// security shortfalls. Account balances here include cash already inside
+  /// the envelope. Amounts are in minor units, with no sale or withdrawal.
+  static ({
+    Map<String, int> envelopes,
+    Map<String, int> buys,
+  }) allocateEnvelopes({
+    required Map<String, int> holdings,
+    required Map<String, double> targets,
+    required Map<String, List<String>> groups,
+    required Map<String, int> balances,
+    required int contribution,
+  }) {
+    final symbols = groups.values.expand((symbols) => symbols).toList();
+    final targetSum = targets.values.fold(0.0, (a, b) => a + b);
+    if (contribution < 0 ||
+        groups.keys.toSet().difference(balances.keys.toSet()).isNotEmpty ||
+        symbols.toSet().length != targets.length ||
+        symbols.length != targets.length ||
+        !symbols.every(targets.containsKey) ||
+        targets.values.any((value) => !value.isFinite || value < 0) ||
+        (targetSum - 100).abs() > 0.0001) {
+      throw ArgumentError('Invalid policy envelopes or targets');
+    }
+    final future = balances.values.fold(contribution, (a, b) => a + b);
+    double shortfall(String symbol) =>
+        (targets[symbol]! / 100) * future - (holdings[symbol] ?? 0);
+    final deficits = <String, double>{
+      for (final entry in groups.entries)
+        entry.key: math.max(
+          0.0,
+          entry.value.fold(0.0, (sum, key) => sum + targets[key]!) /
+                  100 *
+                  future -
+              balances[entry.key]!,
+        ),
+    };
+    final envelopes = _apportion(
+      contribution,
+      deficits,
+      tieOrder: groups.keys.toList(),
+    );
+    return (
+      envelopes: envelopes,
+      buys: {
+        for (final entry in groups.entries)
+          ..._apportion(envelopes[entry.key]!, {
+            for (final symbol in entry.value)
+              symbol: math.max(0.0, shortfall(symbol)),
+          }),
+      },
+    );
+  }
+
+  static Map<String, int> _apportion(int total, Map<String, double> weights,
+      {List<String>? tieOrder}) {
+    final sum = weights.values.fold(0.0, (a, b) => a + b);
+    if (total == 0) return {for (final key in weights.keys) key: 0};
+    if (sum <= 0) throw ArgumentError('No positive allocation weight');
+    final quotas = weights.map((k, v) => MapEntry(k, total * v / sum));
+    final result = quotas.map((k, v) => MapEntry(k, v.floor()));
+    final ranks = quotas.keys.toList()
+      ..sort((a, b) {
+        final order =
+            (quotas[b]! - result[b]!).compareTo(quotas[a]! - result[a]!);
+        if (order != 0) return order;
+        return tieOrder == null
+            ? a.compareTo(b)
+            : tieOrder.indexOf(a).compareTo(tieOrder.indexOf(b));
+      });
+    final unassigned = total - result.values.fold<int>(0, (a, b) => a + b);
+    for (final key in ranks.take(unassigned)) {
+      result[key] = result[key]! + 1;
+    }
+    return result;
+  }
+
   /// Summarizes portfolio concentration across holdings and asset types.
   static ConcentrationSummary analyzeConcentration({
     required List<({String label, double value})> holdings,
@@ -234,7 +324,8 @@ class RebalancingEngine {
       final w = h.value / total;
       hhi += w * w;
     }
-    final typeTotal = math.max(0.0, cryptoValue) + math.max(0.0, investmentsValue);
+    final typeTotal =
+        math.max(0.0, cryptoValue) + math.max(0.0, investmentsValue);
     return ConcentrationSummary(
       totalValue: total,
       holdingCount: positive.length,

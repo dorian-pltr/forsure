@@ -3790,6 +3790,18 @@ abstract class AppLocalizations {
   /// **'Starting capital'**
   String get projectionsStartingCapital;
 
+  /// No description provided for @projectionsContributionStart.
+  ///
+  /// In en, this message translates to:
+  /// **'First contribution (simulation only)'**
+  String get projectionsContributionStart;
+
+  /// No description provided for @projectionsContributionStartNow.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get projectionsContributionStartNow;
+
   /// No description provided for @projectionsMonthlyContribution.
   ///
   /// In en, this message translates to:

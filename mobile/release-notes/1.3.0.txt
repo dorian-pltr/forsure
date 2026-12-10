@@ -1,0 +1,3 @@
+• Smart DCA, FIRE projections, investment fees and portfolio performance now share the same calculation engines with a companion tool for authorized assistants.
+• FIRE can simulate monthly contributions beginning in a later month.
+• Paid fee totals use booked commissions and fee categories, and exclude transferred principal and split parents.

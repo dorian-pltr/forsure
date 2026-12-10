@@ -418,10 +418,50 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
     if (_syncDebounce?.isActive != true) unawaited(_sendProjectionDraft());
   }
 
+  final _contributionStarts = <String, DateTime>{};
+
+  int get _contributionDelay {
+    final first = _contributionStarts[_inputs.id];
+    return first == null
+        ? 0
+        : WealthProjectionEngine.monthsUntilContribution(DateTime.now(), first);
+  }
+
+  Future<void> _pickContributionStart() async {
+    final now = DateTime.now();
+    final thisMonth = DateTime(now.year, now.month);
+    final id = _inputs.id;
+    final existing = _contributionStarts[id];
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: existing != null && existing.isAfter(thisMonth)
+          ? existing
+          : thisMonth,
+      firstDate: thisMonth,
+      lastDate: DateTime(now.year + 50, now.month),
+    );
+    if (!mounted || selected == null || _inputs.id != id) return;
+    _setContributionStart(DateTime(selected.year, selected.month));
+  }
+
+  void _setContributionStart(DateTime? start) {
+    setState(() {
+      if (start == null) {
+        _contributionStarts.remove(_inputs.id);
+      } else {
+        _contributionStarts[_inputs.id] = start;
+      }
+      _monteCarloResult = null;
+      _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
+    });
+  }
+
   void _recompute({required bool includeMonteCarlo}) {
-    _compoundResult = WealthProjectionEngine.project(_inputs);
+    _compoundResult = WealthProjectionEngine.project(_inputs,
+        contributionDelayMonths: _contributionDelay);
     if (includeMonteCarlo) {
-      _monteCarloResult = WealthProjectionEngine.runMonteCarlo(_inputs);
+      _monteCarloResult = WealthProjectionEngine.runMonteCarlo(_inputs,
+          contributionDelayMonths: _contributionDelay);
       _lastMcInputs = _inputs;
     } else if (_lastMcInputs != _inputs) {
       _monteCarloResult = null;
@@ -433,7 +473,8 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
       _tab = tab;
       if (tab == _ProjectionTab.monteCarlo &&
           (_monteCarloResult == null || _lastMcInputs != _inputs)) {
-        _monteCarloResult = WealthProjectionEngine.runMonteCarlo(_inputs);
+        _monteCarloResult = WealthProjectionEngine.runMonteCarlo(_inputs,
+          contributionDelayMonths: _contributionDelay);
         _lastMcInputs = _inputs;
       }
     });
@@ -966,6 +1007,23 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                   _updateInputs(_inputs.copyWith(monthlyContribution: v)),
             ),
           ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.calendar_today_outlined),
+            title: Text(l.projectionsContributionStart),
+            subtitle: Text(_contributionStarts[_inputs.id] == null
+                ? l.projectionsContributionStartNow
+                : DateFormat.yMMMM(Localizations.localeOf(context).toString())
+                    .format(_contributionStarts[_inputs.id]!)),
+            onTap: _pickContributionStart,
+            trailing: _contributionStarts[_inputs.id] == null
+                ? null
+                : IconButton(
+                    tooltip: l.projectionsContributionStartNow,
+                    icon: const Icon(Icons.clear),
+                    onPressed: () => _setContributionStart(null),
+                  ),
+          ),
           _ParameterSlider(
             label: l.projectionsExpectedReturn,
             valueText: _formatPercent(_inputs.expectedAnnualReturn),
@@ -1315,7 +1373,8 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
     SureTokenPalette palette,
   ) {
     final mc = _monteCarloResult ??
-        WealthProjectionEngine.runMonteCarlo(_inputs);
+        WealthProjectionEngine.runMonteCarlo(_inputs,
+          contributionDelayMonths: _contributionDelay);
     final compound = _compoundResult!;
     final theme = Theme.of(context).textTheme;
     final prob = mc.fireSuccessProbability;

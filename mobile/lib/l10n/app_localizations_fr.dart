@@ -2101,6 +2101,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get projectionsStartingCapital => 'Capital de départ';
 
   @override
+  String get projectionsContributionStart =>
+      'Premier versement (simulation seulement)';
+
+  @override
+  String get projectionsContributionStartNow => 'Ce mois-ci';
+
+  @override
   String get projectionsMonthlyContribution => 'Versement mensuel';
 
   @override
