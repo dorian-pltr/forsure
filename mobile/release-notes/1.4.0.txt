@@ -1,0 +1,1 @@
+• Transactions has an Uncategorized filter with a live count across synced activity. Open it to review transactions that still need a category.
