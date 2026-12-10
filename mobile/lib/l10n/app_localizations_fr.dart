@@ -788,6 +788,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recentTransactionsEmpty => 'Aucune opération';
 
   @override
+  String recentTransactionsUncategorizedCount(int count) {
+    return 'Non catégorisées ($count)';
+  }
+
+  @override
+  String get recentTransactionsNoUncategorized =>
+      'Aucune opération non catégorisée';
+
+  @override
   String get recentTransactionsDisplayLimit => 'Nombre de lignes';
 
   @override

@@ -1516,6 +1516,18 @@ abstract class AppLocalizations {
   /// **'No Transactions'**
   String get recentTransactionsEmpty;
 
+  /// No description provided for @recentTransactionsUncategorizedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncategorized ({count})'**
+  String recentTransactionsUncategorizedCount(int count);
+
+  /// No description provided for @recentTransactionsNoUncategorized.
+  ///
+  /// In en, this message translates to:
+  /// **'No uncategorized transactions'**
+  String get recentTransactionsNoUncategorized;
+
   /// Tooltip for the display-limit popup menu on the recent transactions screen.
   ///
   /// In en, this message translates to:

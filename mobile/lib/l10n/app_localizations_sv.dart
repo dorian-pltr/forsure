@@ -786,6 +786,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recentTransactionsEmpty => 'Inga transaktioner';
 
   @override
+  String recentTransactionsUncategorizedCount(int count) {
+    return 'Okategoriserade ($count)';
+  }
+
+  @override
+  String get recentTransactionsNoUncategorized =>
+      'Inga okategoriserade transaktioner';
+
+  @override
   String get recentTransactionsDisplayLimit => 'Visningsgräns';
 
   @override

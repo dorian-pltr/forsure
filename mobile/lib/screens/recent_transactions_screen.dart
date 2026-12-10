@@ -94,6 +94,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
   }
 
   bool _initialLoading = true;
+  bool _uncategorizedOnly = false;
   int _transactionLimit = 20;
   final List<int> _limitOptions = [10, 20, 50, 100];
 
@@ -152,7 +153,8 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
 
   Future<void> refreshIfStale({bool force = false}) async {
     if (_isRefreshing) return;
-    if (force || _lastLoadedAt == null ||
+    if (force ||
+        _lastLoadedAt == null ||
         DateTime.now().difference(_lastLoadedAt!) > _staleAfter) {
       await _refreshTransactions();
     }
@@ -221,6 +223,8 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         return 0;
       }
     });
+    if (_uncategorizedOnly) return sorted;
+
     final seen = <String>{};
     return sorted
         .where((t) {
@@ -238,8 +242,28 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     final transactionsProvider = context.watch<TransactionsProvider>();
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
 
+    final allTransactions = transactionsProvider.offlineTransactions;
+    final inactiveAccounts = {
+      for (final account in context.watch<AccountsProvider>().accounts)
+        if (account.status != null &&
+            !const {'active', 'draft'}.contains(account.status))
+          account.id,
+    };
+    // Match Sure's uncategorized scope. Loan payments and contributions can
+    // require categories even when they are part of a confirmed transfer.
+    final uncategorized = allTransactions.where((row) {
+      final kind = row.kind;
+      return row.categoryId?.isNotEmpty != true &&
+          row.categoryName?.isNotEmpty != true &&
+          row.excluded != true &&
+          row.splitParent != true &&
+          row.syncStatus != SyncStatus.pendingDelete &&
+          !inactiveAccounts.contains(row.accountId) &&
+          !const {'funds_movement', 'cc_payment'}.contains(kind) &&
+          (kind != null || !_transfers.containsKey(row.id));
+    }).toList();
     final recentTransactions = _getSortedTransactions(
-      transactionsProvider.offlineTransactions,
+      _uncategorizedOnly ? uncategorized : allTransactions,
     );
 
     final loading =
@@ -263,37 +287,57 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         ),
         centerTitle: widget.appBarActions.isEmpty ? null : false,
         actions: [
-          PopupMenuButton<int>(
-            initialValue: _transactionLimit,
-            icon: const Icon(Icons.filter_list),
-            tooltip: l.recentTransactionsDisplayLimit,
-            onSelected: (int value) {
-              setState(() {
-                _transactionLimit = value;
-              });
-            },
-            itemBuilder: (context) => _limitOptions.map((limit) {
-              return PopupMenuItem<int>(
-                value: limit,
-                child: Row(
-                  children: [
-                    if (limit == _transactionLimit)
-                      Icon(Icons.check, color: colorScheme.primary, size: 20)
-                    else
-                      const SizedBox(width: 20),
-                    const SizedBox(width: 8),
-                    Text(l.recentTransactionsShowN(limit)),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
+          if (!_uncategorizedOnly)
+            PopupMenuButton<int>(
+              initialValue: _transactionLimit,
+              icon: const Icon(Icons.filter_list),
+              tooltip: l.recentTransactionsDisplayLimit,
+              onSelected: (int value) {
+                setState(() {
+                  _transactionLimit = value;
+                });
+              },
+              itemBuilder: (context) => _limitOptions.map((limit) {
+                return PopupMenuItem<int>(
+                  value: limit,
+                  child: Row(
+                    children: [
+                      if (limit == _transactionLimit)
+                        Icon(Icons.check, color: colorScheme.primary, size: 20)
+                      else
+                        const SizedBox(width: 20),
+                      const SizedBox(width: 8),
+                      Text(l.recentTransactionsShowN(limit)),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
           ...widget.appBarActions,
         ],
       ),
       body: SureRefreshScrollView(
         onRefresh: () => _refreshTransactions(fromPull: true),
         slivers: [
+          if (allTransactions.isNotEmpty ||
+              (!loading && !loadFailed && !_sessionUnavailable))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: SureSpacing.xl),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilterChip(
+                    key: const ValueKey('uncategorized-transactions-filter'),
+                    label: Text(l.recentTransactionsUncategorizedCount(
+                      uncategorized.length,
+                    )),
+                    selected: _uncategorizedOnly,
+                    onSelected: (value) =>
+                        setState(() => _uncategorizedOnly = value),
+                  ),
+                ),
+              ),
+            ),
           if (recentTransactions.isNotEmpty)
             _buildGroupedTransactions(
                 context, l, recentTransactions, hideAmounts)
@@ -314,8 +358,12 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
                           ? SureStatus.loadError(onRetry: _refreshTransactions)
                           : SureStatus(
                               icon: Icons.receipt_long_outlined,
-                              title: l.recentTransactionsEmpty,
-                              detail: l.recentTransactionsPullToRefresh,
+                              title: _uncategorizedOnly
+                                  ? l.recentTransactionsNoUncategorized
+                                  : l.recentTransactionsEmpty,
+                              detail: _uncategorizedOnly
+                                  ? null
+                                  : l.recentTransactionsPullToRefresh,
                             ),
             ),
         ],
@@ -340,7 +388,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
         transactions: recentTransactions,
         rowBuilder: (context, transaction) {
           final transfer = _transfers[transaction.id];
-          return transfer == null
+          return _uncategorizedOnly || transfer == null
               ? _buildTransactionItem(context, transaction, hideAmounts)
               : _buildTransferRow(context, l, transfer, hideAmounts);
         },
@@ -427,7 +475,8 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
           ? accountName
           : '$accountName · $notes',
       hideAmounts: hideAmounts,
-      onTap: editable == null ? null : () => _openTransaction(context, editable),
+      onTap:
+          editable == null ? null : () => _openTransaction(context, editable),
     );
   }
 }

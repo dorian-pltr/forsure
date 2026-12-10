@@ -197,6 +197,8 @@
   "backendConfigChangeHint": "Du kan ändra detta senare i inställningarna.",
   "recentTransactionsTitle": "Senaste transaktioner",
   "recentTransactionsEmpty": "Inga transaktioner",
+  "recentTransactionsUncategorizedCount": "Okategoriserade ({count})",
+  "recentTransactionsNoUncategorized": "Inga okategoriserade transaktioner",
   "recentTransactionsDisplayLimit": "Visningsgräns",
   "recentTransactionsShowN": "Visa {count}",
   "recentTransactionsPullToRefresh": "Dra nedåt för att uppdatera",

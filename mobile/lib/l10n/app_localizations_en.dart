@@ -777,6 +777,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentTransactionsEmpty => 'No Transactions';
 
   @override
+  String recentTransactionsUncategorizedCount(int count) {
+    return 'Uncategorized ($count)';
+  }
+
+  @override
+  String get recentTransactionsNoUncategorized =>
+      'No uncategorized transactions';
+
+  @override
   String get recentTransactionsDisplayLimit => 'Display Limit';
 
   @override

@@ -237,6 +237,8 @@
   "backendConfigChangeHint": "Tu pourras modifier ce réglage plus tard.",
   "recentTransactionsTitle": "Opérations récentes",
   "recentTransactionsEmpty": "Aucune opération",
+  "recentTransactionsUncategorizedCount": "Non catégorisées ({count})",
+  "recentTransactionsNoUncategorized": "Aucune opération non catégorisée",
   "recentTransactionsDisplayLimit": "Nombre de lignes",
   "recentTransactionsShowN": "Afficher {count} lignes",
   "recentTransactionsPullToRefresh": "Tirer pour actualiser",

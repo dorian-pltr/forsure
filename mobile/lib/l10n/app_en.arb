@@ -574,6 +574,9 @@
   "recentTransactionsEmpty": "No Transactions",
   "@recentTransactionsEmpty": { "description": "Empty-state message on the recent transactions screen." },
 
+  "recentTransactionsUncategorizedCount": "Uncategorized ({count})",
+  "@recentTransactionsUncategorizedCount": { "placeholders": { "count": { "type": "int" } } },
+  "recentTransactionsNoUncategorized": "No uncategorized transactions",
   "recentTransactionsDisplayLimit": "Display Limit",
   "@recentTransactionsDisplayLimit": { "description": "Tooltip for the display-limit popup menu on the recent transactions screen." },
 
