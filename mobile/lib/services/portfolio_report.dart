@@ -424,14 +424,47 @@ class PortfolioReport {
             q1 = double.tryParse(after?.quantity ?? '0');
         final v0 = moneyValue(before?.amount ?? 0),
             v1 = moneyValue(after?.amount ?? 0);
-        var known = q0 != null && q1 != null && v0 != null && v1 != null;
-        if (spot && ((q0 ?? 0) < 0 || (q1 ?? 0) < 0)) known = false;
+        var known = q0 != null &&
+            q0.isFinite &&
+            q1 != null &&
+            q1.isFinite &&
+            v0 != null &&
+            v1 != null;
+
+        // Historical spot snapshots and fills can have different quantity
+        // precision. Accept up to two units at eight decimal places only if
+        // both quotes put the residual below half a currency minor unit.
+        bool roundsAway(double quantity) {
+          if (!spot || before == null || after == null || quantity.abs() > 2e-8) {
+            return false;
+          }
+          final p0 = moneyValue(before.price), p1 = moneyValue(after.price);
+          return p0 != null &&
+              p0 > 0 &&
+              p1 != null &&
+              p1 > 0 &&
+              quantity.abs() * math.max(p0, p1) * scale < .5;
+        }
+
+        if (spot &&
+            q0 != null &&
+            q0 < 0 &&
+            !(v0 != null && (v0 * scale).round() == 0 && roundsAway(q0))) {
+          known = false;
+        }
+        if (spot &&
+            q1 != null &&
+            q1 < 0 &&
+            !(v1 != null && (v1 * scale).round() == 0 && roundsAway(q1))) {
+          known = false;
+        }
         var bought = 0, sold = 0, revenue = 0;
         var delta = 0.0;
         for (final trade in byDay[date] ?? <JsonRow>[]) {
           final q = double.tryParse('${trade['qty']}'),
               amount = moneyValue(trade['amount']);
           if (q == null ||
+              !q.isFinite ||
               amount == null ||
               trade['amount_currency'] != key.currency) {
             known = false;
@@ -455,8 +488,12 @@ class PortfolioReport {
             known = false;
           }
         }
-        if (q0 != null && q1 != null && (q1 - q0 - delta).abs() > 1e-10)
-          known = false;
+        if (q0 != null && q1 != null) {
+          final residual = q1 - q0 - delta;
+          if (residual.abs() > 1e-10 && !roundsAway(residual)) {
+            known = false;
+          }
+        }
         // Treat income as a distribution to the security holder. Its value
         // belongs in the gain while recent trades remain gross capital flows.
         days.add(ReturnDay(

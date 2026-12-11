@@ -190,6 +190,67 @@ void main() {
     expect(count['holdings'], 2);
   });
 
+  test('spot precision differences disappear only below half a cent', () async {
+    ApiConfig.setBaseUrl('https://sure.example.test');
+    addTearDown(() => ApiConfig.setBaseUrl(ApiConfig.defaultBaseUrl));
+    final client = MockClient((request) async {
+      final path = request.url.pathSegments.last;
+      final rows = switch (path) {
+        'balances' => [
+            for (final (day, open, close) in [
+              (2, 0, 5000),
+              (3, 5000, 5000),
+              (4, 5000, 60000),
+            ])
+              {
+                'date': '2026-01-0$day', 'currency': 'EUR',
+                'start_balance_cents': open, 'end_balance_cents': close,
+                'start_non_cash_balance_cents': open,
+                'end_non_cash_balance_cents': close,
+                'net_market_flows_cents': 0,
+              },
+          ],
+        'holdings' => [
+            for (final (day, qty, price, amount) in [
+              (1, '-0.000000015', '50000', '-0.00075'),
+              (2, '0.000999985', '50000', '49.99925'),
+              (3, '0.000999996', '50000', '49.9998'),
+              (4, '0.001000007', '600000', '600.0042'),
+            ])
+              {
+                'id': '$day', 'date': '2026-01-0$day', 'currency': 'EUR',
+                'qty': qty, 'price': price, 'amount': amount,
+                'security': {'id': 'btc', 'ticker': 'BTC'},
+              },
+          ],
+        'trades' => [
+            {
+              'date': '2026-01-02', 'currency': 'EUR',
+              'amount_currency': 'EUR', 'qty': '0.001', 'amount': '50',
+              'security': {'id': 'btc', 'ticker': 'BTC'},
+            },
+          ],
+        _ => [],
+      };
+      return http.Response(jsonEncode({
+        path: rows,
+        'pagination': {'total_pages': 1},
+      }), 200);
+    });
+    addTearDown(client.close);
+    final wallet = InvestmentAccount(
+      Account(id: 'w', name: 'Wallet', balance: '600', currency: 'EUR',
+          accountType: 'crypto'),
+      [],
+    );
+    final report = await PortfolioReport.load(PortfolioReader(client, 'test'),
+        [wallet], DateTime.utc(2026, 1, 2), DateTime.utc(2026, 1, 4));
+    const key = (account: 'w', currency: 'EUR');
+    expect(report.cryptoInvested[key]!.map((day) => day.verified),
+        [true, true, false]);
+    expect(report.cryptoInvested[key]!.first.inflow, 5000);
+  });
+
   test('partial return uses only the last contiguous reconciled period', () {
     final p = PeriodReturn([
       ReturnDay(DateTime.utc(2026, 1, 1), 10000, 11000, verified: true),
