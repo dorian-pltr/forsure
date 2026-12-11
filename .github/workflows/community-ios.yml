@@ -46,7 +46,7 @@ jobs:
 
   ios:
     needs: test
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 80
     env:
       SURE_BUILD_VERSION: '1.5.0'
@@ -107,7 +107,8 @@ jobs:
           }
           set -o pipefail
           if ! smoke 2>&1 | tee "$RUNNER_TEMP/navigation.log"; then
-            grep -Fq 'Timed out waiting for AX loaded notification' "$RUNNER_TEMP/navigation.log" || exit 1
+            grep -Fq -e 'Timed out waiting for AX loaded notification' \
+              -e 'Timed out while loading Accessibility.' "$RUNNER_TEMP/navigation.log" || exit 1
             if [ -d "$RUNNER_TEMP/navigation.xcresult" ]; then
               mv "$RUNNER_TEMP/navigation.xcresult" "$RUNNER_TEMP/navigation-first.xcresult"
             fi
