@@ -46,7 +46,7 @@ jobs:
 
   ios:
     needs: test
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 80
     env:
       SURE_BUILD_VERSION: '1.5.2'
