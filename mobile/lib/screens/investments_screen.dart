@@ -532,19 +532,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         painter.dispose();
         return fits;
       });
-      if (fits) {
-        return SureSegmentedControl<_View>(
-            selected: _view, segments: tabs, onChanged: choose);
-      }
-      return Wrap(
-        spacing: SureSpacing.sm,
-        children: [
-          for (final tab in tabs)
-            SureChip(
-                label: tab.label,
-                selected: tab.value == _view,
-                onSelected: (_) => choose(tab.value))
-        ],
+      return SureSegmentedControl<_View>(
+        selected: _view,
+        segments: tabs,
+        compact: !fits,
+        wrapLabels: !fits,
+        onChanged: choose,
       );
     });
   }

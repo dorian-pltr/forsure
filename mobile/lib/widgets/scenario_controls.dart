@@ -141,10 +141,55 @@ class ScenarioControls<T> extends StatelessWidget {
         item.id:
             item.name.trim().isEmpty ? l.projectionsScenarioBase : item.name,
     };
+    final actions = PopupMenuButton<String>(
+      tooltip: l.scenarioActions,
+      enabled: !editor.saving,
+      onSelected: (action) async {
+        switch (action) {
+          case 'copy':
+            await _saveAs(context);
+          case 'activate':
+            await _run(context, editor.setActive(current?.id));
+          case 'deactivate':
+            await _run(context, editor.setActive(null));
+          case 'discard':
+            if (await confirmScenarioDiscard(context) && context.mounted) {
+              editor.select(current?.id);
+            }
+          case 'delete':
+            await _delete(context);
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+            value: 'copy',
+            enabled: canCopy,
+            child: Text(current == null
+                ? l.projectionsSaveScenarioTitle
+                : l.scenarioSaveCopy)),
+        if (current != null && !active)
+          PopupMenuItem(
+              value: 'activate',
+              enabled: !editor.dirty,
+              child: Text(l.scenarioMakeActive)),
+        if (active)
+          PopupMenuItem(
+              value: 'deactivate',
+              enabled: !editor.dirty,
+              child: Text(l.scenarioDeactivate)),
+        if (editor.dirty)
+          PopupMenuItem(value: 'discard', child: Text(l.scenarioDiscard)),
+        if (current != null && !active)
+          PopupMenuItem(
+              value: 'delete',
+              enabled: !editor.dirty,
+              child: Text(l.commonDelete)),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (list.isNotEmpty || canCopy || editor.dirty)
+        if (list.isNotEmpty || (!editor.dirty && canCopy))
           Row(
             children: [
               if (list.isNotEmpty)
@@ -177,55 +222,14 @@ class ScenarioControls<T> extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (list.isEmpty) const Spacer(),
-              if (current != null || editor.dirty || canCopy)
-                PopupMenuButton<String>(
-                  tooltip: l.scenarioActions,
-                  enabled: !editor.saving,
-                  onSelected: (action) async {
-                    switch (action) {
-                      case 'copy':
-                        await _saveAs(context);
-                      case 'activate':
-                        await _run(context, editor.setActive(current?.id));
-                      case 'deactivate':
-                        await _run(context, editor.setActive(null));
-                      case 'discard':
-                        if (await confirmScenarioDiscard(context) &&
-                            context.mounted) {
-                          editor.select(current?.id);
-                        }
-                      case 'delete':
-                        await _delete(context);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                        value: 'copy',
-                        enabled: canCopy,
-                        child: Text(current == null
-                            ? l.projectionsSaveScenarioTitle
-                            : l.scenarioSaveCopy)),
-                    if (current != null && !active)
-                      PopupMenuItem(
-                          value: 'activate',
-                          enabled: !editor.dirty,
-                          child: Text(l.scenarioMakeActive)),
-                    if (active)
-                      PopupMenuItem(
-                          value: 'deactivate',
-                          enabled: !editor.dirty,
-                          child: Text(l.scenarioDeactivate)),
-                    if (editor.dirty)
-                      PopupMenuItem(
-                          value: 'discard', child: Text(l.scenarioDiscard)),
-                    if (current != null && !active)
-                      PopupMenuItem(
-                          value: 'delete',
-                          enabled: !editor.dirty,
-                          child: Text(l.commonDelete)),
-                  ],
+              if (list.isEmpty)
+                Expanded(
+                  child: Text(
+                    l.projectionsScenarioBase,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
                 ),
+              if (current != null || editor.dirty || canCopy) actions,
             ],
           ),
         if (editor.dirty || editor.saving)
@@ -243,6 +247,7 @@ class ScenarioControls<T> extends StatelessWidget {
                     : null,
                 child: Text(l.commonSave),
               ),
+              if (list.isEmpty) actions,
             ],
           ),
         if (editor.changedElsewhere)

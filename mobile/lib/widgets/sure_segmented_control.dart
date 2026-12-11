@@ -43,12 +43,14 @@ class SureSegmentedControl<T> extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.wrapLabels = false,
+    this.compact = false,
   });
 
   final List<SureSegment<T>> segments;
   final T selected;
   final ValueChanged<T> onChanged;
   final bool wrapLabels;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +86,10 @@ class SureSegmentedControl<T> extends StatelessWidget {
                 selected: segment.value == selected,
                 selectedBg: selectedBg,
                 palette: palette,
-                textStyle: theme.textTheme.labelLarge,
+                textStyle: compact
+                    ? theme.textTheme.labelMedium
+                    : theme.textTheme.labelLarge,
+                horizontalPadding: compact ? SureSpacing.xs : SureSpacing.md,
                 wrapLabels: wrapLabels,
                 onTap: () => onChanged(segment.value),
               ),
@@ -102,6 +107,7 @@ class _Segment<T> extends StatefulWidget {
     required this.selectedBg,
     required this.palette,
     required this.textStyle,
+    required this.horizontalPadding,
     required this.wrapLabels,
     required this.onTap,
   });
@@ -111,6 +117,7 @@ class _Segment<T> extends StatefulWidget {
   final Color selectedBg;
   final SureTokenPalette palette;
   final TextStyle? textStyle;
+  final double horizontalPadding;
   final bool wrapLabels;
   final VoidCallback onTap;
 
@@ -150,9 +157,9 @@ class _SegmentState<T> extends State<_Segment<T>> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(
+            padding: EdgeInsets.symmetric(
               vertical: SureSpacing.md,
-              horizontal: SureSpacing.md,
+              horizontal: widget.horizontalPadding,
             ),
             decoration: BoxDecoration(
               color: selected ? widget.selectedBg : const Color(0x00000000),

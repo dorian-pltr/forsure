@@ -800,6 +800,9 @@ void main() {
       await privacy.toggle();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      final tabCenters = ['Positions', 'Répartition', 'Performance']
+          .map((label) => tester.getCenter(find.text(label).first).dy);
+      expect(tabCenters.toSet(), hasLength(1));
       await capture(tester, 'positions-${width.toInt()}');
       Future<void> choice(String title, String next) async {
         final page = find.byWidgetPredicate(
