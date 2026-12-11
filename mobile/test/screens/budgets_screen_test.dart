@@ -296,7 +296,9 @@ void main() {
     );
 
     token = null;
-    await tester.tap(find.text('Budget 2'));
+    await tester.tap(find.byTooltip('Budgets'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'Budget 2'));
     await tester.pumpAndSettle();
 
     expect(
