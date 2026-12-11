@@ -1,0 +1,1 @@
+Investment Performance shows portfolio and account type selectors up front, with a cash toggle beside the chart date. Allocation has a larger chart with excluded cash shown beneath the total, and allocation targets are available through Smart DCA. The Positions sort button sits at the right edge of the filter row.
