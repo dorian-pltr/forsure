@@ -224,8 +224,8 @@ void main() {
       if (french) {
         await tester.tap(find.byTooltip('Nombre de lignes'));
         await tester.pumpAndSettle();
-        expect(find.byType(PopupMenuItem<int>), findsWidgets);
-        await tester.tap(find.byType(PopupMenuItem<int>).last);
+        expect(find.byType(CheckedPopupMenuItem<int>), findsWidgets);
+        await tester.tap(find.byType(CheckedPopupMenuItem<int>).last);
         await tester.pumpAndSettle();
       }
 

@@ -269,6 +269,8 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
     final loading =
         _initialLoading || _isRefreshing || transactionsProvider.isLoading;
     final loadFailed = _refreshFailed || transactionsProvider.error != null;
+    final showUncategorized = allTransactions.isNotEmpty ||
+        (!loading && !loadFailed && !_sessionUnavailable);
 
     return Scaffold(
       appBar: AppBar(
@@ -291,8 +293,7 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
       body: SureRefreshScrollView(
         onRefresh: () => _refreshTransactions(fromPull: true),
         slivers: [
-          if (allTransactions.isNotEmpty ||
-              (!loading && !loadFailed && !_sessionUnavailable))
+          if (!_uncategorizedOnly || showUncategorized)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: SureSpacing.xl),
@@ -300,15 +301,17 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
                   spacing: SureSpacing.sm,
                   runSpacing: SureSpacing.sm,
                   children: [
-                    SureFilter<void>(
-                      key: const ValueKey('uncategorized-transactions-filter'),
-                      icon: Icons.label_off_outlined,
-                      title: l.recentTransactionsUncategorizedCount(
-                          uncategorized.length),
-                      selected: _uncategorizedOnly,
-                      onSelected: (value) =>
-                          setState(() => _uncategorizedOnly = value),
-                    ),
+                    if (showUncategorized)
+                      SureFilter<void>(
+                        key:
+                            const ValueKey('uncategorized-transactions-filter'),
+                        icon: Icons.label_off_outlined,
+                        title: l.recentTransactionsUncategorizedCount(
+                            uncategorized.length),
+                        selected: _uncategorizedOnly,
+                        onSelected: (value) =>
+                            setState(() => _uncategorizedOnly = value),
+                      ),
                     if (!_uncategorizedOnly)
                       SureFilter<int>.menu(
                         title: l.recentTransactionsDisplayLimit,
