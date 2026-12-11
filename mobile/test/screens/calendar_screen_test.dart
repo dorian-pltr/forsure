@@ -21,7 +21,7 @@ import 'package:sure_mobile/screens/calendar_screen.dart';
 import 'package:sure_mobile/screens/transaction_edit_screen.dart';
 import 'package:sure_mobile/services/transactions_service.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
-import 'package:sure_mobile/widgets/sure_segmented_control.dart';
+import 'package:sure_mobile/widgets/sure_filter.dart';
 import 'package:sure_mobile/widgets/sure_select_field.dart';
 import 'package:sure_mobile/widgets/transaction_list_rows.dart';
 
@@ -128,8 +128,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.byWidgetPredicate((widget) => widget is SureSegmentedControl),
-        findsOneWidget);
+    expect(find.byType(SureFilter<void>), findsNWidgets(2));
+    expect(find.byType(SureFilter<String>), findsOneWidget);
     expect(find.byType(SureSelectField<String?>), findsOneWidget);
     final empty = find.byKey(ValueKey(date(2)));
     expect(
