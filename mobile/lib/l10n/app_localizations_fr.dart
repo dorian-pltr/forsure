@@ -1971,7 +1971,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get positionValuationPrice => 'Cours de valorisation';
+  String get positionValuationPrice => 'Cours retenu';
 
   @override
   String get positionClosingPrices => 'Cours de clôture';
@@ -2481,4 +2481,24 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get filterOtherPeriods => 'Autres périodes';
+
+  @override
+  String get filterFilters => 'Filtres';
+
+  @override
+  String get performanceTodayShort => 'Jour';
+
+  @override
+  String get performanceYtdShort => 'Janv.';
+
+  @override
+  String recentTransactionsUncategorizedShortCount(int count) {
+    return 'Sans cat. · $count';
+  }
+
+  @override
+  String get projectionsCapitalSource => 'Source du capital';
+
+  @override
+  String get projectionsCapitalManual => 'Montant saisi';
 }

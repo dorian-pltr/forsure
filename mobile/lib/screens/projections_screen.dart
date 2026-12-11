@@ -29,7 +29,7 @@ import '../widgets/projection_charts.dart';
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_chip.dart';
-import '../widgets/sure_filter.dart';
+import '../widgets/sure_select_field.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_segmented_control.dart';
 
@@ -481,10 +481,6 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
         _liveMonthlySavings != null ||
         _liveMonthlyExpenses != null;
 
-    final hasBothBases = _liveInvestedWealth != null &&
-        _liveNetWorth != null &&
-        (_liveInvestedWealth! - _liveNetWorth!).abs() > 1;
-
     final active = _editor.saved.active;
     final referenceMonth = active?.inputs.firstContributionMonth;
     final comparison = active == null
@@ -567,10 +563,6 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                           difference > 0 ? '+$difference' : '$difference'))
                       : null,
                 ),
-                if (hasBothBases) ...[
-                  const SizedBox(height: SureSpacing.sm),
-                  _buildCapitalBasisSelector(l),
-                ],
                 const SizedBox(height: SureSpacing.lg),
                 switch (_tab) {
                   _ProjectionTab.compound =>
@@ -585,39 +577,75 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
         ));
   }
 
-  Widget _buildCapitalBasisSelector(AppLocalizations l) {
-    return Wrap(
-      spacing: SureSpacing.sm,
-      children: [
-        SureFilter<void>(
-          title: l.projectionsBasisInvested,
-          icon: Icons.insights_outlined,
-          selected: _capitalBasis == _CapitalBasis.invested,
-          onSelected: (_) {
-            setState(() => _capitalBasis = _CapitalBasis.invested);
-            _updateInputs(
-              _inputs.copyWith(
-                startingCapital: _roundClean(_liveInvestedWealth!),
-              ),
-            );
-          },
-        ),
-        SureFilter<void>(
-          title: l.projectionsBasisNetWorth,
-          icon: Icons.account_balance_wallet_outlined,
-          selected: _capitalBasis == _CapitalBasis.netWorth,
-          onSelected: (_) {
-            setState(() => _capitalBasis = _CapitalBasis.netWorth);
-            _updateInputs(
-              _inputs.copyWith(
-                startingCapital: _roundClean(_liveNetWorth!),
-              ),
-            );
-          },
-        ),
+  bool get _hasCapitalSources =>
+      _liveInvestedWealth != null &&
+      _liveNetWorth != null &&
+      (_liveInvestedWealth! - _liveNetWorth!).abs() > 1;
+
+  Widget _capitalSource(AppLocalizations l, bool hidden,
+      {bool showAmount = false}) {
+    final invested = _roundClean(_liveInvestedWealth!);
+    final net = _roundClean(_liveNetWorth!);
+    final current = _inputs.startingCapital == invested
+        ? _CapitalBasis.invested
+        : _inputs.startingCapital == net
+            ? _CapitalBasis.netWorth
+            : null;
+    final labels = {
+      _CapitalBasis.invested: l.projectionsBasisInvested,
+      _CapitalBasis.netWorth: l.projectionsBasisNetWorth,
+    };
+    return SureSelectField<_CapitalBasis?>(
+      value: current,
+      decoration: InputDecoration(labelText: l.projectionsCapitalSource),
+      items: [
+        for (final (basis, amount) in [
+          (_CapitalBasis.invested, invested),
+          (_CapitalBasis.netWorth, net),
+        ])
+          SureOption(
+            value: basis,
+            label: '${labels[basis]} · ${_maybeMask(_formatMoney(amount), hidden)}',
+          ),
       ],
+      trigger: (open) => SureListRow(
+        title: showAmount
+            ? l.projectionsStartingCapital
+            : l.projectionsCapitalSource,
+        subtitle: labels[current] ?? l.projectionsCapitalManual,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: SureSpacing.xs,
+          children: [
+            if (showAmount)
+              Text(_maybeMask(_formatMoney(_inputs.startingCapital), hidden)),
+            const Icon(Icons.expand_more, size: 18),
+          ],
+        ),
+        onTap: open,
+      ),
+      onChanged: (basis) {
+        if (basis == null) return;
+        setState(() => _capitalBasis = basis);
+        _updateInputs(_inputs.copyWith(
+          startingCapital: basis == _CapitalBasis.invested ? invested : net,
+        ));
+      },
     );
   }
+
+  Widget _scenarioCapitalSettings(AppLocalizations l, bool hidden) =>
+      SureListGroup(
+        header: l.projectionsParameters,
+        children: [
+          SureListRow(
+            title: l.projectionsMonthlyContribution,
+            trailing: Text(
+                _maybeMask(_formatMoney(_inputs.monthlyContribution), hidden)),
+          ),
+          _capitalSource(l, hidden, showAmount: true),
+        ],
+      );
 
   Widget _buildCompoundTab(
     AppLocalizations l,
@@ -805,6 +833,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                   _updateInputs(_inputs.copyWith(startingCapital: v)),
             ),
           ),
+          if (_hasCapitalSources) _capitalSource(l, hidden),
           _ParameterSlider(
             label: l.projectionsMonthlyContribution,
             valueText:
@@ -990,8 +1019,11 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                 ),
               ),
               const SizedBox(height: SureSpacing.xs),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: SureSpacing.sm,
+                runSpacing: SureSpacing.xs,
                 children: [
                   Text(
                     l.projectionsFireProgress(
@@ -1039,6 +1071,10 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           ),
         ),
         const SizedBox(height: SureSpacing.lg),
+        if (_hasCapitalSources) ...[
+          _scenarioCapitalSettings(l, hidden),
+          const SizedBox(height: SureSpacing.lg),
+        ],
         SureListGroup(
           header: l.projectionsFireMilestones,
           children: [
@@ -1155,8 +1191,11 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                   _inputs.copyWith(safeWithdrawalRate: v / 100.0),
                 ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: SureSpacing.sm,
+                runSpacing: SureSpacing.xs,
                 children: [
                   Text(l.projectionsCurrentAge, style: theme.bodyMedium),
                   TextButton(
@@ -1286,6 +1325,10 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           ),
         ),
         const SizedBox(height: SureSpacing.lg),
+        if (_hasCapitalSources) ...[
+          _scenarioCapitalSettings(l, hidden),
+          const SizedBox(height: SureSpacing.lg),
+        ],
         SureCard(
           child: MonteCarloConeChart(
             result: mc,

@@ -573,7 +573,7 @@
   "dataFetchedNow": "Récupéré à l’instant",
   "dataFetchedMinutes": "Récupéré il y a {minutes} min",
   "dataFetchedAt": "Récupéré · {time}",
-  "positionValuationPrice": "Cours de valorisation",
+  "positionValuationPrice": "Cours retenu",
   "positionClosingPrices": "Cours de clôture",
   "positionPriceLow": "Plus bas de la période",
   "positionPriceHigh": "Plus haut de la période",
@@ -726,5 +726,11 @@
   "filterCategory": "Catégorie",
   "scenarioDeactivate": "Retirer le statut actif",
   "filterLogLevel": "Niveau des journaux",
-  "filterOtherPeriods": "Autres périodes"
+  "filterOtherPeriods": "Autres périodes",
+  "filterFilters": "Filtres",
+  "performanceTodayShort": "Jour",
+  "performanceYtdShort": "Janv.",
+  "recentTransactionsUncategorizedShortCount": "Sans cat. · {count}",
+  "projectionsCapitalSource": "Source du capital",
+  "projectionsCapitalManual": "Montant saisi"
 }

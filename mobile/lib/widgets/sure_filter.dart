@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme/sure_colors.dart';
-import 'sure_chip.dart';
+import '../theme/sure_spacing.dart';
+import '../theme/sure_tokens.dart';
 import 'sure_select_field.dart';
 
-/// App-wide filter pill. Every filter has an accessible title and an icon.
+/// Compact trigger for a filter in a page or list header.
 class SureFilter<T> extends StatelessWidget {
   const SureFilter({
     super.key,
@@ -13,9 +14,6 @@ class SureFilter<T> extends StatelessWidget {
     this.label,
     this.selected = false,
     this.onSelected,
-    this.onLongPress,
-    this.details,
-    this.compact = false,
   })  : value = null,
         options = null,
         onChanged = null,
@@ -30,10 +28,7 @@ class SureFilter<T> extends StatelessWidget {
     required this.onChanged,
     this.label,
     this.selected = false,
-    this.compact = false,
   })  : onSelected = null,
-        onLongPress = null,
-        details = null,
         useSheet = false;
 
   const SureFilter.sheet({
@@ -43,12 +38,9 @@ class SureFilter<T> extends StatelessWidget {
     required this.value,
     required this.options,
     required this.onChanged,
-  })  : label = null,
-        selected = false,
+    this.label,
+  })  : selected = false,
         onSelected = null,
-        onLongPress = null,
-        details = null,
-        compact = false,
         useSheet = true;
 
   final String title;
@@ -59,36 +51,71 @@ class SureFilter<T> extends StatelessWidget {
   final T? value;
   final Map<T, String>? options;
   final ValueChanged<T>? onChanged;
-  final VoidCallback? onLongPress;
-  final Widget? details;
-  final bool compact;
   final bool useSheet;
 
   @override
   Widget build(BuildContext context) {
     final palette = SureColors.of(context).palette;
     final choices = options;
-    Widget chip(ValueChanged<bool>? select) => SureChip(
-          label: choices?[value] ?? label ?? title,
-          selected: selected,
-          leading: Icon(icon,
-              size: compact ? 14 : 16,
-              color: selected ? palette.textInverse : palette.textSecondary),
-          compact: compact,
-          details: details == null
-              ? null
-              : DefaultTextStyle.merge(
-                  style: TextStyle(
-                      color:
-                          selected ? palette.textInverse : palette.textPrimary),
-                  child: details!,
+    final radius = BorderRadius.circular(SureTokens.radiusMd);
+    final foreground = selected ? palette.textInverse : palette.textPrimary;
+    Widget trigger(VoidCallback? onTap) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: selected ? palette.buttonPrimary : palette.container,
+                border: Border.all(
+                  color:
+                      selected ? Colors.transparent : palette.borderSecondary,
                 ),
-          onSelected: select,
-          onLongPress: onLongPress,
-        );
+                borderRadius: radius,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: SureSpacing.sm, vertical: SureSpacing.xs),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 15, color: foreground),
+                    const SizedBox(width: SureSpacing.xs),
+                    Flexible(
+                      child: Text(
+                        label ?? choices?[value] ?? title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: foreground,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                    if (choices != null)
+                      Icon(Icons.expand_more, size: 15, color: foreground),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     if (choices == null) {
       return Semantics(
-          label: label == null ? null : title, child: chip(onSelected));
+        label: label == null ? null : title,
+        selected: selected,
+        button: true,
+        child:
+            trigger(onSelected == null ? null : () => onSelected!(!selected)),
+      );
     }
     if (useSheet) {
       return SureSelectField<T?>(
@@ -100,7 +127,8 @@ class SureFilter<T> extends StatelessWidget {
         ],
         trigger: (open) => Semantics(
           label: title,
-          child: chip(open == null ? null : (_) => open()),
+          button: true,
+          child: trigger(open),
         ),
         onChanged: onChanged == null
             ? null
@@ -114,6 +142,7 @@ class SureFilter<T> extends StatelessWidget {
       initialValue: value,
       enabled: onChanged != null,
       onSelected: onChanged,
+      padding: EdgeInsets.zero,
       itemBuilder: (_) => [
         for (final option in choices.entries)
           CheckedPopupMenuItem(
@@ -122,7 +151,7 @@ class SureFilter<T> extends StatelessWidget {
             child: Text(option.value),
           ),
       ],
-      child: IgnorePointer(child: chip(null)),
+      child: IgnorePointer(child: trigger(null)),
     );
   }
 }

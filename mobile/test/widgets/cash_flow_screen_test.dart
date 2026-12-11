@@ -17,7 +17,7 @@ import 'package:sure_mobile/services/preferences_service.dart';
 import 'package:sure_mobile/services/transactions_service.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
 import 'package:sure_mobile/widgets/cash_flow_donut_chart.dart';
-import 'package:sure_mobile/widgets/sure_filter.dart';
+import 'package:sure_mobile/widgets/sure_segmented_control.dart';
 
 import '../support/cash_flow_fixture.dart';
 import '../support/fake_categories_service.dart';
@@ -63,6 +63,14 @@ void main() {
     tester.view.physicalSize = const Size(420, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+  }
+
+  Future<void> selectPeriod(WidgetTester tester, CashFlowPeriod period) async {
+    final title = period == CashFlowPeriod.currentMonth ? 'This month' : 'Last month';
+    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.widgetWithText(CheckedPopupMenuItem<CashFlowPeriod>, title));
   }
 
   Widget harness({
@@ -145,7 +153,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.descendant(
-      of: find.byType(SureFilter<void>),
+      of: find.byType(SureSegmentedControl<CashFlowSide>),
       matching: find.text('Income'),
     ));
     await tester.pumpAndSettle();
@@ -160,7 +168,7 @@ void main() {
     await tester.pumpWidget(harness(cashFlowService: service()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod_lastMonth')));
+    await selectPeriod(tester, CashFlowPeriod.lastMonth);
     await tester.pumpAndSettle();
 
     expect(requests.last.queryParameters['start_date'], '2026-09-01');
@@ -168,7 +176,7 @@ void main() {
 
     // Returning to a loaded period reuses the report.
     final count = requests.length;
-    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod_currentMonth')));
+    await selectPeriod(tester, CashFlowPeriod.currentMonth);
     await tester.pumpAndSettle();
     expect(requests.length, count);
   });
@@ -294,13 +302,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.last.queryParameters['start_date'], '2026-10-01');
 
-    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod_lastMonth')));
+    await selectPeriod(tester, CashFlowPeriod.lastMonth);
     await tester.pumpAndSettle();
 
     // The date changes while the screen stays open.
     today = DateTime(2026, 11, 1);
     final count = requests.length;
-    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod_currentMonth')));
+    await selectPeriod(tester, CashFlowPeriod.currentMonth);
     await tester.pumpAndSettle();
 
     expect(requests.length, count + 1);
@@ -355,7 +363,7 @@ void main() {
     expect(requests.single.queryParameters['start_date'], '2026-10-15');
     expect(requests.single.queryParameters['end_date'], '2026-11-14');
 
-    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod_lastMonth')));
+    await selectPeriod(tester, CashFlowPeriod.lastMonth);
     await tester.pumpAndSettle();
 
     expect(requests.last.queryParameters['start_date'], '2026-09-15');
@@ -421,13 +429,13 @@ void main() {
     await tester.pump();
     expect(requests, hasLength(1)); // This month, 2026-10-01
 
-    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod_lastMonth')));
+    await selectPeriod(tester, CashFlowPeriod.lastMonth);
     await tester.pump();
     await tester.pump();
     expect(requests, hasLength(2));
 
     // Back to This month while its first request is still running.
-    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod_currentMonth')));
+    await selectPeriod(tester, CashFlowPeriod.currentMonth);
     await tester.pump();
     await tester.pump();
     expect(requests, hasLength(2));
@@ -459,12 +467,12 @@ void main() {
     await tester
         .pumpWidget(harness(cashFlowService: service, clock: () => today));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod_lastMonth')));
+    await selectPeriod(tester, CashFlowPeriod.lastMonth);
     await tester.pumpAndSettle();
 
     today = DateTime(2026, 11, 1);
     next.add(Completer<http.Response>());
-    await tester.tap(find.byKey(const ValueKey('cashFlowPeriod_currentMonth')));
+    await selectPeriod(tester, CashFlowPeriod.currentMonth);
     await tester.pump();
     await tester.pump();
 

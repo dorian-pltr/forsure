@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sure_mobile/l10n/app_localizations.dart';
 import 'package:sure_mobile/models/account.dart';
+import 'package:sure_mobile/models/category.dart';
 import 'package:sure_mobile/models/offline_transaction.dart';
 import 'package:sure_mobile/providers/auth_provider.dart';
 import 'package:sure_mobile/providers/categories_provider.dart';
@@ -28,6 +29,12 @@ class _Auth extends AuthProvider {
 }
 
 class _Categories extends CategoriesProvider {
+  @override
+  final categories = [
+    Category(id: 'market', name: 'Courses'),
+    Category(id: 'transport', name: 'Transports'),
+  ];
+
   @override
   Future<void> fetchCategories({required String accessToken}) async {}
 }
@@ -171,6 +178,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(plot, findsNothing);
     expect(find.textContaining('110,00'), findsNothing);
+
+    Future<void> openCategoryFilter(String label) async {
+      final trigger = find.text(label);
+      await tester.ensureVisible(trigger);
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+    }
+
+    await openCategoryFilter('Catégorie');
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Courses'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(
+      TextButton,
+      MaterialLocalizations.of(tester.element(find.byType(BottomSheet))).okButtonLabel,
+    ));
+    await tester.pumpAndSettle();
+    expect(row, findsNothing);
+    expect(find.text('Aucune opération dans cette catégorie'), findsOneWidget);
+    await openCategoryFilter('Catégorie · 1');
+    await tester.tap(find.widgetWithText(ListTile, 'Tout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(
+      TextButton,
+      MaterialLocalizations.of(tester.element(find.byType(BottomSheet))).okButtonLabel,
+    ));
+    await tester.pumpAndSettle();
+    expect(row, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

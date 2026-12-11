@@ -128,7 +128,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.byType(SureFilter<void>), findsNWidgets(2));
+    expect(find.byType(SureFilter<void>), findsNothing);
     expect(find.byType(SureFilter<String>), findsOneWidget);
     expect(find.byType(SureSelectField<String?>), findsOneWidget);
     final empty = find.byKey(ValueKey(date(2)));

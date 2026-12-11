@@ -127,7 +127,7 @@ void main() {
 
     final filter =
         find.byKey(const ValueKey('uncategorized-transactions-filter'));
-    expect(find.text('Non catégorisées (2)'), findsOneWidget);
+    expect(find.text('Sans cat. · 2'), findsOneWidget);
     expect(find.text('Ancienne dépense à catégoriser'), findsNothing);
 
     await tester.tap(filter);
@@ -140,12 +140,12 @@ void main() {
 
     transactions.categorize('Ancienne dépense à catégoriser');
     await tester.pumpAndSettle();
-    expect(find.text('Non catégorisées (1)'), findsOneWidget);
+    expect(find.text('Sans cat. · 1'), findsOneWidget);
     expect(find.text('Ancienne dépense à catégoriser'), findsNothing);
 
     transactions.categorize('Apport à catégoriser');
     await tester.pumpAndSettle();
-    expect(find.text('Non catégorisées (0)'), findsOneWidget);
+    expect(find.text('Sans cat. · 0'), findsOneWidget);
     expect(find.text('Aucune opération non catégorisée'), findsOneWidget);
 
     await tester.tap(filter);

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/forsure_state_sync.dart';
 import '../services/scenario_editor.dart';
-import '../theme/sure_spacing.dart';
 import 'forsure_save_feedback.dart';
 import 'sure_filter.dart';
 
@@ -145,92 +144,107 @@ class ScenarioControls<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: SureSpacing.sm,
-          runSpacing: SureSpacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (list.isNotEmpty)
-              SureFilter<String>.menu(
-                icon: Icons.layers_outlined,
-                title: l.scenarioSelector,
-                value: current?.id ?? list.keys.first,
-                options: {
-                  for (final entry in list.entries)
-                    entry.key: entry.key == editor.saved.activeId
-                        ? '${entry.value} · ${l.scenarioActive}'
-                        : entry.value,
-                },
-                onChanged: editor.saving
-                    ? null
-                    : (id) async {
-                        if (id == current?.id) return;
-                        if (editor.dirty &&
-                            !await confirmScenarioDiscard(context)) {
-                          return;
-                        }
-                        if (context.mounted) editor.select(id);
+        if (list.isNotEmpty || canCopy || editor.dirty)
+          Row(
+            children: [
+              if (list.isNotEmpty)
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SureFilter<String>.menu(
+                      icon: active
+                          ? Icons.check_circle_outline
+                          : Icons.layers_outlined,
+                      title: l.scenarioSelector,
+                      label: list[current?.id ?? list.keys.first],
+                      value: current?.id ?? list.keys.first,
+                      options: {
+                        for (final entry in list.entries)
+                          entry.key: entry.key == editor.saved.activeId
+                              ? '${entry.value} · ${l.scenarioActive}'
+                              : entry.value,
                       },
+                      onChanged: editor.saving
+                          ? null
+                          : (id) async {
+                              if (id == current?.id) return;
+                              if (editor.dirty &&
+                                  !await confirmScenarioDiscard(context)) {
+                                return;
+                              }
+                              if (context.mounted) editor.select(id);
+                            },
+                    ),
+                  ),
+                ),
+              if (list.isEmpty) const Spacer(),
+              if (current != null || editor.dirty || canCopy)
+                PopupMenuButton<String>(
+                  tooltip: l.scenarioActions,
+                  enabled: !editor.saving,
+                  onSelected: (action) async {
+                    switch (action) {
+                      case 'copy':
+                        await _saveAs(context);
+                      case 'activate':
+                        await _run(context, editor.setActive(current?.id));
+                      case 'deactivate':
+                        await _run(context, editor.setActive(null));
+                      case 'discard':
+                        if (await confirmScenarioDiscard(context) &&
+                            context.mounted) {
+                          editor.select(current?.id);
+                        }
+                      case 'delete':
+                        await _delete(context);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                        value: 'copy',
+                        enabled: canCopy,
+                        child: Text(current == null
+                            ? l.projectionsSaveScenarioTitle
+                            : l.scenarioSaveCopy)),
+                    if (current != null && !active)
+                      PopupMenuItem(
+                          value: 'activate',
+                          enabled: !editor.dirty,
+                          child: Text(l.scenarioMakeActive)),
+                    if (active)
+                      PopupMenuItem(
+                          value: 'deactivate',
+                          enabled: !editor.dirty,
+                          child: Text(l.scenarioDeactivate)),
+                    if (editor.dirty)
+                      PopupMenuItem(
+                          value: 'discard', child: Text(l.scenarioDiscard)),
+                    if (current != null && !active)
+                      PopupMenuItem(
+                          value: 'delete',
+                          enabled: !editor.dirty,
+                          child: Text(l.commonDelete)),
+                  ],
+                ),
+            ],
+          ),
+        if (editor.dirty || editor.saving)
+          Row(
+            children: [
+              Expanded(
+                child: Text(l.scenarioDraft,
+                    style: Theme.of(context).textTheme.labelMedium),
               ),
-            if (editor.dirty)
-              Text(l.scenarioDraft,
-                  style: Theme.of(context).textTheme.labelMedium),
-            if (current != null || editor.dirty)
-              PopupMenuButton<String>(
-                tooltip: l.scenarioActions,
-                enabled: !editor.saving,
-                onSelected: (action) async {
-                  switch (action) {
-                    case 'copy':
-                      await _saveAs(context);
-                    case 'activate':
-                      await _run(context, editor.setActive(current?.id));
-                    case 'deactivate':
-                      await _run(context, editor.setActive(null));
-                    case 'discard':
-                      if (await confirmScenarioDiscard(context) &&
-                          context.mounted) {
-                        editor.select(current?.id);
-                      }
-                    case 'delete':
-                      await _delete(context);
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                      value: 'copy',
-                      enabled: canCopy,
-                      child: Text(l.scenarioSaveCopy)),
-                  if (current != null && !active)
-                    PopupMenuItem(
-                        value: 'activate',
-                        enabled: !editor.dirty,
-                        child: Text(l.scenarioMakeActive)),
-                  if (active)
-                    PopupMenuItem(
-                        value: 'deactivate',
-                        enabled: !editor.dirty,
-                        child: Text(l.scenarioDeactivate)),
-                  if (editor.dirty)
-                    PopupMenuItem(
-                        value: 'discard', child: Text(l.scenarioDiscard)),
-                  if (current != null && !active)
-                    PopupMenuItem(
-                        value: 'delete',
-                        enabled: !editor.dirty,
-                        child: Text(l.commonDelete)),
-                ],
+              FilledButton(
+                onPressed: canSave
+                    ? () => current == null
+                        ? _saveAs(context)
+                        : _run(context, editor.save())
+                    : null,
+                child: Text(l.commonSave),
               ),
-            FilledButton(
-              onPressed: canSave
-                  ? () => current == null
-                      ? _saveAs(context)
-                      : _run(context, editor.save())
-                  : null,
-              child: Text(l.commonSave),
-            ),
-          ],
-        ),
+            ],
+          ),
         if (editor.changedElsewhere)
           Text(l.scenarioConflictHint,
               style: Theme.of(context).textTheme.bodySmall),

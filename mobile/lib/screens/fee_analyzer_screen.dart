@@ -434,29 +434,23 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final entry in [
-                (_FeePeriod.oneMonth, l.positionPriceMonthShort),
-                (_FeePeriod.ytd, l.performanceRangeYtd),
-                (_FeePeriod.oneYear, l.performanceYearShort),
-                (_FeePeriod.all, l.allTime),
-              ]) ...[
-                SureFilter<void>(
-                  icon: Icons.date_range_outlined,
-                  title: entry.$2,
-                  selected: _period == entry.$1,
-                  onSelected: (_) {
-                    if (_period == entry.$1) return;
-                    setState(() => _period = entry.$1);
-                    if (widget.initialRealFees == null) _loadRealFees();
-                  },
-                ),
-                const SizedBox(width: SureSpacing.sm),
-              ],
-            ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SureFilter<_FeePeriod>.menu(
+            title: l.filterPeriod,
+            icon: Icons.date_range_outlined,
+            value: _period,
+            options: {
+              _FeePeriod.oneMonth: l.positionPriceMonthShort,
+              _FeePeriod.ytd: l.performanceRangeYtd,
+              _FeePeriod.oneYear: l.performanceYearShort,
+              _FeePeriod.all: l.allTime,
+            },
+            onChanged: (period) {
+              if (_period == period) return;
+              setState(() => _period = period);
+              if (widget.initialRealFees == null) _loadRealFees();
+            },
           ),
         ),
         const SizedBox(height: SureSpacing.lg),

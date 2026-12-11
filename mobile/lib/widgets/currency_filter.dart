@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import 'sure_filter.dart';
+import 'sure_chip.dart';
 
 class CurrencyFilter extends StatelessWidget {
   final Set<String> availableCurrencies;
@@ -62,9 +62,7 @@ class CurrencyFilter extends StatelessWidget {
           // "All" chip
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: SureFilter<void>(
-              icon: Icons.currency_exchange_outlined,
-              title: l.filterCurrency,
+            child: SureChip(
               label: l.commonAll,
               selected: isAllSelected,
               onSelected: (_) => onSelectionChanged({}),
@@ -76,14 +74,13 @@ class CurrencyFilter extends StatelessWidget {
             final isSelected =
                 normalizedSelected.contains(currency) && !isAllSelected;
             final symbol = _getCurrencySymbol(currency);
-            final displayText =
-                symbol.isNotEmpty ? '$currency ($symbol)' : currency;
+            final displayText = symbol.isNotEmpty
+                ? '$currency ($symbol)'
+                : currency;
 
             return Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: SureFilter<void>(
-                icon: Icons.currency_exchange_outlined,
-                title: l.filterCurrency,
+              child: SureChip(
                 label: displayText,
                 selected: isSelected,
                 onSelected: (_) {

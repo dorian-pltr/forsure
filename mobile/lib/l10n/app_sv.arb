@@ -537,7 +537,7 @@
   "dataFetchedNow": "Hämtades nyss",
   "dataFetchedMinutes": "Hämtades för {minutes} min sedan",
   "dataFetchedAt": "Hämtades · {time}",
-  "positionValuationPrice": "Värderingskurs",
+  "positionValuationPrice": "Kurs",
   "positionClosingPrices": "Stängningskurser",
   "positionPriceLow": "Periodens lägsta",
   "positionPriceHigh": "Periodens högsta",
@@ -690,5 +690,11 @@
   "filterCategory": "Kategori",
   "scenarioDeactivate": "Ta bort som aktivt scenario",
   "filterLogLevel": "Loggnivå",
-  "filterOtherPeriods": "Andra perioder"
+  "filterOtherPeriods": "Andra perioder",
+  "filterFilters": "Filter",
+  "performanceTodayShort": "Dag",
+  "performanceYtdShort": "I år",
+  "recentTransactionsUncategorizedShortCount": "Okateg. · {count}",
+  "projectionsCapitalSource": "Kapitalets källa",
+  "projectionsCapitalManual": "Angivet belopp"
 }

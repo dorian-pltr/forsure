@@ -21,6 +21,7 @@ import '../widgets/cash_flow_donut_chart.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_filter.dart';
+import '../widgets/sure_segmented_control.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_app_bar_title.dart';
@@ -316,24 +317,14 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
                 detail: l.cashFlowEmptySubtitle,
               )
             else ...[
-              Wrap(
-                spacing: SureSpacing.sm,
-                runSpacing: SureSpacing.sm,
-                children: [
-                  for (final (side, label, icon) in [
-                    (CashFlowSide.expense, l.cashFlowExpenses, Icons.call_made),
-                    (
-                      CashFlowSide.income,
-                      l.cashFlowIncome,
-                      Icons.call_received
-                    ),
-                  ])
-                    SureFilter<void>(
-                      title: label,
-                      icon: icon,
-                      selected: _side == side,
-                      onSelected: (_) => setState(() => _side = side),
-                    ),
+              SureSegmentedControl<CashFlowSide>(
+                selected: _side,
+                onChanged: (side) => setState(() => _side = side),
+                segments: [
+                  SureSegment(
+                      value: CashFlowSide.expense, label: l.cashFlowExpenses),
+                  SureSegment(
+                      value: CashFlowSide.income, label: l.cashFlowIncome),
                 ],
               ),
               const SizedBox(height: SureSpacing.xl),
@@ -435,22 +426,17 @@ class _PeriodSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final period in CashFlowPeriod.values) ...[
-            if (period != CashFlowPeriod.values.first)
-              const SizedBox(width: SureSpacing.md),
-            SureFilter<void>(
-              icon: Icons.date_range_outlined,
-              key: ValueKey('cashFlowPeriod_${period.name}'),
-              title: label(l, period),
-              selected: period == selected,
-              onSelected: (_) => onSelected(period),
-            ),
-          ],
-        ],
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SureFilter<CashFlowPeriod>.menu(
+        key: const ValueKey('cashFlowPeriod'),
+        title: l.filterPeriod,
+        icon: Icons.date_range_outlined,
+        value: selected,
+        options: {
+          for (final period in CashFlowPeriod.values) period: label(l, period),
+        },
+        onChanged: onSelected,
       ),
     );
   }

@@ -30,6 +30,9 @@ import 'package:sure_mobile/widgets/portfolio_curve.dart';
 import 'package:sure_mobile/widgets/sure_card.dart';
 import 'package:sure_mobile/widgets/sure_gain_badge.dart';
 import 'package:sure_mobile/widgets/sure_time_series_chart.dart';
+import 'package:sure_mobile/widgets/sure_chart_periods.dart';
+import 'package:sure_mobile/widgets/sure_select_field.dart';
+import 'package:sure_mobile/widgets/sure_refresh_scroll_view.dart';
 
 class _Auth extends AuthProvider {
   @override
@@ -294,6 +297,38 @@ class _DatedPortfolio extends _Fixtures {
   }
 }
 
+Future<void> _openPerformanceFilters(WidgetTester tester) async {
+  final trigger = find.textContaining(RegExp(r'^Filtres( · [0-9]+)?$'));
+  await tester.ensureVisible(trigger);
+  await tester.tap(trigger);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+}
+
+Future<void> _closePerformanceFilters(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(TextButton, 'Fermer'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+}
+
+Future<void> _toggleCash(WidgetTester tester) async {
+  await _openPerformanceFilters(tester);
+  await tester.tap(find.byType(SwitchListTile));
+  await tester.pump();
+  await _closePerformanceFilters(tester);
+}
+
+Future<void> _choosePerformanceFilter(
+    WidgetTester tester, String field, String choice) async {
+  await _openPerformanceFilters(tester);
+  await tester.tap(find.byWidgetPredicate((widget) =>
+      widget is SureSelectField<String> && widget.decoration.labelText == field));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ListTile, choice));
+  await tester.pumpAndSettle();
+  await _closePerformanceFilters(tester);
+}
+
 void main() {
   test('every English message has a French catalog entry', () {
     Set<String> keys(String lang) =>
@@ -529,7 +564,7 @@ void main() {
     expect(find.text('1 jour vérifié'), findsNothing);
     expect(find.textContaining('Jours rapprochés uniquement'), findsNothing);
 
-    await tester.tap(find.text('Inclure les liquidités'));
+    await _toggleCash(tester);
     await tester.pumpAndSettle();
     final positionsReturn = tester.widget<SureTimeSeriesChart>(chart);
     expect(chartText('Estimé').data, 'Estimé');
@@ -544,20 +579,17 @@ void main() {
     expect(find.textContaining('Historique · 4/'), findsOneWidget);
     expect(find.textContaining('Chaque portefeuille est inclus'), findsOneWidget);
     await closeDetails();
-    await tester.tap(find.text('Inclure les liquidités'));
+    await _toggleCash(tester);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(PopupMenuButton<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(
-        CheckedPopupMenuItem<String>, 'Portefeuille démo'));
+    await _choosePerformanceFilter(tester, 'Portefeuille', 'Portefeuille démo');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('portfolio-plot')), findsOneWidget);
     await openDetails();
     expect(coverage, findsOneWidget);
     expect(find.textContaining('Mouvements à vérifier'), findsNothing);
     await closeDetails();
-    await tester.tap(find.text('Crypto').first);
+    await _choosePerformanceFilter(tester, 'Type de compte', 'Crypto');
     await tester.pumpAndSettle();
     await openDetails();
     expect(find.textContaining('Historique · 2/'), findsOneWidget);
@@ -569,15 +601,15 @@ void main() {
     expect(curve().points.last.day.close, 1600);
     expect(curve().valueLabel, 'Valeur du portefeuille');
     expect(find.textContaining('Dont liquidités au'), findsOneWidget);
-    await tester.tap(find.text('Inclure les liquidités'));
+    await _toggleCash(tester);
     await tester.pumpAndSettle();
     expect(curve().points.last.day.close, 1000);
     expect(curve().valueLabel, 'Valeur des positions');
     expect(find.textContaining('Dont liquidités au'), findsNothing);
-    await tester.tap(find.text('Inclure les liquidités'));
+    await _toggleCash(tester);
     await tester.pumpAndSettle();
     expect(curve().points.last.day.close, 1600);
-    await tester.tap(find.text('Placement').first);
+    await _choosePerformanceFilter(tester, 'Type de compte', 'Placement');
     await tester.pumpAndSettle();
     await openDetails();
     expect(coverage, findsOneWidget);
@@ -668,7 +700,7 @@ void main() {
         of: subtotal, matching: find.byType(Text)).at(1)).data!;
     await tester.tap(find.text('Performance').first);
     await tester.pump();
-    await tester.tap(find.text('Inclure les liquidités'));
+    await _toggleCash(tester);
     await tester.pump();
     expect(find.text(total), findsOneWidget);
     expect(find.textContaining('Valeur actuelle'), findsOneWidget);
@@ -712,7 +744,7 @@ void main() {
     Navigator.of(tester.element(details)).pop();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Inclure les liquidités'));
+    await _toggleCash(tester);
     await tester.pumpAndSettle();
     expect(series().headline?.value, 1570);
     expect(series().points.last.value, 1536);
@@ -829,10 +861,10 @@ void main() {
           .map((point) => point.value), [92, 103]);
       final weeklyChart = tester.widget<SureTimeSeriesChart>(priceChart);
       expect(weeklyChart.end!.difference(weeklyChart.start!).inDays, 6);
-      await tester.scrollUntilVisible(find.text('Dates libres'), 120,
+      await tester.scrollUntilVisible(find.byTooltip('Dates libres'), 120,
           scrollable: detailScroll);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Dates libres'));
+      await tester.tap(find.byTooltip('Dates libres'));
       await tester.pumpAndSettle();
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -869,7 +901,7 @@ void main() {
       Finder slider(Finder row) =>
           find.descendant(of: row, matching: find.byType(Slider));
       final save = find.widgetWithText(FilledButton, 'Enregistrer');
-      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      expect(save, findsNothing);
       await tester.tap(find.text('Reprendre les poids actuels'));
       await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
@@ -907,7 +939,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Définir comme actif'));
       await tester.pumpAndSettle();
+      expect(find.text('Plan de test'), findsOneWidget);
+      expect(save, findsNothing);
+      await tester.tap(find.byTooltip('Scénario'));
+      await tester.pumpAndSettle();
       expect(find.text('Plan de test · Actif'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Rééquilibrage Smart DCA'), findsOneWidget);
@@ -921,12 +959,10 @@ void main() {
       expect(find.textContaining('+100,00'), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      if (find.text('Crypto').evaluate().isNotEmpty) {
-        await tester.tap(find.text('Crypto'));
-        await tester.pumpAndSettle();
+      if (find.byTooltip('Type de compte').evaluate().isNotEmpty) {
+        await choice('Type de compte', 'Crypto');
         expect(find.byType(CashFlowDonutChart), findsNothing);
-        await tester.tap(find.text('Tout'));
-        await tester.pumpAndSettle();
+        await choice('Type de compte', 'Tout');
       }
       final donut = find.byType(CashFlowDonutChart);
       expect(find.text(fullName), findsNothing);
@@ -966,7 +1002,22 @@ void main() {
       await choice('Regroupement', 'Par titre');
       await tester.tap(find.text('Performance').first);
       await tester.pumpAndSettle();
+      final ranges = find.byType(SureChartPeriods<int>);
+      await tester.scrollUntilVisible(
+        ranges,
+        160,
+        scrollable: find.descendant(
+          of: find.byType(SureRefreshScrollView),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
+      final firstDay = find.descendant(of: ranges, matching: find.text('Jour'));
+      final calendar = find.descendant(
+          of: ranges, matching: find.byTooltip('Autres périodes'));
+      expect(tester.getCenter(firstDay).dy, tester.getCenter(calendar).dy);
+      expect(tester.getSize(ranges).height, greaterThanOrEqualTo(44));
       final plot = find.byKey(const ValueKey('portfolio-plot'));
+      await tester.ensureVisible(plot);
       final rect = tester.getRect(plot);
       await tester.tapAt(rect.centerLeft + const Offset(1, 0));
       await tester.pumpAndSettle();

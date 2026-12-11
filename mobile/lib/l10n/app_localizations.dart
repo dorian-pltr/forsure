@@ -3541,7 +3541,7 @@ abstract class AppLocalizations {
   /// No description provided for @positionValuationPrice.
   ///
   /// In en, this message translates to:
-  /// **'Valuation price'**
+  /// **'Valuation'**
   String get positionValuationPrice;
 
   /// No description provided for @positionClosingPrices.
@@ -4461,6 +4461,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other periods'**
   String get filterOtherPeriods;
+
+  /// No description provided for @filterFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get filterFilters;
+
+  /// No description provided for @performanceTodayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get performanceTodayShort;
+
+  /// No description provided for @performanceYtdShort.
+  ///
+  /// In en, this message translates to:
+  /// **'YTD'**
+  String get performanceYtdShort;
+
+  /// No description provided for @recentTransactionsUncategorizedShortCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncat. · {count}'**
+  String recentTransactionsUncategorizedShortCount(int count);
+
+  /// No description provided for @projectionsCapitalSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Capital source'**
+  String get projectionsCapitalSource;
+
+  /// No description provided for @projectionsCapitalManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered amount'**
+  String get projectionsCapitalManual;
 }
 
 class _AppLocalizationsDelegate

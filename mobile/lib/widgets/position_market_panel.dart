@@ -9,7 +9,7 @@ import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import 'money_text.dart';
 import 'sure_card.dart';
-import 'sure_filter.dart';
+import 'sure_chart_periods.dart';
 import 'sure_list_group.dart';
 import 'sure_spinner.dart';
 import 'sure_time_series_chart.dart';
@@ -243,40 +243,30 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
   }
 
   Widget _periodSelector(AppLocalizations l, DateTimeRange? custom) {
-    final quickPeriods = <(int, String)>[
-      (7, l.performanceWeekShort),
-      (30, l.positionPriceMonthShort),
-      (90, l.positionPriceQuarterShort),
-      (365, l.performanceYearShort),
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(top: SureSpacing.md),
-      child: Wrap(
-        spacing: SureSpacing.xs,
-        runSpacing: SureSpacing.xs,
-        children: [
-          for (final (days, label) in quickPeriods)
-            SureFilter<void>(
-              title: l.filterPeriod,
-              icon: Icons.schedule_outlined,
-              label: label,
-              selected: custom == null && _days == days,
-              compact: true,
-              onSelected: (_) {
-                if (custom == null && _days == days) return;
-                _days = days;
-                _customRange = null;
-                _loadQuotes();
-              },
-            ),
-          SureFilter<void>(
-            title: l.customDates,
-            icon: Icons.date_range_outlined,
-            selected: custom != null,
-            compact: true,
-            onSelected: (_) => _pickDates(),
-          ),
-        ],
+    final palette = SureColors.of(context).palette;
+    return SureChartPeriods<int>(
+      periods: {
+        7: l.performanceWeekShort,
+        30: l.positionPriceMonthShort,
+        90: l.positionPriceQuarterShort,
+        365: l.performanceYearShort,
+      },
+      selected: custom == null ? _days : null,
+      onChanged: (days) {
+        if (custom == null && _days == days) return;
+        _days = days;
+        _customRange = null;
+        _loadQuotes();
+      },
+      calendar: Semantics(
+        selected: custom != null,
+        child: IconButton(
+          tooltip: l.customDates,
+          onPressed: _pickDates,
+          icon: Icon(Icons.date_range_outlined,
+              size: 18,
+              color: custom != null ? palette.info : palette.textSecondary),
+        ),
       ),
     );
   }

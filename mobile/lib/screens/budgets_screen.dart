@@ -329,18 +329,18 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       widgets.add(
         Padding(
           padding: const EdgeInsets.only(bottom: SureSpacing.lg),
-          child: Wrap(
-            spacing: SureSpacing.md,
-            runSpacing: SureSpacing.md,
-            children: [
-              for (var i = 0; i < provider.monthBudgets.length; i++)
-                SureFilter<void>(
-                  icon: Icons.pie_chart_outline,
-                  title: l.budgetsBudgetNumber(i + 1),
-                  selected: provider.monthBudgets[i].id == budget.id,
-                  onSelected: (_) => _selectBudget(provider.monthBudgets[i].id),
-                ),
-            ],
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SureFilter<String>.menu(
+              icon: Icons.pie_chart_outline,
+              title: l.moreBudgets,
+              value: budget.id,
+              options: {
+                for (var i = 0; i < provider.monthBudgets.length; i++)
+                  provider.monthBudgets[i].id: l.budgetsBudgetNumber(i + 1),
+              },
+              onChanged: _selectBudget,
+            ),
           ),
         ),
       );
@@ -471,36 +471,28 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       const SizedBox(height: SureSpacing.xxxl),
       Padding(
         padding: const EdgeInsets.only(bottom: SureSpacing.md),
-        child: Text(
-          l.budgetsCategoriesTitle,
-          style: Theme.of(context).textTheme.titleMedium,
+        child: Row(
+          spacing: SureSpacing.sm,
+          children: [
+            Expanded(
+              child: Text(
+                l.budgetsCategoriesTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            if (overCount > 0)
+              Flexible(
+                child: SureFilter<void>(
+                  title: l.budgetsFilterOverBudget(overCount),
+                  icon: Icons.warning_amber_outlined,
+                  selected: filter == _CategoryFilter.overBudget,
+                  onSelected: (value) => setState(() => _filter =
+                      value ? _CategoryFilter.overBudget : _CategoryFilter.all),
+                ),
+              ),
+          ],
         ),
       ),
-      if (overCount > 0)
-        Padding(
-          padding: const EdgeInsets.only(bottom: SureSpacing.lg),
-          child: Wrap(
-            spacing: SureSpacing.sm,
-            runSpacing: SureSpacing.sm,
-            children: [
-              for (final (category, label, icon) in [
-                (_CategoryFilter.all, l.commonAll, Icons.category_outlined),
-                (
-                  _CategoryFilter.overBudget,
-                  l.budgetsFilterOverBudget(overCount),
-                  Icons.warning_amber_outlined
-                ),
-              ])
-                SureFilter<void>(
-                  title: l.budgetsCategoriesTitle,
-                  label: label,
-                  icon: icon,
-                  selected: filter == category,
-                  onSelected: (_) => setState(() => _filter = category),
-                ),
-            ],
-          ),
-        ),
       if (cards.isEmpty)
         _message(
           context,

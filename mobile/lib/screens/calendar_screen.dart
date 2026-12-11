@@ -41,8 +41,6 @@ class CalendarScreen extends StatefulWidget {
   State<CalendarScreen> createState() => _CalendarScreenState();
 }
 
-enum _AccountType { asset, liability }
-
 typedef _CalendarDay = ({
   List<Transaction> rows,
   BigInt? total,
@@ -57,7 +55,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
   final _iso = DateFormat('yyyy-MM-dd', 'en');
   Account? _selectedAccount;
   DateTime _currentMonth = DateUtils.dateOnly(DateTime.now());
-  _AccountType _accountType = _AccountType.asset;
   int? _selectedDay;
   Map<int, List<Transaction>> _days = {};
   Map<int, BigInt?> _totals = {};
@@ -84,11 +81,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
     super.dispose();
   }
 
-  List<Account> _eligibleAccounts(List<Account> accounts) => accounts
-      .where((account) => _accountType == _AccountType.asset
-          ? account.isAsset
-          : account.isLiability)
-      .toList();
+  List<Account> _eligibleAccounts(List<Account> accounts) => [
+        for (final account in accounts)
+          if (account.isAsset) account,
+        for (final account in accounts)
+          if (account.isLiability) account,
+      ];
 
   Future<void> _loadAccounts() async {
     final accounts = context.read<AccountsProvider>();
@@ -350,48 +348,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
             SureSpacing.xl,
             SureSpacing.xl + MediaQuery.paddingOf(context).bottom),
         children: [
-          Wrap(
-            spacing: SureSpacing.sm,
-            runSpacing: SureSpacing.sm,
-            children: [
-              for (final (type, label, icon) in [
-                (
-                  _AccountType.asset,
-                  l.calendarSegmentAssets,
-                  Icons.account_balance_wallet_outlined
-                ),
-                (
-                  _AccountType.liability,
-                  l.calendarSegmentLiabilities,
-                  Icons.credit_card_outlined
-                ),
-              ])
-                SureFilter<void>(
-                  title: l.calendarAccountTypeSection,
-                  label: label,
-                  icon: icon,
-                  selected: type == _accountType,
-                  onSelected: (_) {
-                    if (type == _accountType) return;
-                    setState(() => _accountType = type);
-                    _selectAccount(
-                        _eligibleAccounts(accounts.accounts).firstOrNull);
-                  },
-                ),
-              if (eligible.isNotEmpty)
-                SureFilter<String>.sheet(
-                  title: l.calendarSelectAccount,
-                  icon: Icons.account_balance_wallet_outlined,
-                  value: account?.id,
-                  options: {
-                    for (final option in eligible)
-                      option.id: '${option.name} · ${option.currency}',
-                  },
-                  onChanged: (id) => _selectAccount(
-                      eligible.where((option) => option.id == id).firstOrNull),
-                ),
-            ],
-          ),
+          if (eligible.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: SureFilter<String>.sheet(
+                title: l.calendarSelectAccount,
+                icon: Icons.account_balance_wallet_outlined,
+                value: account?.id,
+                label: account?.name,
+                options: {
+                  for (final option in eligible)
+                    option.id: '${option.name} · ${option.currency}',
+                },
+                onChanged: (id) => _selectAccount(
+                    eligible.where((option) => option.id == id).firstOrNull),
+              ),
+            ),
           const SizedBox(height: SureSpacing.lg),
           SureCard(
             padding: const EdgeInsets.all(SureSpacing.md),

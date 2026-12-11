@@ -1,0 +1,1 @@
+Restores the home balance card and compact chart ranges. Investment performance filters open from a single header row, with the value and return switch inside the chart card. FIRE and allocation keep scenario selection on one line and show Save while editing. Activity, Calendar, Budget, Cash Flow and Fees have more compact controls for portrait screens.

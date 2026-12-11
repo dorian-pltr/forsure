@@ -1964,7 +1964,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get positionValuationPrice => 'Värderingskurs';
+  String get positionValuationPrice => 'Kurs';
 
   @override
   String get positionClosingPrices => 'Stängningskurser';
@@ -2475,4 +2475,24 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get filterOtherPeriods => 'Andra perioder';
+
+  @override
+  String get filterFilters => 'Filter';
+
+  @override
+  String get performanceTodayShort => 'Dag';
+
+  @override
+  String get performanceYtdShort => 'I år';
+
+  @override
+  String recentTransactionsUncategorizedShortCount(int count) {
+    return 'Okateg. · $count';
+  }
+
+  @override
+  String get projectionsCapitalSource => 'Kapitalets källa';
+
+  @override
+  String get projectionsCapitalManual => 'Angivet belopp';
 }

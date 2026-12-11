@@ -35,6 +35,8 @@ import '../widgets/sure_list_group.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_chip.dart';
 import '../widgets/sure_filter.dart';
+import '../widgets/sure_chart_periods.dart';
+import '../widgets/sure_select_field.dart';
 import '../theme/sure_colors.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_segmented_control.dart';
@@ -474,7 +476,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         child: _viewSelector(l),
                       ),
                     ),
-                    SliverToBoxAdapter(child: _controls(l)),
+                    if (_view != _View.performance)
+                      SliverToBoxAdapter(child: _controls(l, accounts)),
                     SliverPadding(
                       padding: _scrollPadding(SureSpacing.xl),
                       sliver: SliverList.list(
@@ -828,76 +831,85 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     );
   }
 
-  Widget _accountTypeFilters(
-      AppLocalizations l, String? type, ValueChanged<String> select) {
-    return Wrap(
-      spacing: SureSpacing.sm,
-      runSpacing: SureSpacing.sm,
-      children: [
-        for (final (key, label, icon) in [
-          ('all', l.commonAll, Icons.layers_outlined),
-          ('crypto', l.cryptoAccountType, Icons.currency_bitcoin),
-          ('investment', l.investmentType, Icons.show_chart),
-        ])
-          SureFilter<void>(
-            title: l.filterAccountType,
-            label: label,
-            icon: icon,
-            selected: (type ?? 'all') == key,
-            onSelected: (_) => select(key),
-          ),
-      ],
-    );
-  }
-
-  Widget _controls(AppLocalizations l) {
+  Widget _controls(AppLocalizations l, List<InvestmentAccount> wallets) {
     final year = DateTime.now().year;
-    if (_view == _View.performance) {
-      // Period selector is rendered cleanly directly under the Performance chart.
-      return const SizedBox.shrink();
-    }
+    final types = wallets.map((wallet) => wallet.account.accountType).toSet();
+    final selectedType =
+        types.contains(_allocationType) ? _allocationType : null;
     return Padding(
-        padding: const EdgeInsets.fromLTRB(
-            SureSpacing.xl, 0, SureSpacing.xl, SureSpacing.xs),
-        child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(spacing: SureSpacing.sm, children: [
-              if (_view != _View.performance)
-                SureFilter<_Grouping>.menu(
-                    title: l.filterGrouping,
-                    icon: Icons.layers_outlined,
-                    value: _grouping,
-                    options: {
-                      _Grouping.security: l.bySecurity,
-                      _Grouping.wallet: l.byWallet,
-                      _Grouping.type: l.byType,
-                    },
-                    onChanged: _group),
-              if (_view != _View.allocation)
-                SureFilter<int>.menu(
-                    title: l.filterPeriod,
-                    icon: Icons.date_range_outlined,
-                    value: _period,
-                    options: {
-                      6: l.performanceRangeToday,
-                      7: l.performanceWeekShort,
-                      0: l.oneMonth,
-                      1: l.threeMonths,
-                      2: l.investmentsYearToDate,
-                      3: l.oneYear,
-                      4: l.allTime,
-                      5: l.customDates,
-                      for (var y = year - 1; y >= year - 5; y--) y: '$y'
-                    },
-                    onChanged: _selectPeriod),
-              if (_view == _View.positions && _grouping == _Grouping.security)
-                SureFilter<int>.menu(
-                    title: l.filterSort,
-                    icon: Icons.sort,
-                    value: _sort,
-                    options: {0: l.sortValue, 1: l.sortReturn, 2: l.sortWeight},
-                    onChanged: (v) => setState(() => _sort = v)),
-            ])));
+      padding: const EdgeInsets.symmetric(horizontal: SureSpacing.xl),
+      child: Row(
+        spacing: SureSpacing.sm,
+        children: [
+          Flexible(
+            child: SureFilter<_Grouping>.menu(
+              title: l.filterGrouping,
+              icon: Icons.layers_outlined,
+              value: _grouping,
+              options: {
+                _Grouping.security: l.bySecurity,
+                _Grouping.wallet: l.byWallet,
+                _Grouping.type: l.byType,
+              },
+              onChanged: _group,
+            ),
+          ),
+          if (_view == _View.positions) ...[
+            Flexible(
+              child: SureFilter<int>.menu(
+                title: l.filterPeriod,
+                icon: Icons.date_range_outlined,
+                value: _period,
+                options: {
+                  6: l.performanceRangeToday,
+                  7: l.performanceWeekShort,
+                  0: l.oneMonth,
+                  1: l.threeMonths,
+                  2: l.investmentsYearToDate,
+                  3: l.oneYear,
+                  4: l.allTime,
+                  5: l.customDates,
+                  for (var y = year - 1; y >= year - 5; y--) y: '$y',
+                },
+                onChanged: _selectPeriod,
+              ),
+            ),
+            if (_grouping == _Grouping.security)
+              PopupMenuButton<int>(
+                tooltip: l.filterSort,
+                icon: const Icon(Icons.sort),
+                initialValue: _sort,
+                onSelected: (value) => setState(() => _sort = value),
+                itemBuilder: (_) => [
+                  for (final (value, label) in [
+                    (0, l.sortValue),
+                    (1, l.sortReturn),
+                    (2, l.sortWeight),
+                  ])
+                    CheckedPopupMenuItem(
+                      value: value,
+                      checked: value == _sort,
+                      child: Text(label),
+                    ),
+                ],
+              ),
+          ] else if (types.length > 1 && _grouping != _Grouping.type)
+            Flexible(
+              child: SureFilter<String>.menu(
+                title: l.filterAccountType,
+                icon: Icons.account_balance_wallet_outlined,
+                value: selectedType ?? '',
+                options: {
+                  '': l.commonAll,
+                  for (final type in types) type: _accountTypeLabel(l, type),
+                },
+                onChanged: (type) => setState(
+                    () => _allocationType = type.isEmpty ? null : type),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   List<Widget> _positionList(List<InvestmentAccount> wallets,
@@ -1808,11 +1820,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           holding.displayTicker.toUpperCase(): holding.securityName ?? '',
     };
     return [
-      if (types.length > 1 && _grouping != _Grouping.type) ...[
-        _accountTypeFilters(l, type,
-            (id) => setState(() => _allocationType = id == 'all' ? null : id)),
-        const SizedBox(height: SureSpacing.xl),
-      ],
       Wrap(
           spacing: SureSpacing.sm,
           runSpacing: SureSpacing.sm,
@@ -2282,56 +2289,39 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       for (final key in currentGroups.keys) key.currency,
     };
     final valueLabel = investedOnly ? l.positionValue : l.portfolioTotalValue;
+    final filterCount = (scope == null ? 0 : 1) +
+        (type == null ? 0 : 1) +
+        (_includeCash ? 0 : 1);
     final palette = SureColors.of(context).palette;
     return [
-      Wrap(
+      Row(
         spacing: SureSpacing.sm,
-        runSpacing: SureSpacing.sm,
         children: [
-          if (visible.length > 1)
-            SureFilter<String>.menu(
-              title: l.filterPortfolio,
-              icon: Icons.account_balance_wallet_outlined,
-              value: scope?.account.id ?? '',
-              options: {
-                '': l.performanceScope,
-                for (final wallet in visible)
-                  wallet.account.id: wallet.account.name
-              },
-              onChanged: (id) =>
-                  setState(() => _performanceWallet = id.isEmpty ? null : id),
+          Expanded(
+            child: Text(
+              [
+                if (scope != null) scope.account.name,
+                if (type != null) _accountTypeLabel(l, type),
+                if (!_includeCash) l.investmentsWeightBasis,
+                if (scope == null && type == null && _includeCash)
+                  l.performanceScope,
+              ].join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                  ),
             ),
-          if (types.length > 1)
-            _accountTypeFilters(l, type, (id) => setState(() {
-              _performanceType = id == 'all' ? null : id;
-              _performanceWallet = null;
-            })),
-        ],
-      ),
-      const SizedBox(height: SureSpacing.md),
-      Wrap(
-        spacing: SureSpacing.sm,
-        runSpacing: SureSpacing.sm,
-        children: [
-          for (final (rate, label, icon) in [
-            (false, l.performanceValue, Icons.account_balance_wallet_outlined),
-            (true, l.chartReturn, Icons.show_chart),
-          ])
-            SureFilter<void>(
-              title: label,
-              icon: icon,
-              selected: _rateCurve == rate,
-              onSelected: (_) => setState(() => _rateCurve = rate),
-            ),
+          ),
           SureFilter<void>(
-            title: l.includeCash,
-            icon: Icons.payments_outlined,
-            selected: _includeCash,
-            onSelected: _setIncludeCash,
+            title: l.filterFilters,
+            icon: Icons.tune,
+            label:
+                filterCount == 0 ? null : '${l.filterFilters} · $filterCount',
+            onSelected: (_) => _openPerformanceFilters(wallets, types, l),
           ),
         ],
       ),
-      const SizedBox(height: SureSpacing.sm),
       if (_overlappingReports.contains(range))
         Text(l.performanceCachedData,
             style: Theme.of(context)
@@ -2340,6 +2330,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 ?.copyWith(color: palette.textSecondary)),
       for (final c in currencies)
         Builder(builder: (context) {
+          final firstCurrency = c == currencies.first;
           final accounts =
               selectedWallets.where((w) => w.account.currency == c).toList();
           final groups = currentGroups.entries
@@ -2365,6 +2356,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (firstCurrency) _performanceMetric(l),
                     Text(valueLabel, style: theme.labelLarge),
                     Text(_money(current.value, c, hidden),
                         style: SureMoney.tabular(theme.headlineMedium
@@ -2384,13 +2376,16 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 ),
               );
             }
-            if (report == null) return const SizedBox.shrink();
-            return ListTile(
-              title: Text(c),
-              subtitle: Text(investedOnly
-                  ? l.performanceMissingHoldingsHistory
-                  : l.coverageIncomplete),
-            );
+            return Column(children: [
+              if (firstCurrency) _performanceMetric(l),
+              if (report != null)
+                ListTile(
+                  title: Text(c),
+                  subtitle: Text(investedOnly
+                      ? l.performanceMissingHoldingsHistory
+                      : l.coverageIncomplete),
+                ),
+            ]);
           }
           String cash(int? n) =>
               _money(n == null ? null : n / minorScale(c), c, hidden);
@@ -2529,6 +2524,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (firstCurrency) _performanceMetric(l),
                     if (hasFullResult ||
                         (incomplete && (!useEstimatedCurve || hidden))) ...[
                       Row(
@@ -2637,47 +2633,154 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     ];
   }
 
+  Widget _performanceMetric(AppLocalizations l) => Padding(
+        padding: const EdgeInsets.only(bottom: SureSpacing.md),
+        child: SureSegmentedControl<bool>(
+          selected: _rateCurve,
+          segments: [
+            SureSegment(value: false, label: l.performanceValue),
+            SureSegment(value: true, label: l.chartReturn),
+          ],
+          onChanged: (rate) => setState(() => _rateCurve = rate),
+        ),
+      );
+
+  Future<void> _openPerformanceFilters(
+    List<InvestmentAccount> wallets,
+    Set<String> types,
+    AppLocalizations l,
+  ) {
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(builder: (context, updateSheet) {
+        final type = types.contains(_performanceType) ? _performanceType : null;
+        final portfolios = wallets
+            .where(
+                (wallet) => type == null || wallet.account.accountType == type)
+            .map((wallet) => wallet.account)
+            .toList();
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              SureSpacing.xl,
+              0,
+              SureSpacing.xl,
+              SureSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [
+                  Expanded(
+                      child: Text(
+                    l.filterFilters,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  )),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(l.commonClose),
+                  ),
+                ]),
+                if (types.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: SureSpacing.md),
+                    child: SureSelectField<String>(
+                      value: type ?? '',
+                      decoration:
+                          InputDecoration(labelText: l.filterAccountType),
+                      items: [
+                        SureOption(value: '', label: l.commonAll),
+                        for (final item in types)
+                          SureOption(
+                              value: item, label: _accountTypeLabel(l, item)),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          _performanceType = value.isEmpty ? null : value;
+                          _performanceWallet = null;
+                        });
+                        updateSheet(() {});
+                      },
+                    ),
+                  ),
+                if (portfolios.length > 1)
+                  SureSelectField<String>(
+                    value:
+                        portfolios.any((item) => item.id == _performanceWallet)
+                            ? _performanceWallet!
+                            : '',
+                    decoration: InputDecoration(labelText: l.filterPortfolio),
+                    items: [
+                      SureOption(value: '', label: l.performanceScope),
+                      for (final item in portfolios)
+                        SureOption(value: item.id, label: item.name),
+                    ],
+                    onChanged: (value) {
+                      setState(() =>
+                          _performanceWallet = value.isEmpty ? null : value);
+                      updateSheet(() {});
+                    },
+                  ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l.includeCash),
+                  value: _includeCash,
+                  onChanged: (value) {
+                    unawaited(_setIncludeCash(value));
+                    updateSheet(() {});
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
   Widget _performancePeriods(AppLocalizations l) {
     final year = DateTime.now().year;
-    final quickPeriods = <(int, String)>[
-      (6, l.performanceRangeToday),
-      (7, l.performanceWeekShort),
-      (0, '1M'),
-      (1, '3M'),
-      (2, l.performanceRangeYtd),
-      (3, l.performanceYearShort),
-      (4, l.allTime),
-    ];
+    final palette = SureColors.of(context).palette;
     final extraPeriods = {
+      4: l.allTime,
       5: l.customDates,
-      for (var y = year - 1; y >= year - 5; y--) y: '$y'
+      for (var y = year - 1; y >= year - 5; y--) y: '$y',
     };
-    return Padding(
-      padding: const EdgeInsets.only(top: SureSpacing.md),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          spacing: SureSpacing.xs,
-          children: [
-            for (final (period, label) in quickPeriods)
-              SureFilter<void>(
-                title: l.filterPeriod,
-                icon: Icons.schedule_outlined,
-                label: label,
-                selected: _period == period,
-                compact: true,
-                onSelected: (_) => _selectPeriod(period),
+    return SureChartPeriods<int>(
+      periods: {
+        6: l.performanceTodayShort,
+        7: l.performanceWeekShort,
+        0: l.positionPriceMonthShort,
+        1: l.positionPriceQuarterShort,
+        2: l.performanceYtdShort,
+        3: l.performanceYearShort,
+      },
+      fullLabels: {6: l.performanceRangeToday, 2: l.performanceRangeYtd},
+      selected: _period,
+      onChanged: _selectPeriod,
+      calendar: Semantics(
+        selected: extraPeriods.containsKey(_period),
+        child: PopupMenuButton<int>(
+          tooltip: l.filterOtherPeriods,
+          initialValue: _period,
+          onSelected: _selectPeriod,
+          icon: Icon(Icons.date_range_outlined,
+              size: 18,
+              color: extraPeriods.containsKey(_period)
+                  ? palette.info
+                  : palette.textSecondary),
+          itemBuilder: (_) => [
+            for (final entry in extraPeriods.entries)
+              CheckedPopupMenuItem(
+                value: entry.key,
+                checked: _period == entry.key,
+                child: Text(entry.value),
               ),
-            SureFilter<int>.menu(
-              title: l.filterOtherPeriods,
-              icon: Icons.date_range_outlined,
-              label: l.navMore,
-              value: _period,
-              options: extraPeriods,
-              selected: extraPeriods.containsKey(_period),
-              compact: true,
-              onChanged: _selectPeriod,
-            ),
           ],
         ),
       ),

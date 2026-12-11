@@ -297,31 +297,41 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: SureSpacing.xl),
-                child: Wrap(
-                  spacing: SureSpacing.sm,
-                  runSpacing: SureSpacing.sm,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     if (showUncategorized)
-                      SureFilter<void>(
-                        key:
-                            const ValueKey('uncategorized-transactions-filter'),
-                        icon: Icons.label_off_outlined,
-                        title: l.recentTransactionsUncategorizedCount(
-                            uncategorized.length),
-                        selected: _uncategorizedOnly,
-                        onSelected: (value) =>
-                            setState(() => _uncategorizedOnly = value),
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: SureFilter<void>(
+                            key: const ValueKey(
+                                'uncategorized-transactions-filter'),
+                            icon: Icons.label_off_outlined,
+                            title: l.recentTransactionsUncategorizedCount(
+                                uncategorized.length),
+                            label: l.recentTransactionsUncategorizedShortCount(
+                                uncategorized.length),
+                            selected: _uncategorizedOnly,
+                            onSelected: (value) =>
+                                setState(() => _uncategorizedOnly = value),
+                          ),
+                        ),
                       ),
                     if (!_uncategorizedOnly)
-                      SureFilter<int>.menu(
-                        title: l.recentTransactionsDisplayLimit,
-                        icon: Icons.format_list_numbered,
-                        value: _transactionLimit,
-                        options: {
+                      PopupMenuButton<int>(
+                        tooltip: l.recentTransactionsDisplayLimit,
+                        icon: const Icon(Icons.more_horiz),
+                        initialValue: _transactionLimit,
+                        itemBuilder: (_) => [
                           for (final limit in _limitOptions)
-                            limit: l.recentTransactionsShowN(limit),
-                        },
-                        onChanged: (limit) =>
+                            CheckedPopupMenuItem(
+                              value: limit,
+                              checked: limit == _transactionLimit,
+                              child: Text(l.recentTransactionsShowN(limit)),
+                            ),
+                        ],
+                        onSelected: (limit) =>
                             setState(() => _transactionLimit = limit),
                       ),
                   ],

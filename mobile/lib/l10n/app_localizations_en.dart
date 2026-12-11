@@ -1948,7 +1948,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get positionValuationPrice => 'Valuation price';
+  String get positionValuationPrice => 'Valuation';
 
   @override
   String get positionClosingPrices => 'Closing prices';
@@ -2455,4 +2455,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterOtherPeriods => 'Other periods';
+
+  @override
+  String get filterFilters => 'Filters';
+
+  @override
+  String get performanceTodayShort => 'Day';
+
+  @override
+  String get performanceYtdShort => 'YTD';
+
+  @override
+  String recentTransactionsUncategorizedShortCount(int count) {
+    return 'Uncat. · $count';
+  }
+
+  @override
+  String get projectionsCapitalSource => 'Capital source';
+
+  @override
+  String get projectionsCapitalManual => 'Entered amount';
 }

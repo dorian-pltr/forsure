@@ -4,10 +4,34 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sure_mobile/l10n/app_localizations.dart';
 import 'package:sure_mobile/models/wealth_projection.dart';
+import 'package:sure_mobile/models/account.dart';
+import 'package:sure_mobile/providers/accounts_provider.dart';
 import 'package:sure_mobile/providers/privacy_provider.dart';
 import 'package:sure_mobile/screens/projections_screen.dart';
 import 'package:sure_mobile/services/projection_storage.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
+
+class _ProjectionAccounts extends AccountsProvider {
+  @override
+  final accounts = [
+    Account(
+      id: 'portfolio',
+      name: 'Portfolio',
+      currency: 'EUR',
+      balance: '8000',
+      classification: 'asset',
+      accountType: 'investment',
+    ),
+    Account(
+      id: 'cash',
+      name: 'Cash',
+      currency: 'EUR',
+      balance: '5000',
+      classification: 'asset',
+      accountType: 'depository',
+    ),
+  ];
+}
 
 void main() {
   setUp(() {
@@ -78,6 +102,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
+    expect(find.text('Save'), findsNothing);
     final finder = find.byType(Slider).first;
     await tester.ensureVisible(finder);
     tester.widget<Slider>(finder).onChanged!(18000);
@@ -97,13 +122,17 @@ void main() {
     expect((await const ProjectionStorage('test').loadScenarios()).single.name,
         'Draft saved');
     expect(find.text('Draft'), findsNothing);
+    expect(find.text('Save'), findsNothing);
   });
 
   testWidgets('saves and switches to a named scenario', (tester) async {
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Save'));
+    expect(find.text('Save'), findsNothing);
+    await tester.tap(find.byTooltip('Scenario actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save scenario'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'Optimistic');
@@ -115,15 +144,18 @@ void main() {
     expect(find.text('Optimistic'), findsOneWidget);
   });
 
-  testWidgets('renders French Compound header without overflow on narrow phone',
+  testWidgets('renders French projections and changes capital as a draft on a narrow phone',
       (tester) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<PrivacyProvider>.value(
-        value: PrivacyProvider(),
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => PrivacyProvider()),
+          ChangeNotifierProvider<AccountsProvider>(create: (_) => _ProjectionAccounts()),
+        ],
         child: MaterialApp(
           theme: SureTheme.light,
           locale: const Locale('fr'),
@@ -147,6 +179,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pouvoir d’achat actuel'), findsOneWidget);
+    expect(find.text('Enregistrer'), findsNothing);
+    await tester.tap(find.text('FIRE'));
+    await tester.pumpAndSettle();
+    final capital = find.text('Capital de départ');
+    await tester.scrollUntilVisible(capital, 170);
+    await tester.tap(capital);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Patrimoine net total ·'));
+    await tester.pumpAndSettle();
+    expect(find.text('Patrimoine net total'), findsOneWidget);
+    expect(await const ProjectionStorage('test-fr').loadScenarios(), isEmpty);
+    await tester.scrollUntilVisible(find.text('Enregistrer'), -170);
+    expect(find.text('Enregistrer'), findsOneWidget);
+    await tester.tap(find.text('Monte Carlo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Capital de départ'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -1535,7 +1535,7 @@
   "dataFetchedAt": "Fetched {time}",
   "@dataFetchedMinutes": {"placeholders": {"minutes": {"type": "int"}}},
   "@dataFetchedAt": {"placeholders": {"time": {"type": "String"}}},
-  "positionValuationPrice": "Valuation price",
+  "positionValuationPrice": "Valuation",
   "positionClosingPrices": "Closing prices",
   "positionPriceLow": "Period low",
   "positionPriceHigh": "Period high",
@@ -1709,5 +1709,18 @@
   "filterCategory": "Category",
   "scenarioDeactivate": "Clear active scenario",
   "filterLogLevel": "Log level",
-  "filterOtherPeriods": "Other periods"
+  "filterOtherPeriods": "Other periods",
+  "filterFilters": "Filters",
+  "performanceTodayShort": "Day",
+  "performanceYtdShort": "YTD",
+  "recentTransactionsUncategorizedShortCount": "Uncat. · {count}",
+  "projectionsCapitalSource": "Capital source",
+  "projectionsCapitalManual": "Entered amount",
+  "@recentTransactionsUncategorizedShortCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
