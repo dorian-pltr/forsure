@@ -2495,4 +2495,13 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get projectionsCapitalManual => 'Angivet belopp';
+
+  @override
+  String get investmentsPositionsShort => 'Innehav';
+
+  @override
+  String get investmentsAllocationShort => 'Förd.';
+
+  @override
+  String get investmentsPerformanceShort => 'Avkast.';
 }

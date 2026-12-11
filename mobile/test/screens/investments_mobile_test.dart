@@ -800,8 +800,13 @@ void main() {
       await privacy.toggle();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      Finder tab(String label) {
+        final visible = find.text(label);
+        return visible.evaluate().isNotEmpty ? visible.first : find.byTooltip(label);
+      }
+
       final tabCenters = ['Positions', 'Répartition', 'Performance']
-          .map((label) => tester.getCenter(find.text(label).first).dy);
+          .map((label) => tester.getCenter(tab(label)).dy);
       expect(tabCenters.toSet(), hasLength(1));
       await capture(tester, 'positions-${width.toInt()}');
       Future<void> choice(String title, String next) async {
@@ -894,7 +899,7 @@ void main() {
       expect(find.textContaining('Frais d’opération · 0,75'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Répartition'));
+      await tester.tap(tab('Répartition'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Smart DCA'));
       await tester.pumpAndSettle();
@@ -1003,7 +1008,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await choice('Regroupement', 'Par titre');
-      await tester.tap(find.text('Performance').first);
+      await tester.tap(tab('Performance'));
       await tester.pumpAndSettle();
       final ranges = find.byType(SureChartPeriods<int>);
       await tester.scrollUntilVisible(

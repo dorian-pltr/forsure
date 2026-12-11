@@ -696,5 +696,8 @@
   "performanceYtdShort": "I år",
   "recentTransactionsUncategorizedShortCount": "Okateg. · {count}",
   "projectionsCapitalSource": "Kapitalets källa",
-  "projectionsCapitalManual": "Angivet belopp"
+  "projectionsCapitalManual": "Angivet belopp",
+  "investmentsPositionsShort": "Innehav",
+  "investmentsAllocationShort": "Förd.",
+  "investmentsPerformanceShort": "Avkast."
 }

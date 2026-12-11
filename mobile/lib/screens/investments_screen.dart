@@ -512,32 +512,44 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Widget _viewSelector(AppLocalizations l) {
     final tabs = [
-      SureSegment(value: _View.positions, label: l.investmentsPositions),
-      SureSegment(value: _View.allocation, label: l.investmentsAllocation),
-      SureSegment(value: _View.performance, label: l.investmentsPerformance)
+      (_View.positions, l.investmentsPositions, l.investmentsPositionsShort),
+      (_View.allocation, l.investmentsAllocation, l.investmentsAllocationShort),
+      (_View.performance, l.investmentsPerformance, l.investmentsPerformanceShort),
     ];
-    void choose(_View view) => setState(() => _view = view);
     return LayoutBuilder(builder: (context, box) {
-      final style = Theme.of(context).textTheme.labelLarge!;
+      final theme = Theme.of(context).textTheme;
       final scaler = MediaQuery.textScalerOf(context);
-      final fits = tabs.every((tab) {
+      final cellWidth = (box.maxWidth - 8) / tabs.length;
+
+      bool fits(String label, TextStyle? style, double padding) {
         final painter = TextPainter(
-            text: TextSpan(
-                text: tab.label,
-                style: style.copyWith(fontWeight: FontWeight.w600)),
-            textScaler: scaler,
-            textDirection: Directionality.of(context))
-          ..layout();
-        final fits = painter.width + 18 <= (box.maxWidth - 8) / tabs.length;
+          text: TextSpan(
+            text: label,
+            style: style?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          textScaler: scaler,
+          textDirection: Directionality.of(context),
+        )..layout();
+        final withinCell = painter.width + padding * 2 <= cellWidth;
         painter.dispose();
-        return fits;
-      });
+        return withinCell;
+      }
+
+      final compact = tabs.any(
+        (tab) => !fits(tab.$2, theme.labelLarge, SureSpacing.md),
+      );
       return SureSegmentedControl<_View>(
         selected: _view,
-        segments: tabs,
-        compact: !fits,
-        wrapLabels: !fits,
-        onChanged: choose,
+        segments: [
+          for (final (view, label, shortLabel) in tabs)
+            if (compact && !fits(label, theme.labelMedium, SureSpacing.xs))
+              SureSegment(value: view, label: shortLabel, tooltip: label)
+            else
+              SureSegment(value: view, label: label),
+        ],
+        compact: compact,
+        wrapLabels: compact,
+        onChanged: (view) => setState(() => _view = view),
       );
     });
   }

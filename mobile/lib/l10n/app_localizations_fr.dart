@@ -2501,4 +2501,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get projectionsCapitalManual => 'Montant saisi';
+
+  @override
+  String get investmentsPositionsShort => 'Pos.';
+
+  @override
+  String get investmentsAllocationShort => 'Répart.';
+
+  @override
+  String get investmentsPerformanceShort => 'Perf.';
 }

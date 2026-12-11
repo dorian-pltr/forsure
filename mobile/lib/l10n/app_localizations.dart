@@ -4497,6 +4497,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Entered amount'**
   String get projectionsCapitalManual;
+
+  /// No description provided for @investmentsPositionsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Pos.'**
+  String get investmentsPositionsShort;
+
+  /// No description provided for @investmentsAllocationShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Alloc.'**
+  String get investmentsAllocationShort;
+
+  /// No description provided for @investmentsPerformanceShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get investmentsPerformanceShort;
 }
 
 class _AppLocalizationsDelegate

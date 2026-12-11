@@ -2475,4 +2475,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectionsCapitalManual => 'Entered amount';
+
+  @override
+  String get investmentsPositionsShort => 'Pos.';
+
+  @override
+  String get investmentsAllocationShort => 'Alloc.';
+
+  @override
+  String get investmentsPerformanceShort => 'Returns';
 }

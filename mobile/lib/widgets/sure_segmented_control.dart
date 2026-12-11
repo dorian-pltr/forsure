@@ -6,10 +6,12 @@ import '../theme/sure_tokens.dart';
 
 /// One segment of a [SureSegmentedControl].
 class SureSegment<T> {
-  const SureSegment({required this.value, required this.label, this.icon});
+  const SureSegment(
+      {required this.value, required this.label, this.icon, this.tooltip});
 
   final T value;
   final String label;
+  final String? tooltip;
 
   /// Optional leading icon (e.g. an [Icon] or [SureIcon]); tinted to match the
   /// segment's selected/unselected label color.
@@ -134,7 +136,7 @@ class _SegmentState<T> extends State<_Segment<T>> {
     final selected = widget.selected;
     final fg = selected ? palette.textPrimary : palette.textSecondary;
 
-    return Semantics(
+    final segment = Semantics(
       button: true,
       selected: selected,
       // FocusableActionDetector makes each segment keyboard/switch focusable and
@@ -204,5 +206,9 @@ class _SegmentState<T> extends State<_Segment<T>> {
         ),
       ),
     );
+    final tooltip = widget.segment.tooltip;
+    return tooltip == null
+        ? segment
+        : Tooltip(message: tooltip, child: segment);
   }
 }

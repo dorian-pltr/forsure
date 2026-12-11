@@ -732,5 +732,8 @@
   "performanceYtdShort": "Janv.",
   "recentTransactionsUncategorizedShortCount": "Sans cat. · {count}",
   "projectionsCapitalSource": "Source du capital",
-  "projectionsCapitalManual": "Montant saisi"
+  "projectionsCapitalManual": "Montant saisi",
+  "investmentsPositionsShort": "Pos.",
+  "investmentsAllocationShort": "Répart.",
+  "investmentsPerformanceShort": "Perf."
 }
