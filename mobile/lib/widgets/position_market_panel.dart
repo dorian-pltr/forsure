@@ -10,6 +10,7 @@ import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import 'money_text.dart';
 import 'sure_card.dart';
+import 'sure_filter.dart';
 import 'sure_list_group.dart';
 import 'sure_spinner.dart';
 import 'sure_time_series_chart.dart';
@@ -219,7 +220,7 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
                   ]),
           ]),
         ),
-        _periodSelector(l, palette, theme, custom),
+        _periodSelector(l, custom),
         if (profile != null &&
             (profile.exchange != null ||
                 profile.countryCode != null ||
@@ -242,12 +243,7 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
     );
   }
 
-  Widget _periodSelector(
-    AppLocalizations l,
-    SureTokenPalette palette,
-    TextTheme theme,
-    DateTimeRange? custom,
-  ) {
+  Widget _periodSelector(AppLocalizations l, DateTimeRange? custom) {
     final quickPeriods = <(int, String)>[
       (7, l.performanceWeekShort),
       (30, l.positionPriceMonthShort),
@@ -256,64 +252,30 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
     ];
     return Padding(
       padding: const EdgeInsets.only(top: SureSpacing.md),
-      child: Row(
+      child: Wrap(
+        spacing: SureSpacing.xs,
+        runSpacing: SureSpacing.xs,
         children: [
-          Expanded(
-            child: Wrap(
-              spacing: 2,
-              runSpacing: 4,
-              children: [
-                for (final p in quickPeriods)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () {
-                      if (custom == null && _days == p.$1) return;
-                      _days = p.$1;
-                      _customRange = null;
-                      _loadQuotes();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: custom == null && _days == p.$1
-                            ? palette.surfaceInset
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        p.$2,
-                        style: theme.labelMedium?.copyWith(
-                          fontWeight: custom == null && _days == p.$1
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: custom == null && _days == p.$1
-                              ? palette.textPrimary
-                              : palette.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+          for (final (days, label) in quickPeriods)
+            SureFilter<void>(
+              title: l.filterPeriod,
+              icon: Icons.schedule_outlined,
+              label: label,
+              selected: custom == null && _days == days,
+              compact: true,
+              onSelected: (_) {
+                if (custom == null && _days == days) return;
+                _days = days;
+                _customRange = null;
+                _loadQuotes();
+              },
             ),
-          ),
-          Tooltip(
-            message: l.customDates,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: _pickDates,
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                child: Icon(
-                  Icons.date_range_outlined,
-                  size: 17,
-                  color: custom != null
-                      ? palette.textPrimary
-                      : palette.textSecondary,
-                ),
-              ),
-            ),
+          SureFilter<void>(
+            title: l.customDates,
+            icon: Icons.date_range_outlined,
+            selected: custom != null,
+            compact: true,
+            onSelected: (_) => _pickDates(),
           ),
         ],
       ),

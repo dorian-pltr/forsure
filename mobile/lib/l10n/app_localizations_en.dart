@@ -2449,4 +2449,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scenarioDeactivate => 'Clear active scenario';
+
+  @override
+  String get filterLogLevel => 'Log level';
+
+  @override
+  String get filterOtherPeriods => 'Other periods';
 }

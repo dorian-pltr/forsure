@@ -2309,30 +2309,29 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         ],
       ),
       const SizedBox(height: SureSpacing.md),
-      Row(
+      Wrap(
+        spacing: SureSpacing.sm,
+        runSpacing: SureSpacing.sm,
         children: [
-          Expanded(
-            child: SureSegmentedControl<bool>(
-              selected: _rateCurve,
-              onChanged: (v) => setState(() => _rateCurve = v),
-              segments: [
-                SureSegment(value: false, label: l.performanceValue),
-                SureSegment(value: true, label: l.chartReturn),
-              ],
+          for (final (rate, label, icon) in [
+            (false, l.performanceValue, Icons.account_balance_wallet_outlined),
+            (true, l.chartReturn, Icons.show_chart),
+          ])
+            SureFilter<void>(
+              title: label,
+              icon: icon,
+              selected: _rateCurve == rate,
+              onSelected: (_) => setState(() => _rateCurve = rate),
             ),
+          SureFilter<void>(
+            title: l.includeCash,
+            icon: Icons.payments_outlined,
+            selected: _includeCash,
+            onSelected: _setIncludeCash,
           ),
         ],
       ),
-      const SizedBox(height: SureSpacing.xs),
-      SwitchListTile.adaptive(
-        title: Text(l.includeCash,
-            style: Theme.of(context).textTheme.bodyMedium),
-        dense: true,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: SureSpacing.xs),
-        value: _includeCash,
-        onChanged: _setIncludeCash,
-      ),
+      const SizedBox(height: SureSpacing.sm),
       if (_overlappingReports.contains(range))
         Text(l.performanceCachedData,
             style: Theme.of(context)
@@ -2640,7 +2639,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Widget _performancePeriods(AppLocalizations l) {
     final year = DateTime.now().year;
-    final palette = SureColors.of(context).palette;
     final quickPeriods = <(int, String)>[
       (6, l.performanceRangeToday),
       (7, l.performanceWeekShort),
@@ -2654,75 +2652,34 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       5: l.customDates,
       for (var y = year - 1; y >= year - 5; y--) y: '$y'
     };
-    final theme = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(top: SureSpacing.md),
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final p in quickPeriods)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                          end: 2),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => _selectPeriod(p.$1),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: _period == p.$1
-                                ? palette.surfaceInset
-                                : Colors.transparent,
-                            borderRadius:
-                                BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            p.$2,
-                            style: theme.labelMedium?.copyWith(
-                              fontWeight: _period == p.$1
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: _period == p.$1
-                                  ? palette.textPrimary
-                                  : palette.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: SureSpacing.xs,
+          children: [
+            for (final (period, label) in quickPeriods)
+              SureFilter<void>(
+                title: l.filterPeriod,
+                icon: Icons.schedule_outlined,
+                label: label,
+                selected: _period == period,
+                compact: true,
+                onSelected: (_) => _selectPeriod(period),
               ),
+            SureFilter<int>.menu(
+              title: l.filterOtherPeriods,
+              icon: Icons.date_range_outlined,
+              label: l.navMore,
+              value: _period,
+              options: extraPeriods,
+              selected: extraPeriods.containsKey(_period),
+              compact: true,
+              onChanged: _selectPeriod,
             ),
-          ),
-          PopupMenuButton<int>(
-            tooltip: l.navMore,
-            onSelected: _selectPeriod,
-            itemBuilder: (_) => [
-              for (final p in extraPeriods.entries)
-                CheckedPopupMenuItem<int>(
-                  checked: p.key == _period,
-                  value: p.key,
-                  child: Text(p.value),
-                )
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 6, vertical: 6),
-              child: Icon(
-                Icons.date_range_outlined,
-                size: 17,
-                color: extraPeriods.containsKey(_period)
-                    ? palette.textPrimary
-                    : palette.textSecondary,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

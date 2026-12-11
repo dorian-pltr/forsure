@@ -26,6 +26,9 @@ class SureChip extends StatelessWidget {
     this.onSelected,
     this.leading,
     this.enabled = true,
+    this.compact = false,
+    this.details,
+    this.onLongPress,
   });
 
   final String label;
@@ -39,6 +42,9 @@ class SureChip extends StatelessWidget {
   final Widget? leading;
 
   final bool enabled;
+  final bool compact;
+  final Widget? details;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -55,29 +61,40 @@ class SureChip extends StatelessWidget {
           : BorderSide(color: palette.borderSecondary),
     );
 
+    final title = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (leading != null) ...[
+          leading!,
+          SizedBox(width: compact ? SureSpacing.xs : SureSpacing.sm),
+        ],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: (compact
+                    ? theme.textTheme.labelMedium
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
+              color: selected ? palette.textInverse : palette.textSecondary,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
     final content = ConstrainedBox(
-      // Enforce a comfortable minimum tap target regardless of context
-      // (Material FilterChip parity); the chip still sizes to content otherwise.
       constraints: const BoxConstraints(minHeight: 44),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: SureSpacing.lg),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (leading != null) ...[leading!, const SizedBox(width: SureSpacing.sm)],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: selected ? palette.textInverse : palette.textSecondary,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? SureSpacing.sm : 14,
+          vertical: compact ? SureSpacing.xs : SureSpacing.lg,
         ),
+        child: details == null
+            ? title
+            : Column(
+                mainAxisSize: MainAxisSize.min, children: [title, details!]),
       ),
     );
 
@@ -95,6 +112,7 @@ class SureChip extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: interactive ? () => onSelected!(!selected) : null,
+            onLongPress: enabled ? onLongPress : null,
             customBorder: shape,
             child: content,
           ),

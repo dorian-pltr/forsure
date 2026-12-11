@@ -1,0 +1,1 @@
+Save and compare named FIRE and allocation scenarios, choose an active scenario, and adjust drafts without changing saved assumptions. Shared filters bring consistent labels and icons to account lists, Activity, Calendar, logs and investment charts. The Fee Analyzer now uses shorter tabs, and Allocation shows excluded cash in a separate badge.

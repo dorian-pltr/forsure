@@ -688,5 +688,7 @@
   "filterAccountType": "Kontotyp",
   "filterCurrency": "Valuta",
   "filterCategory": "Kategori",
-  "scenarioDeactivate": "Ta bort som aktivt scenario"
+  "scenarioDeactivate": "Ta bort som aktivt scenario",
+  "filterLogLevel": "Loggnivå",
+  "filterOtherPeriods": "Andra perioder"
 }

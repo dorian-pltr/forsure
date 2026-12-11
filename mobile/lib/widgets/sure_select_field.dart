@@ -16,10 +16,12 @@ class SureSelectField<T> extends StatefulWidget {
       required this.value,
       required this.items,
       required this.decoration,
+      this.trigger,
       required this.onChanged});
   final T value;
   final List<SureOption<T>> items;
   final InputDecoration decoration;
+  final Widget Function(VoidCallback?)? trigger;
   final ValueChanged<T>? onChanged;
 
   @override
@@ -95,6 +97,8 @@ class _SureSelectFieldState<T> extends State<SureSelectField<T>> {
     final current =
         widget.items.where((o) => o.value == widget.value).firstOrNull;
     final enabled = widget.onChanged != null && widget.items.isNotEmpty;
+    final trigger = widget.trigger;
+    if (trigger != null) return trigger(enabled ? _select : null);
     return Semantics(
         button: true,
         enabled: enabled,

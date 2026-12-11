@@ -2475,4 +2475,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get scenarioDeactivate => 'Retirer le statut actif';
+
+  @override
+  String get filterLogLevel => 'Niveau des journaux';
+
+  @override
+  String get filterOtherPeriods => 'Autres périodes';
 }

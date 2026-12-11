@@ -27,8 +27,7 @@ import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_refresh_scroll_view.dart';
-import '../widgets/sure_segmented_control.dart';
-import '../widgets/sure_select_field.dart';
+import '../widgets/sure_filter.dart';
 import '../widgets/sure_status.dart';
 import '../widgets/transaction_list_rows.dart';
 import 'transaction_edit_screen.dart';
@@ -351,47 +350,48 @@ class _CalendarScreenState extends State<CalendarScreen> {
             SureSpacing.xl,
             SureSpacing.xl + MediaQuery.paddingOf(context).bottom),
         children: [
-          Semantics(
-            label: l.calendarAccountTypeSection,
-            child: SureSegmentedControl<_AccountType>(
-              segments: [
-                SureSegment(
-                    value: _AccountType.asset, label: l.calendarSegmentAssets),
-                SureSegment(
-                    value: _AccountType.liability,
-                    label: l.calendarSegmentLiabilities),
-              ],
-              selected: _accountType,
-              onChanged: (type) {
-                if (type == _accountType) return;
-                setState(() => _accountType = type);
-                _selectAccount(
-                    _eligibleAccounts(accounts.accounts).firstOrNull);
-              },
-            ),
+          Wrap(
+            spacing: SureSpacing.sm,
+            runSpacing: SureSpacing.sm,
+            children: [
+              for (final (type, label, icon) in [
+                (
+                  _AccountType.asset,
+                  l.calendarSegmentAssets,
+                  Icons.account_balance_wallet_outlined
+                ),
+                (
+                  _AccountType.liability,
+                  l.calendarSegmentLiabilities,
+                  Icons.credit_card_outlined
+                ),
+              ])
+                SureFilter<void>(
+                  title: l.calendarAccountTypeSection,
+                  label: label,
+                  icon: icon,
+                  selected: type == _accountType,
+                  onSelected: (_) {
+                    if (type == _accountType) return;
+                    setState(() => _accountType = type);
+                    _selectAccount(
+                        _eligibleAccounts(accounts.accounts).firstOrNull);
+                  },
+                ),
+              if (eligible.isNotEmpty)
+                SureFilter<String>.sheet(
+                  title: l.calendarSelectAccount,
+                  icon: Icons.account_balance_wallet_outlined,
+                  value: account?.id,
+                  options: {
+                    for (final option in eligible)
+                      option.id: '${option.name} · ${option.currency}',
+                  },
+                  onChanged: (id) => _selectAccount(
+                      eligible.where((option) => option.id == id).firstOrNull),
+                ),
+            ],
           ),
-          if (eligible.isNotEmpty) ...[
-            const SizedBox(height: SureSpacing.md),
-            SureSelectField<String?>(
-              value: eligible.any((option) => option.id == account?.id)
-                  ? account?.id
-                  : null,
-              decoration: InputDecoration(
-                labelText: l.calendarSelectAccount,
-                floatingLabelBehavior: FloatingLabelBehavior.never,
-                prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
-                isDense: true,
-              ),
-              items: [
-                for (final option in eligible)
-                  SureOption(
-                      value: option.id,
-                      label: '${option.name} · ${option.currency}'),
-              ],
-              onChanged: (id) => _selectAccount(
-                  eligible.where((option) => option.id == id).firstOrNull),
-            ),
-          ],
           const SizedBox(height: SureSpacing.lg),
           SureCard(
             padding: const EdgeInsets.all(SureSpacing.md),

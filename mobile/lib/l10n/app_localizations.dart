@@ -4449,6 +4449,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear active scenario'**
   String get scenarioDeactivate;
+
+  /// No description provided for @filterLogLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Log level'**
+  String get filterLogLevel;
+
+  /// No description provided for @filterOtherPeriods.
+  ///
+  /// In en, this message translates to:
+  /// **'Other periods'**
+  String get filterOtherPeriods;
 }
 
 class _AppLocalizationsDelegate

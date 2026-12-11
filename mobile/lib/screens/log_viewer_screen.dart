@@ -1,3 +1,5 @@
+import '../theme/sure_spacing.dart';
+import '../widgets/sure_filter.dart';
 import '../widgets/sure_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -80,32 +82,30 @@ class _LogViewerScreenState extends State<LogViewerScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l.logViewerTitle),
-        actions: [
-          PopupMenuButton<String>(
-            initialValue: _selectedLevel,
-            onSelected: (value) {
-              setState(() {
-                _selectedLevel = value;
-              });
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(value: 'ALL', child: Text(l.logViewerFilterAll)),
-              PopupMenuItem(value: 'ERROR', child: Text(l.logViewerFilterError)),
-              PopupMenuItem(value: 'WARNING', child: Text(l.logViewerFilterWarning)),
-              PopupMenuItem(value: 'INFO', child: Text(l.logViewerFilterInfo)),
-              PopupMenuItem(value: 'DEBUG', child: Text(l.logViewerFilterDebug)),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  const Icon(Icons.filter_list),
-                  const SizedBox(width: 4),
-                  Text(_selectedLevel),
-                ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+                SureSpacing.xl, 0, SureSpacing.xl, SureSpacing.sm),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: SureFilter<String>.menu(
+                title: l.filterLogLevel,
+                icon: Icons.filter_list,
+                value: _selectedLevel,
+                options: {
+                  'ALL': l.logViewerFilterAll,
+                  'ERROR': l.logViewerFilterError,
+                  'WARNING': l.logViewerFilterWarning,
+                  'INFO': l.logViewerFilterInfo,
+                  'DEBUG': l.logViewerFilterDebug,
+                },
+                onChanged: (value) => setState(() => _selectedLevel = value),
               ),
             ),
           ),
+        ),
+        actions: [
           IconButton(
             icon: Icon(_autoScroll ? Icons.lock_open : Icons.lock),
             onPressed: () {
@@ -113,7 +113,9 @@ class _LogViewerScreenState extends State<LogViewerScreen> {
                 _autoScroll = !_autoScroll;
               });
             },
-            tooltip: _autoScroll ? l.logViewerAutoScrollDisable : l.logViewerAutoScrollEnable,
+            tooltip: _autoScroll
+                ? l.logViewerAutoScrollDisable
+                : l.logViewerAutoScrollEnable,
           ),
           IconButton(
             icon: const Icon(Icons.copy),
@@ -162,12 +164,17 @@ class _LogViewerScreenState extends State<LogViewerScreen> {
         builder: (context, logService, child) {
           final logs = _selectedLevel == 'ALL'
               ? logService.logs
-              : logService.logs.where((log) => log.level == _selectedLevel).toList();
+              : logService.logs
+                  .where((log) => log.level == _selectedLevel)
+                  .toList();
 
-          WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+          WidgetsBinding.instance
+              .addPostFrameCallback((_) => _scrollToBottom());
 
           if (logs.isEmpty) {
-            return SureStatus(icon:Icons.text_snippet_outlined,title:AppLocalizations.of(context).logViewerEmpty);
+            return SureStatus(
+                icon: Icons.text_snippet_outlined,
+                title: AppLocalizations.of(context).logViewerEmpty);
           }
 
           return ListView.builder(

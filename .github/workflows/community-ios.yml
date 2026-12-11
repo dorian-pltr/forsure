@@ -49,8 +49,8 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 80
     env:
-      SURE_BUILD_VERSION: '1.4.0'
-      SURE_BUILD_NUMBER: '35'
+      SURE_BUILD_VERSION: '1.5.0'
+      SURE_BUILD_NUMBER: '36'
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:

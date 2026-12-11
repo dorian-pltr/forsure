@@ -1707,5 +1707,7 @@
   "filterAccountType": "Account type",
   "filterCurrency": "Currency",
   "filterCategory": "Category",
-  "scenarioDeactivate": "Clear active scenario"
+  "scenarioDeactivate": "Clear active scenario",
+  "filterLogLevel": "Log level",
+  "filterOtherPeriods": "Other periods"
 }

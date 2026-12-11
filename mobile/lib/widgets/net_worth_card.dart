@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/privacy_provider.dart';
 import '../theme/sure_colors.dart';
+import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
 import '../utils/money_masker.dart';
 import 'money_text.dart';
 import 'sure_icon.dart';
+import 'sure_filter.dart';
 
 enum AccountFilter { all, assets, liabilities }
 
@@ -98,10 +100,10 @@ class NetWorthCard extends StatelessWidget {
               children: [
                 // Assets
                 Expanded(
-                  child: _FilterButton(
+                  child: _AccountTotalsFilter(
                     label: AppLocalizations.of(context).calendarSegmentAssets,
+                    icon: Icons.account_balance_wallet_outlined,
                     totals: assetTotalsByCurrency,
-                    color: palette.success,
                     isSelected: currentFilter == AccountFilter.assets,
                     onTap: () {
                       if (currentFilter == AccountFilter.assets) {
@@ -129,11 +131,11 @@ class NetWorthCard extends StatelessWidget {
 
                 // Liabilities
                 Expanded(
-                  child: _FilterButton(
+                  child: _AccountTotalsFilter(
                     label:
                         AppLocalizations.of(context).calendarSegmentLiabilities,
+                    icon: Icons.credit_card_outlined,
                     totals: liabilityTotalsByCurrency,
-                    color: palette.destructive,
                     isSelected: currentFilter == AccountFilter.liabilities,
                     onTap: () {
                       if (currentFilter == AccountFilter.liabilities) {
@@ -263,110 +265,71 @@ class NetWorthCard extends StatelessWidget {
   }
 }
 
-class _FilterButton extends StatelessWidget {
-  final String label;
-  final Map<String, double> totals;
-  final Color color;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final VoidCallback onLongPress;
-  final String Function(String currency, double amount) formatAmount;
-
-  const _FilterButton({
+class _AccountTotalsFilter extends StatelessWidget {
+  const _AccountTotalsFilter({
     required this.label,
+    required this.icon,
     required this.totals,
-    required this.color,
     required this.isSelected,
     required this.onTap,
     required this.onLongPress,
     required this.formatAmount,
   });
 
+  final String label;
+  final IconData icon;
+  final Map<String, double> totals;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+  final String Function(String currency, double amount) formatAmount;
+
   @override
   Widget build(BuildContext context) {
-    final palette = SureColors.of(context).palette;
-
-    final sortedEntries = totals.entries.toList()
+    final sorted = totals.entries.toList()
       ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
-
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: color.withValues(alpha: 0.6),
-            width: 3,
+    final style = SureMoney.tabular(
+      Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: SureTokens.weightMedium,
+            color: isSelected
+                ? SureColors.of(context).palette.textInverse
+                : SureColors.of(context).palette.textPrimary,
           ),
-        ),
-      ),
-      child: Material(
-        color: isSelected ? color.withValues(alpha: 0.1) : Colors.transparent,
-        child: GestureDetector(
-          onTap: onTap,
-          onLongPress: sortedEntries.isNotEmpty ? onLongPress : null,
-          behavior: HitTestBehavior.opaque,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const SizedBox(height: 6),
-            Text(label,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(color: palette.textSecondary)),
-            SizedBox(
-              height: 40,
-              child: sortedEntries.isEmpty
-                  ? Center(
-                      child: Text(
-                        '--',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: SureTokens.weightMedium,
-                              color: palette.textPrimary,
-                            ),
-                      ),
-                    )
-                  : sortedEntries.length == 1
-                      ? Center(
-                          child: Text(
-                            formatAmount(sortedEntries.first.key,
-                                sortedEntries.first.value),
-                            style: SureMoney.tabular(
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: SureTokens.weightMedium,
-                                    color: palette.textPrimary,
-                                  ),
-                            ),
-                          ),
-                        )
-                      : NotificationListener<ScrollNotification>(
-                          onNotification: (_) => true,
-                          child: ListWheelScrollView.useDelegate(
-                            itemExtent: 32,
-                            diameterRatio: 1.5,
-                            perspective: 0.003,
-                            physics: const FixedExtentScrollPhysics(),
-                            childDelegate: ListWheelChildBuilderDelegate(
-                              childCount: sortedEntries.length,
-                              builder: (context, index) {
-                                final entry = sortedEntries[index];
-                                return Center(
-                                  child: Text(
-                                    formatAmount(entry.key, entry.value),
-                                    style: SureMoney.tabular(
-                                      Theme.of(context)
-                                          .textTheme
-                                          .titleMedium
-                                          ?.copyWith(
-                                            fontWeight: SureTokens.weightMedium,
-                                            color: palette.textPrimary,
-                                          ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-            )
-          ]),
+    );
+    Widget amount(String value) => Center(
+          child: Text(value,
+              style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+        );
+    return Padding(
+      padding: const EdgeInsets.all(SureSpacing.sm),
+      child: SureFilter<void>(
+        title: label,
+        icon: icon,
+        selected: isSelected,
+        onSelected: (_) => onTap(),
+        onLongPress: sorted.isEmpty ? null : onLongPress,
+        details: SizedBox(
+          height: 36,
+          child: switch (sorted.length) {
+            0 => amount('--'),
+            1 => amount(formatAmount(sorted.first.key, sorted.first.value)),
+            _ => NotificationListener<ScrollNotification>(
+                onNotification: (_) => true,
+                child: ListWheelScrollView.useDelegate(
+                  itemExtent: 30,
+                  diameterRatio: 1.5,
+                  perspective: 0.003,
+                  physics: const FixedExtentScrollPhysics(),
+                  childDelegate: ListWheelChildBuilderDelegate(
+                    childCount: sorted.length,
+                    builder: (context, index) {
+                      final entry = sorted[index];
+                      return amount(formatAmount(entry.key, entry.value));
+                    },
+                  ),
+                ),
+              ),
+          },
         ),
       ),
     );

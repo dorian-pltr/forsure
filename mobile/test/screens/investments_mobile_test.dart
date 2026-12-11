@@ -829,10 +829,10 @@ void main() {
           .map((point) => point.value), [92, 103]);
       final weeklyChart = tester.widget<SureTimeSeriesChart>(priceChart);
       expect(weeklyChart.end!.difference(weeklyChart.start!).inDays, 6);
-      await tester.scrollUntilVisible(find.byTooltip('Dates libres'), 120,
+      await tester.scrollUntilVisible(find.text('Dates libres'), 120,
           scrollable: detailScroll);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Dates libres'));
+      await tester.tap(find.text('Dates libres'));
       await tester.pumpAndSettle();
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
       await tester.binding.handlePopRoute();

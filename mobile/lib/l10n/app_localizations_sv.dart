@@ -2469,4 +2469,10 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get scenarioDeactivate => 'Ta bort som aktivt scenario';
+
+  @override
+  String get filterLogLevel => 'Loggnivå';
+
+  @override
+  String get filterOtherPeriods => 'Andra perioder';
 }

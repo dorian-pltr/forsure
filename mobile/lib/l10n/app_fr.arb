@@ -724,5 +724,7 @@
   "filterAccountType": "Type de compte",
   "filterCurrency": "Devise",
   "filterCategory": "Catégorie",
-  "scenarioDeactivate": "Retirer le statut actif"
+  "scenarioDeactivate": "Retirer le statut actif",
+  "filterLogLevel": "Niveau des journaux",
+  "filterOtherPeriods": "Autres périodes"
 }
