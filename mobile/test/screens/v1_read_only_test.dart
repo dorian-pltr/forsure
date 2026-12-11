@@ -299,7 +299,10 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(service.requests, hasLength(1));
-    await tester.tap(find.text('Performance'));
+    final fullPerformanceTab = find.text('Performance');
+    await tester.tap(fullPerformanceTab.evaluate().isNotEmpty
+        ? fullPerformanceTab
+        : find.byTooltip('Performance'));
     await tester.pump();
     await tester.ensureVisible(find.text('3M'));
     await tester.tap(find.text('3M'));
