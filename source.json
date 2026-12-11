@@ -9,14 +9,25 @@
       "name": "ForSure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "v1.5.1 · Wealth, FIRE & investments for Sure",
+      "subtitle": "v1.5.2 · Wealth, FIRE & investments for Sure",
       "localizedDescription": "ForSure is an enhanced, independent iOS companion for self-hosted Sure (v2026.12+).\n\nWhat ForSure adds beyond Sure Original:\n• Invest hub: positions & allocation by security, wallet or type, weighted cost basis, Smart DCA rebalancing, concentration alerts, interactive TWR/MWR performance curves and market detail panel\n• Fee Analyzer & Scanner: real paid trading/bank fees, ETF TER & account wrapper scanner, and 10/20/30-year compounded Fee Drag simulator\n• Wealth Projections & FIRE simulator: pre-filled compound interest calculator, FIRE / Coast FIRE / Lean FIRE / Fat FIRE milestones, and Monte Carlo probability cones\n• Native iOS navigation (Liquid Glass on iOS 26), privacy mode, and 30-day offline read cache\n• Accounts, transactions, budgets with recurring bill matches, calendar, and cash flow\n\nConnect to your own Sure server and sign the unsigned IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/forsure/forsure-v1.5.1/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
-      "version": "1.5.1",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/forsure/forsure-v1.5.2/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "version": "1.5.2",
       "versionDate": "2026-12-11",
-      "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.5.1/ForSure-1.5.1-unsigned.ipa",
-      "size": 15842228,
+      "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.5.2/ForSure-1.5.2-unsigned.ipa",
+      "size": 15844002,
       "versions": [
+        {
+          "version": "1.5.2",
+          "buildVersion": "38",
+          "marketingVersion": "1.5.2",
+          "date": "2026-12-11",
+          "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.5.2/ForSure-1.5.2-unsigned.ipa",
+          "size": 15844002,
+          "minOSVersion": "15.0",
+          "sha256": "ee98553e94714ce3b80400e34fb2c03d0d5daed38c7a25e914ba867e6afc0991",
+          "localizedDescription": "v1.5.2 (Build 38) — Investment Performance shows portfolio and account type selectors up front, with a cash toggle beside the chart date. Allocation has a larger chart with excluded cash shown beneath the total, and allocation targets are available through Smart DCA. The Positions sort button sits at the right edge of the filter row."
+        },
         {
           "version": "1.5.1",
           "buildVersion": "37",
@@ -409,9 +420,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "37",
-      "marketingVersion": "1.5.1",
-      "versionDescription": "v1.5.1 (Build 37) — Restores the home balance card and compact chart ranges. Investment performance filters open from a single header row, with the value and return switch inside the chart card. FIRE and allocation keep scenario selection on one line and show Save while editing. Activity, Calendar, Budget, Cash Flow and Fees have more compact controls for portrait screens."
+      "buildVersion": "38",
+      "marketingVersion": "1.5.2",
+      "versionDescription": "v1.5.2 (Build 38) — Investment Performance shows portfolio and account type selectors up front, with a cash toggle beside the chart date. Allocation has a larger chart with excluded cash shown beneath the total, and allocation targets are available through Smart DCA. The Positions sort button sits at the right edge of the filter row."
     },
     {
       "name": "Sure Original",
