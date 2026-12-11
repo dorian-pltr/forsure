@@ -17,7 +17,7 @@ import '../widgets/budget_category_row.dart';
 import '../widgets/budget_summary_card.dart';
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
-import '../widgets/sure_chip.dart';
+import '../widgets/sure_filter.dart';
 import '../widgets/sure_segmented_control.dart';
 import 'budget_category_transactions_screen.dart';
 import 'finance_activity_screen.dart';
@@ -99,7 +99,8 @@ class BudgetsScreenState extends State<BudgetsScreen> {
 
   Future<void> refreshIfStale({bool force = false}) async {
     if (_isRefreshing) return;
-    if (force || _lastLoadedAt == null ||
+    if (force ||
+        _lastLoadedAt == null ||
         DateTime.now().difference(_lastLoadedAt!) > _staleAfter) {
       await _load(forceRefresh: true, pullToRefresh: false);
     }
@@ -334,8 +335,9 @@ class BudgetsScreenState extends State<BudgetsScreen> {
             runSpacing: SureSpacing.md,
             children: [
               for (var i = 0; i < provider.monthBudgets.length; i++)
-                SureChip(
-                  label: l.budgetsBudgetNumber(i + 1),
+                SureFilter<void>(
+                  icon: Icons.pie_chart_outline,
+                  title: l.budgetsBudgetNumber(i + 1),
                   selected: provider.monthBudgets[i].id == budget.id,
                   onSelected: (_) => _selectBudget(provider.monthBudgets[i].id),
                 ),
@@ -402,8 +404,8 @@ class BudgetsScreenState extends State<BudgetsScreen> {
                   key: ValueKey('budget-category-${group.parent.id}'),
                   budgetCategory: group.parent,
                   hideAmounts: hideAmounts,
-                  onTap: () => _openCategory(
-                      budget, group.parent, group.categoryIds),
+                  onTap: () =>
+                      _openCategory(budget, group.parent, group.categoryIds),
                   trailingAction: visibleChildren.isEmpty
                       ? null
                       : InkWell(

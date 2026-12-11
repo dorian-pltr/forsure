@@ -20,7 +20,7 @@ import '../utils/money_masker.dart';
 import '../widgets/cash_flow_donut_chart.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_card.dart';
-import '../widgets/sure_chip.dart';
+import '../widgets/sure_filter.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_app_bar_title.dart';
@@ -437,9 +437,10 @@ class _PeriodSelector extends StatelessWidget {
           for (final period in CashFlowPeriod.values) ...[
             if (period != CashFlowPeriod.values.first)
               const SizedBox(width: SureSpacing.md),
-            SureChip(
+            SureFilter<void>(
+              icon: Icons.date_range_outlined,
               key: ValueKey('cashFlowPeriod_${period.name}'),
-              label: label(l, period),
+              title: label(l, period),
               selected: period == selected,
               onSelected: (_) => onSelected(period),
             ),
@@ -518,9 +519,8 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: SureSpacing.xs),
           MoneyText(
             money(report.netSavings),
-            trend: report.netSavings < 0
-                ? MoneyTrend.outflow
-                : MoneyTrend.inflow,
+            trend:
+                report.netSavings < 0 ? MoneyTrend.outflow : MoneyTrend.inflow,
             style: theme.textTheme.headlineSmall
                 ?.copyWith(fontWeight: SureTokens.weightMedium),
           ),
@@ -702,7 +702,8 @@ class _CategoryBreakdownState extends State<_CategoryBreakdown> {
                       fit: BoxFit.scaleDown,
                       child: MoneyText(
                         money(selected?.amount ?? report.totalFor(side)),
-                        trend: isIncome ? MoneyTrend.inflow : MoneyTrend.outflow,
+                        trend:
+                            isIncome ? MoneyTrend.inflow : MoneyTrend.outflow,
                         style: theme.textTheme.titleLarge,
                       ),
                     ),

@@ -74,6 +74,31 @@ void main() {
     expect(find.text('••••'), findsWidgets);
   });
 
+  testWidgets('typing a FIRE assumption stays in the draft until Save',
+      (tester) async {
+    await tester.pumpWidget(buildApp());
+    await tester.pumpAndSettle();
+    final finder = find.byType(Slider).first;
+    await tester.ensureVisible(finder);
+    tester.widget<Slider>(finder).onChanged!(18000);
+    await tester.pumpAndSettle();
+
+    expect(await const ProjectionStorage('test').loadScenarios(), isEmpty);
+    await tester.scrollUntilVisible(find.text('Draft'), -200);
+    expect(find.text('Draft'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Draft saved');
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Save')));
+    await tester.pumpAndSettle();
+
+    expect((await const ProjectionStorage('test').loadScenarios()).single.name,
+        'Draft saved');
+    expect(find.text('Draft'), findsNothing);
+  });
+
   testWidgets('saves and switches to a named scenario', (tester) async {
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
@@ -82,7 +107,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'Optimistic');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Save')));
     await tester.pumpAndSettle();
 
     expect(find.text('Optimistic'), findsOneWidget);

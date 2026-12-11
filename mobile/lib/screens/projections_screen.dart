@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/account.dart';
 import '../models/cash_flow.dart';
+import '../models/scenario_set.dart';
 import '../models/wealth_projection.dart';
 import '../providers/accounts_provider.dart';
 import '../providers/auth_provider.dart';
@@ -17,7 +16,8 @@ import '../services/api_config.dart';
 import '../services/cash_flow_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/forsure_state_sync.dart';
-import '../widgets/forsure_save_feedback.dart';
+import '../services/scenario_editor.dart';
+import '../widgets/scenario_controls.dart';
 import '../services/projection_storage.dart';
 import '../services/wealth_projection_engine.dart';
 import '../theme/sure_colors.dart';
@@ -29,6 +29,7 @@ import '../widgets/projection_charts.dart';
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_chip.dart';
+import '../widgets/sure_filter.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_segmented_control.dart';
 
@@ -64,7 +65,6 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
   _CapitalBasis _capitalBasis = _CapitalBasis.invested;
 
   late ProjectionInputs _inputs;
-  List<ProjectionInputs> _scenarios = [];
   String _currency = 'EUR';
 
   double? _liveInvestedWealth;
@@ -79,12 +79,32 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
   ProjectionInputs? _lastMcInputs;
 
   ProjectionStorage? _storage;
-  Timer? _syncDebounce;
-  ({ProjectionInputs inputs, int revision})? _pendingProjection;
   late final _preferences =
       widget.storage == null ? context.read<ForSurePreferences?>() : null;
-  String? _syncedScenarios;
-  bool _sendingProjection = false;
+  late final _editor = ScenarioEditor<ProjectionInputs>(
+    initial: _freshInputs,
+    persist: (set, revision) async {
+      final preferences = _preferences;
+      if (preferences != null) {
+        return preferences.save(
+            ForSureSection.fireScenarios, set.toJson(encodeFire),
+            expectedRevision: revision);
+      }
+      return await _storage?.saveSet(set) == true
+          ? ForSureSaveResult.saved
+          : ForSureSaveResult.unavailable;
+    },
+  );
+
+  void _editorChanged() {
+    if (!mounted) return;
+    final inputs = _editor.inputs;
+    setState(() {
+      if (_inputs == inputs) return;
+      _inputs = inputs;
+      _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
+    });
+  }
 
   @override
   void initState() {
@@ -95,6 +115,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           monthlyContribution: 500,
           monthlyExpenses: 2000,
         );
+    _editor.addListener(_editorChanged);
     _preferences?.addListener(_applySyncedScenarios);
     _recompute(includeMonteCarlo: false);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
@@ -102,8 +123,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
 
   @override
   void dispose() {
-    _syncDebounce?.cancel();
-    unawaited(_sendProjectionDraft());
+    _editor.dispose();
     _preferences?.removeListener(_applySyncedScenarios);
     if (widget.cashFlowService == null) _cashFlowService.close();
     super.dispose();
@@ -126,84 +146,31 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
     if (_preferences == null) _storage = _resolveStorage();
     _readLiveAccounts();
 
-    final saved = _preferences?.state.projections ??
-        await _storage?.loadScenarios() ??
-        const <ProjectionInputs>[];
     if (_preferences != null) {
-      _syncedScenarios = jsonEncode(_scenarioJson(saved));
-    }
-    if (!mounted) return;
-
-    if (widget.initialInputs == null) {
-      if (saved.isNotEmpty) {
-        setState(() {
-          _scenarios = saved;
-          _inputs = saved.first;
-          _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
-        });
-      } else {
-        _applyLiveCapital(updateInputs: true);
-      }
+      _applySyncedScenarios();
     } else {
-      setState(() {
-        _scenarios = saved;
-      });
+      final saved = await _storage?.loadSet();
+      if (!mounted) return;
+      if (saved != null) _editor.receive(saved, 0);
     }
-
     await _loadLiveCashFlow(
-        applyIfFresh: widget.initialInputs == null && saved.isEmpty);
+        applyIfFresh:
+            widget.initialInputs == null && _editor.saved.scenarios.isEmpty);
   }
 
-  static List<Map<String, dynamic>> _scenarioJson(
-          List<ProjectionInputs> scenarios) =>
-      [for (final scenario in scenarios) scenario.toJson()];
-
   void _applySyncedScenarios() {
-    if (!mounted) return;
-    final scenarios = _preferences!.state.projections;
-    final signature = jsonEncode(_scenarioJson(scenarios));
-    if (_syncedScenarios == signature) return;
-    _syncedScenarios = signature;
-    setState(() {
-      _scenarios = scenarios;
-      if (_sendingProjection || _syncDebounce?.isActive == true) return;
-      final selected =
-          scenarios.where((value) => value.id == _inputs.id).firstOrNull;
-      _inputs = selected ?? scenarios.firstOrNull ?? _freshInputs();
-      _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
-    });
+    final state = _preferences!.state;
+    _editor.receive(state.fire, state.revision(ForSureSection.fireScenarios));
   }
 
   ProjectionInputs _freshInputs() =>
       widget.initialInputs ??
       ProjectionInputs(
-        startingCapital: _liveInvestedWealth ?? _liveNetWorth ?? 10000,
-        monthlyContribution: _liveMonthlySavings ?? 500,
-        monthlyExpenses: _liveMonthlyExpenses ?? 2000,
+        startingCapital:
+            _roundClean(_liveInvestedWealth ?? _liveNetWorth ?? 10000),
+        monthlyContribution: _roundToStep(_liveMonthlySavings ?? 500, 25),
+        monthlyExpenses: _roundToStep(_liveMonthlyExpenses ?? 2000, 50),
       );
-
-  Future<bool> _saveScenarios(List<ProjectionInputs> scenarios,
-      {int? expectedRevision}) async {
-    final preferences = _preferences;
-    if (preferences == null) {
-      await _storage?.saveScenarios(scenarios);
-      return true;
-    }
-    _sendingProjection = true;
-    final result = await preferences.save(
-        ForSureSection.projections, _scenarioJson(scenarios),
-        expectedRevision: expectedRevision ??
-            preferences.state.revision(ForSureSection.projections));
-    _sendingProjection = false;
-    if (mounted && result != ForSureSaveResult.saved) {
-      if (result == ForSureSaveResult.conflict) {
-        _syncedScenarios = null;
-        _applySyncedScenarios();
-      }
-      showForSureSaveFailure(context, result);
-    }
-    return result == ForSureSaveResult.saved;
-  }
 
   void _readLiveAccounts() {
     AccountsProvider? accountsProvider;
@@ -275,18 +242,6 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
     return found ? math.max(0.0, sum) : null;
   }
 
-  void _applyLiveCapital({required bool updateInputs}) {
-    final capital = _capitalBasis == _CapitalBasis.invested
-        ? (_liveInvestedWealth ?? _liveNetWorth)
-        : (_liveNetWorth ?? _liveInvestedWealth);
-    if (capital == null || !updateInputs) return;
-    setState(() {
-      _inputs = _inputs.copyWith(startingCapital: _roundClean(capital));
-      _prefilledFromLive = true;
-      _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
-    });
-  }
-
   Future<void> _loadLiveCashFlow({required bool applyIfFresh}) async {
     AuthProvider? auth;
     ConnectivityService? connectivity;
@@ -324,7 +279,8 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           report.endDate.difference(report.startDate).inDays + 1,
         );
         final months = math.max(1.0, days / 30.4375);
-        final avgExpenses = report.spending > 0 ? report.spending / months : null;
+        final avgExpenses =
+            report.spending > 0 ? report.spending / months : null;
         final avgSavings =
             report.netSavings > 0 ? report.netSavings / months : null;
 
@@ -334,7 +290,9 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           }
           _liveMonthlyExpenses = avgExpenses;
           _liveMonthlySavings = avgSavings;
-          if (applyIfFresh && _scenarios.isEmpty) {
+          if (applyIfFresh &&
+              _editor.saved.scenarios.isEmpty &&
+              !_editor.dirty) {
             _inputs = _inputs.copyWith(
               monthlyExpenses: avgExpenses != null
                   ? _roundToStep(avgExpenses, 50)
@@ -362,66 +320,12 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
     return ((value / step).round() * step).toDouble();
   }
 
-  void _updateInputs(ProjectionInputs next, {bool persistActive = true}) {
-    setState(() {
-      _inputs = next;
-      _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
-    });
-    if (persistActive) {
-      unawaited(_persistActiveScenario(next));
-    }
-  }
+  void _updateInputs(ProjectionInputs next) => _editor.edit(next);
 
-  List<ProjectionInputs> _withScenario(ProjectionInputs active) {
-    final list = List<ProjectionInputs>.from(_scenarios);
-    final index = list.indexWhere((s) => s.id == active.id);
-    if (list.isEmpty) {
-      list.add(active);
-    } else {
-      list[index < 0 ? 0 : index] = active;
-    }
-    return list;
-  }
-
-  Future<void> _persistActiveScenario(ProjectionInputs active) async {
-    final preferences = _preferences;
-    if (preferences == null) {
-      if (_storage == null) return;
-      _scenarios = _withScenario(active);
-      await _storage!.saveScenarios(_scenarios);
-      return;
-    }
-    _pendingProjection = (
-      inputs: active,
-      revision: preferences.state.revision(ForSureSection.projections)
-    );
-    _syncDebounce?.cancel();
-    _syncDebounce = Timer(const Duration(milliseconds: 450),
-        () => unawaited(_sendProjectionDraft()));
-  }
-
-  Future<void> _sendProjectionDraft() async {
-    final draft = _pendingProjection;
-    if (_sendingProjection || draft == null) return;
-    _pendingProjection = null;
-    final saved = await _saveScenarios(_withScenario(draft.inputs),
-        expectedRevision: draft.revision);
-    final next = _pendingProjection;
-    if (next == null) return;
-    final revision = _preferences!.state.revision(ForSureSection.projections);
-    if (saved &&
-        next.revision == draft.revision &&
-        revision == draft.revision + 1) {
-      // A newer drag in this screen can build on its own acknowledged write.
-      _pendingProjection = (inputs: next.inputs, revision: revision);
-    }
-    if (_syncDebounce?.isActive != true) unawaited(_sendProjectionDraft());
-  }
-
-  final _contributionStarts = <String, DateTime>{};
+  String get _scenarioId => _editor.selected?.id ?? _inputs.id;
 
   int get _contributionDelay {
-    final first = _contributionStarts[_inputs.id];
+    final first = _inputs.firstContributionMonth;
     return first == null
         ? 0
         : WealthProjectionEngine.monthsUntilContribution(DateTime.now(), first);
@@ -430,8 +334,8 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
   Future<void> _pickContributionStart() async {
     final now = DateTime.now();
     final thisMonth = DateTime(now.year, now.month);
-    final id = _inputs.id;
-    final existing = _contributionStarts[id];
+    final id = _scenarioId;
+    final existing = _inputs.firstContributionMonth;
     final selected = await showDatePicker(
       context: context,
       initialDate: existing != null && existing.isAfter(thisMonth)
@@ -440,20 +344,14 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
       firstDate: thisMonth,
       lastDate: DateTime(now.year + 50, now.month),
     );
-    if (!mounted || selected == null || _inputs.id != id) return;
+    if (!mounted || selected == null || _scenarioId != id) return;
     _setContributionStart(DateTime(selected.year, selected.month));
   }
 
   void _setContributionStart(DateTime? start) {
-    setState(() {
-      if (start == null) {
-        _contributionStarts.remove(_inputs.id);
-      } else {
-        _contributionStarts[_inputs.id] = start;
-      }
-      _monteCarloResult = null;
-      _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
-    });
+    _updateInputs(_inputs.copyWith(
+        firstContributionMonth: start,
+        clearFirstContributionMonth: start == null));
   }
 
   void _recompute({required bool includeMonteCarlo}) {
@@ -474,7 +372,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
       if (tab == _ProjectionTab.monteCarlo &&
           (_monteCarloResult == null || _lastMcInputs != _inputs)) {
         _monteCarloResult = WealthProjectionEngine.runMonteCarlo(_inputs,
-          contributionDelayMonths: _contributionDelay);
+            contributionDelayMonths: _contributionDelay);
         _lastMcInputs = _inputs;
       }
     });
@@ -502,76 +400,6 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
     );
   }
 
-  Future<void> _saveScenarioAs() async {
-    final l = AppLocalizations.of(context);
-    var draftName = '';
-    final revision = _preferences?.state.revision(ForSureSection.projections);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.projectionsSaveScenarioTitle),
-        content: TextFormField(
-          autofocus: true,
-          onChanged: (value) => draftName = value,
-          onFieldSubmitted: (value) => Navigator.pop(context, value.trim()),
-          decoration: InputDecoration(
-            labelText: l.projectionsScenarioNameLabel,
-            hintText: l.projectionsScenarioNameHint,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, draftName.trim()),
-            child: Text(l.commonSave),
-          ),
-        ],
-      ),
-    );
-    if (name == null || name.isEmpty || !mounted) return;
-    final id = 'sc_${DateTime.now().millisecondsSinceEpoch}';
-    final created = _inputs.copyWith(id: id, name: name);
-    final updated = [
-      if (_scenarios.isEmpty)
-        _inputs.copyWith(id: ProjectionInputs.defaultScenarioId, name: '')
-      else
-        ..._scenarios,
-      created,
-    ];
-    _syncDebounce?.cancel();
-    _pendingProjection = null;
-    if (!await _saveScenarios(updated, expectedRevision: revision) || !mounted) {
-      return;
-    }
-    setState(() {
-      _scenarios = _preferences?.state.projections ?? updated;
-      _inputs =
-          _scenarios.where((value) => value.id == created.id).firstOrNull ??
-              created;
-      _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
-    });
-  }
-
-  Future<void> _deleteScenario(ProjectionInputs scenario) async {
-    if (scenario.id == ProjectionInputs.defaultScenarioId) return;
-    final updated = _scenarios.where((s) => s.id != scenario.id).toList();
-    _syncDebounce?.cancel();
-    _pendingProjection = null;
-    if (!await _saveScenarios(updated) || !mounted) return;
-    setState(() {
-      _scenarios = _preferences?.state.projections ?? updated;
-      if (_inputs.id == scenario.id) {
-        _inputs = updated.isNotEmpty
-            ? updated.first
-            : _inputs.copyWith(id: ProjectionInputs.defaultScenarioId, name: '');
-        _recompute(includeMonteCarlo: _tab == _ProjectionTab.monteCarlo);
-      }
-    });
-  }
-
   Future<void> _editNumberDialog({
     required String title,
     required double currentValue,
@@ -597,9 +425,9 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           initialValue: draftText,
           autofocus: true,
           onChanged: (value) => draftText = value,
-          onFieldSubmitted: (value) => Navigator.pop(context, parseDraft(value)),
-          keyboardType:
-              TextInputType.numberWithOptions(decimal: decimals > 0),
+          onFieldSubmitted: (value) =>
+              Navigator.pop(context, parseDraft(value)),
+          keyboardType: TextInputType.numberWithOptions(decimal: decimals > 0),
           decoration: InputDecoration(suffixText: suffix),
         ),
         actions: [
@@ -657,125 +485,113 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
         _liveNetWorth != null &&
         (_liveInvestedWealth! - _liveNetWorth!).abs() > 1;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: SureAppBarTitle(
-          title: l.projectionsTitle,
-          isRefreshing: _loadingLiveCashFlow,
-          refreshingLabel: l.projectionsLoadingLiveData,
-          contextLabel: _prefilledFromLive ? l.projectionsPrefilledHint : null,
-        ),
-        actions: [
-          if (hasLiveData)
-            IconButton(
-              tooltip: l.projectionsResetToLive,
-              icon: const Icon(Icons.refresh),
-              onPressed: _resetToLiveData,
+    final active = _editor.saved.active;
+    final referenceMonth = active?.inputs.firstContributionMonth;
+    final comparison = active == null
+        ? null
+        : WealthProjectionEngine.project(
+            active.inputs,
+            contributionDelayMonths: referenceMonth == null
+                ? 0
+                : WealthProjectionEngine.monthsUntilContribution(
+                    DateTime.now(), referenceMonth),
+          );
+    final year = _compoundResult?.fireCalendarYear;
+    final baseline = comparison?.fireCalendarYear;
+    final difference =
+        year == null || baseline == null ? null : year - baseline;
+    return ScenarioPopGuard(
+        editor: _editor,
+        child: Scaffold(
+          appBar: AppBar(
+            title: SureAppBarTitle(
+              title: l.projectionsTitle,
+              isRefreshing: _loadingLiveCashFlow,
+              refreshingLabel: l.projectionsLoadingLiveData,
+              contextLabel:
+                  _prefilledFromLive ? l.projectionsPrefilledHint : null,
             ),
-          IconButton(
-            tooltip: hidden
-                ? l.navShowAmounts
-                : l.settingsPrivacyHideAmountsLabel,
-            icon: Icon(
-              hidden
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-            ),
-            onPressed: () => context.read<PrivacyProvider>().toggle(),
+            actions: [
+              if (hasLiveData)
+                IconButton(
+                  tooltip: l.projectionsResetToLive,
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _resetToLiveData,
+                ),
+              IconButton(
+                tooltip: hidden
+                    ? l.navShowAmounts
+                    : l.settingsPrivacyHideAmountsLabel,
+                icon: Icon(
+                  hidden
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+                onPressed: () => context.read<PrivacyProvider>().toggle(),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            SureSpacing.xl,
-            SureSpacing.sm,
-            SureSpacing.xl,
-            SureSpacing.huge + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            SureSegmentedControl<_ProjectionTab>(
-              selected: _tab,
-              onChanged: _selectTab,
-              segments: [
-                SureSegment(
-                  value: _ProjectionTab.compound,
-                  label: l.projectionsTabCompound,
+          body: SafeArea(
+            top: false,
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                SureSpacing.xl,
+                SureSpacing.sm,
+                SureSpacing.xl,
+                SureSpacing.huge + MediaQuery.paddingOf(context).bottom,
+              ),
+              children: [
+                SureSegmentedControl<_ProjectionTab>(
+                  selected: _tab,
+                  onChanged: _selectTab,
+                  segments: [
+                    SureSegment(
+                      value: _ProjectionTab.compound,
+                      label: l.projectionsTabCompound,
+                    ),
+                    SureSegment(
+                      value: _ProjectionTab.fire,
+                      label: l.projectionsTabFire,
+                    ),
+                    SureSegment(
+                      value: _ProjectionTab.monteCarlo,
+                      label: l.projectionsTabMonteCarlo,
+                    ),
+                  ],
                 ),
-                SureSegment(
-                  value: _ProjectionTab.fire,
-                  label: l.projectionsTabFire,
+                const SizedBox(height: SureSpacing.md),
+                ScenarioControls(
+                  editor: _editor,
+                  footer: !hidden && difference != null && difference != 0
+                      ? Text(l.scenarioFireComparison(
+                          difference > 0 ? '+$difference' : '$difference'))
+                      : null,
                 ),
-                SureSegment(
-                  value: _ProjectionTab.monteCarlo,
-                  label: l.projectionsTabMonteCarlo,
-                ),
+                if (hasBothBases) ...[
+                  const SizedBox(height: SureSpacing.sm),
+                  _buildCapitalBasisSelector(l),
+                ],
+                const SizedBox(height: SureSpacing.lg),
+                switch (_tab) {
+                  _ProjectionTab.compound =>
+                    _buildCompoundTab(l, hidden, palette),
+                  _ProjectionTab.fire => _buildFireTab(l, hidden, palette),
+                  _ProjectionTab.monteCarlo =>
+                    _buildMonteCarloTab(l, hidden, palette),
+                },
               ],
             ),
-            const SizedBox(height: SureSpacing.md),
-            _buildScenarioBar(l, palette),
-            if (hasBothBases) ...[
-              const SizedBox(height: SureSpacing.sm),
-              _buildCapitalBasisSelector(l),
-            ],
-            const SizedBox(height: SureSpacing.lg),
-            switch (_tab) {
-              _ProjectionTab.compound => _buildCompoundTab(l, hidden, palette),
-              _ProjectionTab.fire => _buildFireTab(l, hidden, palette),
-              _ProjectionTab.monteCarlo =>
-                _buildMonteCarloTab(l, hidden, palette),
-            },
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildScenarioBar(AppLocalizations l, SureTokenPalette palette) {
-    final scenarios = _scenarios.isEmpty
-        ? [_inputs.copyWith(id: ProjectionInputs.defaultScenarioId, name: '')]
-        : _scenarios;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final scenario in scenarios) ...[
-            SureChip(
-              label: scenario.name.isEmpty
-                  ? l.projectionsScenarioBase
-                  : scenario.name,
-              selected: scenario.id == _inputs.id,
-              onSelected: (_) =>
-                  _updateInputs(scenario, persistActive: false),
-            ),
-            if (scenario.id != ProjectionInputs.defaultScenarioId &&
-                scenario.id == _inputs.id)
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                iconSize: 18,
-                tooltip: l.commonDelete,
-                icon: Icon(Icons.close, color: palette.textSecondary),
-                onPressed: () => _deleteScenario(scenario),
-              ),
-            const SizedBox(width: SureSpacing.sm),
-          ],
-          ActionChip(
-            avatar: Icon(Icons.add, size: 16, color: palette.textSecondary),
-            label: Text(l.projectionsSaveScenario),
-            onPressed: _saveScenarioAs,
           ),
-        ],
-      ),
-    );
+        ));
   }
 
   Widget _buildCapitalBasisSelector(AppLocalizations l) {
     return Wrap(
       spacing: SureSpacing.sm,
       children: [
-        SureChip(
-          label: l.projectionsBasisInvested,
+        SureFilter<void>(
+          title: l.projectionsBasisInvested,
+          icon: Icons.insights_outlined,
           selected: _capitalBasis == _CapitalBasis.invested,
           onSelected: (_) {
             setState(() => _capitalBasis = _CapitalBasis.invested);
@@ -786,8 +602,9 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
             );
           },
         ),
-        SureChip(
-          label: l.projectionsBasisNetWorth,
+        SureFilter<void>(
+          title: l.projectionsBasisNetWorth,
+          icon: Icons.account_balance_wallet_outlined,
           selected: _capitalBasis == _CapitalBasis.netWorth,
           onSelected: (_) {
             setState(() => _capitalBasis = _CapitalBasis.netWorth);
@@ -820,8 +637,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
             children: [
               Text(
                 l.projectionsProjectedIn(horizonYear),
-                style: theme.labelLarge
-                    ?.copyWith(color: palette.textSecondary),
+                style: theme.labelLarge?.copyWith(color: palette.textSecondary),
               ),
               const SizedBox(height: 2),
               Text(
@@ -841,7 +657,8 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '${l.projectionsAfterTax}: ${_maybeMask(_formatMoney(result.finalAfterTaxValue), hidden)}',
-                  style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+                  style:
+                      theme.bodySmall?.copyWith(color: palette.textSecondary),
                 ),
               ],
               const SizedBox(height: SureSpacing.md),
@@ -936,7 +753,8 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                 ? (_inputs.adjustForInflation
                     ? result.fireTarget
                     : result.fireTarget *
-                        math.pow(1 + _inputs.annualInflation, _inputs.horizonYears))
+                        math.pow(
+                            1 + _inputs.annualInflation, _inputs.horizonYears))
                 : null,
             fireLabel: l.projectionsTabFire,
             inflectionYearOffset: result.inflectionYearOffset,
@@ -968,7 +786,8 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           const SizedBox(height: SureSpacing.md),
           _ParameterSlider(
             label: l.projectionsStartingCapital,
-            valueText: _maybeMask(_formatMoney(_inputs.startingCapital), hidden),
+            valueText:
+                _maybeMask(_formatMoney(_inputs.startingCapital), hidden),
             value: _inputs.startingCapital.clamp(0, capitalMax),
             min: 0,
             max: capitalMax,
@@ -1011,12 +830,12 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.calendar_today_outlined),
             title: Text(l.projectionsContributionStart),
-            subtitle: Text(_contributionStarts[_inputs.id] == null
+            subtitle: Text(_inputs.firstContributionMonth == null
                 ? l.projectionsContributionStartNow
                 : DateFormat.yMMMM(Localizations.localeOf(context).toString())
-                    .format(_contributionStarts[_inputs.id]!)),
+                    .format(_inputs.firstContributionMonth!)),
             onTap: _pickContributionStart,
-            trailing: _contributionStarts[_inputs.id] == null
+            trailing: _inputs.firstContributionMonth == null
                 ? null
                 : IconButton(
                     tooltip: l.projectionsContributionStartNow,
@@ -1147,8 +966,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
             children: [
               Text(
                 l.projectionsFireNumber,
-                style:
-                    theme.labelLarge?.copyWith(color: palette.textSecondary),
+                style: theme.labelLarge?.copyWith(color: palette.textSecondary),
               ),
               const SizedBox(height: SureSpacing.xs),
               Text(
@@ -1179,8 +997,8 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                     l.projectionsFireProgress(
                       _formatPercent(result.fireProgress, decimals: 1),
                     ),
-                    style: theme.bodySmall
-                        ?.copyWith(color: palette.textSecondary),
+                    style:
+                        theme.bodySmall?.copyWith(color: palette.textSecondary),
                   ),
                   Text(
                     etaText(result.yearsToFire, result.fireCalendarYear),
@@ -1374,7 +1192,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
   ) {
     final mc = _monteCarloResult ??
         WealthProjectionEngine.runMonteCarlo(_inputs,
-          contributionDelayMonths: _contributionDelay);
+            contributionDelayMonths: _contributionDelay);
     final compound = _compoundResult!;
     final theme = Theme.of(context).textTheme;
     final prob = mc.fireSuccessProbability;
@@ -1648,8 +1466,7 @@ class _ParameterSlider extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               onTap: onTapValue,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

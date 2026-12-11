@@ -292,7 +292,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get investmentsWeightInvalid =>
-      'Saisis un poids de 0 à 100 avec deux décimales au maximum.';
+      'Saisis un poids de 0 à 100 avec quatre décimales au maximum.';
 
   @override
   String get investmentsUseCurrentWeights => 'Reprendre les poids actuels';
@@ -2310,13 +2310,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get feesTitle => 'Analyseur de frais';
 
   @override
-  String get feesTabReal => 'Frais payés';
+  String get feesTabReal => 'Payés';
 
   @override
-  String get feesTabOngoing => 'TER & Enveloppes';
+  String get feesTabOngoing => 'TER et frais';
 
   @override
-  String get feesTabDrag => 'Impact composé';
+  String get feesTabDrag => 'Impact';
 
   @override
   String get feesResetDefault => 'Valeur par défaut';
@@ -2410,4 +2410,69 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get feesTargetFeeRate => 'Taux de frais cible';
+
+  @override
+  String get scenarioSelector => 'Scénario';
+
+  @override
+  String get scenarioActive => 'Actif';
+
+  @override
+  String get scenarioDraft => 'Brouillon';
+
+  @override
+  String get scenarioActions => 'Actions du scénario';
+
+  @override
+  String get scenarioSaveCopy => 'Enregistrer une copie';
+
+  @override
+  String get scenarioMakeActive => 'Définir comme actif';
+
+  @override
+  String get scenarioDiscardTitle => 'Abandonner le brouillon ?';
+
+  @override
+  String get scenarioDiscard => 'Abandonner le brouillon';
+
+  @override
+  String get scenarioDeleteTitle => 'Supprimer ce scénario ?';
+
+  @override
+  String get scenarioConflictHint =>
+      'Le scénario a changé sur Sure. Abandonne le brouillon pour le recharger ou enregistre une copie.';
+
+  @override
+  String scenarioFireComparison(String delta) {
+    return 'Par rapport à l’actif · FIRE $delta ans';
+  }
+
+  @override
+  String scenarioAllocationComparison(String ticker, String delta) {
+    return 'Par rapport à l’actif · $ticker $delta pts';
+  }
+
+  @override
+  String get filterGrouping => 'Regroupement';
+
+  @override
+  String get filterPeriod => 'Période';
+
+  @override
+  String get filterSort => 'Tri';
+
+  @override
+  String get filterPortfolio => 'Portefeuille';
+
+  @override
+  String get filterAccountType => 'Type de compte';
+
+  @override
+  String get filterCurrency => 'Devise';
+
+  @override
+  String get filterCategory => 'Catégorie';
+
+  @override
+  String get scenarioDeactivate => 'Retirer le statut actif';
 }

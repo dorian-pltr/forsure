@@ -42,11 +42,13 @@ class SureSegmentedControl<T> extends StatelessWidget {
     required this.segments,
     required this.selected,
     required this.onChanged,
+    this.wrapLabels = false,
   });
 
   final List<SureSegment<T>> segments;
   final T selected;
   final ValueChanged<T> onChanged;
+  final bool wrapLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +85,7 @@ class SureSegmentedControl<T> extends StatelessWidget {
                 selectedBg: selectedBg,
                 palette: palette,
                 textStyle: theme.textTheme.labelLarge,
+                wrapLabels: wrapLabels,
                 onTap: () => onChanged(segment.value),
               ),
             ),
@@ -99,6 +102,7 @@ class _Segment<T> extends StatefulWidget {
     required this.selectedBg,
     required this.palette,
     required this.textStyle,
+    required this.wrapLabels,
     required this.onTap,
   });
 
@@ -107,6 +111,7 @@ class _Segment<T> extends StatefulWidget {
   final Color selectedBg;
   final SureTokenPalette palette;
   final TextStyle? textStyle;
+  final bool wrapLabels;
   final VoidCallback onTap;
 
   @override
@@ -177,8 +182,8 @@ class _SegmentState<T> extends State<_Segment<T>> {
                 Flexible(
                   child: Text(
                     widget.segment.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: widget.wrapLabels ? null : 1,
+                    overflow: widget.wrapLabels ? null : TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: widget.textStyle?.copyWith(
                       color: fg,

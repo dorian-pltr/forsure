@@ -1,3 +1,4 @@
+import '../widgets/sure_filter.dart';
 import '../widgets/sure_refresh_scroll_view.dart';
 import 'dart:async';
 import '../widgets/sure_status.dart';
@@ -326,11 +327,11 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: SureSpacing.xl),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: FilterChip(
+                  child: SureFilter<void>(
                     key: const ValueKey('uncategorized-transactions-filter'),
-                    label: Text(l.recentTransactionsUncategorizedCount(
-                      uncategorized.length,
-                    )),
+                    icon: Icons.label_off_outlined,
+                    title: l.recentTransactionsUncategorizedCount(
+                        uncategorized.length),
                     selected: _uncategorizedOnly,
                     onSelected: (value) =>
                         setState(() => _uncategorizedOnly = value),

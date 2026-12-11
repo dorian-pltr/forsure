@@ -2,39 +2,35 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/scenario_set.dart';
 import '../models/wealth_projection.dart';
 
-/// Persists saved wealth projection scenarios locally per server & user.
+/// Persists saved wealth projection scenarios locally per server and user.
 class ProjectionStorage {
   const ProjectionStorage(this.scopeKey);
 
   final String scopeKey;
-
   String get _storageKey => 'wealth_projections.$scopeKey';
 
-  Future<List<ProjectionInputs>> loadScenarios() async {
+  Future<ScenarioSet<ProjectionInputs>> loadSet() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_storageKey);
-      if (raw == null || raw.isEmpty) return const [];
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      return decoded
-          .map(ProjectionInputs.fromJson)
-          .whereType<ProjectionInputs>()
-          .toList(growable: false);
+      if (raw == null || raw.isEmpty) return const ScenarioSet();
+      return fireScenarios(jsonDecode(raw));
     } catch (_) {
-      return const [];
+      return const ScenarioSet();
     }
   }
 
-  Future<bool> saveScenarios(List<ProjectionInputs> scenarios) async {
+  Future<List<ProjectionInputs>> loadScenarios() async =>
+      (await loadSet()).scenarios.map((scenario) => scenario.inputs).toList();
+
+  Future<bool> saveSet(ScenarioSet<ProjectionInputs> scenarios) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final encoded = jsonEncode([
-        for (final scenario in scenarios) scenario.toJson(),
-      ]);
-      return prefs.setString(_storageKey, encoded);
+      return prefs.setString(
+          _storageKey, jsonEncode(scenarios.toJson(encodeFire)));
     } catch (_) {
       return false;
     }

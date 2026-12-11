@@ -289,7 +289,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get investmentsWeightInvalid =>
-      'Enter a weight from 0 to 100 with up to two decimals.';
+      'Enter a weight from 0 to 100 with up to four decimals.';
 
   @override
   String get investmentsUseCurrentWeights => 'Use current weights';
@@ -2285,13 +2285,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feesTitle => 'Fee Analyzer';
 
   @override
-  String get feesTabReal => 'Paid fees';
+  String get feesTabReal => 'Paid';
 
   @override
-  String get feesTabOngoing => 'TER & Wrappers';
+  String get feesTabOngoing => 'TER & fees';
 
   @override
-  String get feesTabDrag => 'Fee Drag';
+  String get feesTabDrag => 'Impact';
 
   @override
   String get feesResetDefault => 'Reset default';
@@ -2384,4 +2384,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feesTargetFeeRate => 'Target fee rate';
+
+  @override
+  String get scenarioSelector => 'Scenario';
+
+  @override
+  String get scenarioActive => 'Active';
+
+  @override
+  String get scenarioDraft => 'Draft';
+
+  @override
+  String get scenarioActions => 'Scenario actions';
+
+  @override
+  String get scenarioSaveCopy => 'Save a copy';
+
+  @override
+  String get scenarioMakeActive => 'Set as active';
+
+  @override
+  String get scenarioDiscardTitle => 'Discard draft?';
+
+  @override
+  String get scenarioDiscard => 'Discard draft';
+
+  @override
+  String get scenarioDeleteTitle => 'Delete this scenario?';
+
+  @override
+  String get scenarioConflictHint =>
+      'This scenario changed on Sure. Discard the draft to reload it, or save a copy.';
+
+  @override
+  String scenarioFireComparison(String delta) {
+    return 'Compared with active · FIRE $delta yr';
+  }
+
+  @override
+  String scenarioAllocationComparison(String ticker, String delta) {
+    return 'Compared with active · $ticker $delta pp';
+  }
+
+  @override
+  String get filterGrouping => 'Grouping';
+
+  @override
+  String get filterPeriod => 'Period';
+
+  @override
+  String get filterSort => 'Sort';
+
+  @override
+  String get filterPortfolio => 'Portfolio';
+
+  @override
+  String get filterAccountType => 'Account type';
+
+  @override
+  String get filterCurrency => 'Currency';
+
+  @override
+  String get filterCategory => 'Category';
+
+  @override
+  String get scenarioDeactivate => 'Clear active scenario';
 }

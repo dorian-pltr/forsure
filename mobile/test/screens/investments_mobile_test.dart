@@ -615,8 +615,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await choice('Par titre', 'Par type');
-    await choice('1 mois', '3 mois');
+    await choice('Regroupement', 'Par type');
+    await choice('Période', '3 mois');
     final card =
         find.ancestor(of: find.text('Crypto'), matching: find.byType(SureCard));
     final badge =
@@ -769,8 +769,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await capture(tester, 'positions-${width.toInt()}');
-      Future<void> choice(String current, String next) async {
-        await tester.tap(find.byTooltip(current));
+      Future<void> choice(String title, String next) async {
+        final page = find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+        tester.state<ScrollableState>(page).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip(title));
         await tester.pumpAndSettle();
         await tester.tap(find.byWidgetPredicate((w) =>
             w is CheckedPopupMenuItem &&
@@ -779,23 +783,23 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await choice('Par titre', 'Par portefeuille');
+      await choice('Regroupement', 'Par portefeuille');
       expect(find.text('Portefeuille démo'), findsOneWidget);
       await tester.tap(find.text('Portefeuille démo'));
       await tester.pumpAndSettle();
       expect(find.text('NOVA'), findsOneWidget);
-      await choice('Par portefeuille', 'Par titre');
-      await choice('Valeur', 'Rendement');
-      await choice('1 mois', 'Tout');
+      await choice('Regroupement', 'Par titre');
+      await choice('Tri', 'Rendement');
+      await choice('Période', 'Tout');
       final unrealized = tester.widget<SureGainBadge>(totalReturn);
       expect(unrealized.amount, 70);
       expect(unrealized.percent, closeTo(70 / 1450, 1e-10));
-      await choice('Tout', '1 mois');
-      await choice('1 mois', '3 mois');
+      await choice('Période', '1 mois');
+      await choice('Période', '3 mois');
       final partialTotal = tester.widget<SureGainBadge>(totalReturn);
       expect(partialTotal.amount, 60);
       expect(partialTotal.note, contains('Jours rapprochés uniquement'));
-      await choice('3 mois', 'Dates libres');
+      await choice('Période', 'Dates libres');
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -892,7 +896,19 @@ void main() {
       await tester
           .tap(find.descendant(of: find.byType(AlertDialog), matching: save));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(save);
       await tester.tap(save);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), 'Plan de test');
+      await tester.tap(
+          find.descendant(of: find.byType(AlertDialog), matching: save));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Actions du scénario'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Définir comme actif'));
+      await tester.pumpAndSettle();
+      expect(find.text('Plan de test · Actif'), findsOneWidget);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Rééquilibrage Smart DCA'), findsOneWidget);
       final contribution = find.byType(TextFormField);
@@ -929,12 +945,12 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await capture(tester, 'allocation-${width.toInt()}');
-      await choice('Par titre', 'Par type');
+      await choice('Regroupement', 'Par type');
       expect(find.text('Smart DCA'), findsNothing);
       expect(find.byType(CashFlowDonutChart), findsOneWidget);
-      await choice('Par type', 'Par titre');
+      await choice('Regroupement', 'Par titre');
       expect(find.text('Smart DCA'), findsOneWidget);
-      await choice('Par titre', 'Par portefeuille');
+      await choice('Regroupement', 'Par portefeuille');
       await tester.ensureVisible(find.text('Portefeuille démo'));
       await tester.tap(find.text('Portefeuille démo'));
       await tester.pumpAndSettle();
@@ -947,7 +963,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await choice('Par portefeuille', 'Par titre');
+      await choice('Regroupement', 'Par titre');
       await tester.tap(find.text('Performance').first);
       await tester.pumpAndSettle();
       final plot = find.byKey(const ValueKey('portfolio-plot'));

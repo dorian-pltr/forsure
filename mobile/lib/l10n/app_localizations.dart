@@ -631,7 +631,7 @@ abstract class AppLocalizations {
   /// No description provided for @investmentsWeightInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Enter a weight from 0 to 100 with up to two decimals.'**
+  /// **'Enter a weight from 0 to 100 with up to four decimals.'**
   String get investmentsWeightInvalid;
 
   /// No description provided for @investmentsUseCurrentWeights.
@@ -4159,19 +4159,19 @@ abstract class AppLocalizations {
   /// No description provided for @feesTabReal.
   ///
   /// In en, this message translates to:
-  /// **'Paid fees'**
+  /// **'Paid'**
   String get feesTabReal;
 
   /// No description provided for @feesTabOngoing.
   ///
   /// In en, this message translates to:
-  /// **'TER & Wrappers'**
+  /// **'TER & fees'**
   String get feesTabOngoing;
 
   /// No description provided for @feesTabDrag.
   ///
   /// In en, this message translates to:
-  /// **'Fee Drag'**
+  /// **'Impact'**
   String get feesTabDrag;
 
   /// No description provided for @feesResetDefault.
@@ -4329,6 +4329,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Target fee rate'**
   String get feesTargetFeeRate;
+
+  /// No description provided for @scenarioSelector.
+  ///
+  /// In en, this message translates to:
+  /// **'Scenario'**
+  String get scenarioSelector;
+
+  /// No description provided for @scenarioActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get scenarioActive;
+
+  /// No description provided for @scenarioDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get scenarioDraft;
+
+  /// No description provided for @scenarioActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Scenario actions'**
+  String get scenarioActions;
+
+  /// No description provided for @scenarioSaveCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy'**
+  String get scenarioSaveCopy;
+
+  /// No description provided for @scenarioMakeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as active'**
+  String get scenarioMakeActive;
+
+  /// No description provided for @scenarioDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard draft?'**
+  String get scenarioDiscardTitle;
+
+  /// No description provided for @scenarioDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard draft'**
+  String get scenarioDiscard;
+
+  /// No description provided for @scenarioDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this scenario?'**
+  String get scenarioDeleteTitle;
+
+  /// No description provided for @scenarioConflictHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This scenario changed on Sure. Discard the draft to reload it, or save a copy.'**
+  String get scenarioConflictHint;
+
+  /// No description provided for @scenarioFireComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with active · FIRE {delta} yr'**
+  String scenarioFireComparison(String delta);
+
+  /// No description provided for @scenarioAllocationComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with active · {ticker} {delta} pp'**
+  String scenarioAllocationComparison(String ticker, String delta);
+
+  /// No description provided for @filterGrouping.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouping'**
+  String get filterGrouping;
+
+  /// No description provided for @filterPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get filterPeriod;
+
+  /// No description provided for @filterSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get filterSort;
+
+  /// No description provided for @filterPortfolio.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio'**
+  String get filterPortfolio;
+
+  /// No description provided for @filterAccountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Account type'**
+  String get filterAccountType;
+
+  /// No description provided for @filterCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get filterCurrency;
+
+  /// No description provided for @filterCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get filterCategory;
+
+  /// No description provided for @scenarioDeactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear active scenario'**
+  String get scenarioDeactivate;
 }
 
 class _AppLocalizationsDelegate

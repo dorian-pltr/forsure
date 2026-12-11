@@ -292,7 +292,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get investmentsWeightInvalid =>
-      'Ange en vikt mellan 0 och 100 med högst två decimaler.';
+      'Ange en vikt mellan 0 och 100 med högst fyra decimaler.';
 
   @override
   String get investmentsUseCurrentWeights => 'Använd nuvarande vikter';
@@ -2303,13 +2303,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get feesTitle => 'Avgiftsanalys';
 
   @override
-  String get feesTabReal => 'Betalda avgifter';
+  String get feesTabReal => 'Betalda';
 
   @override
-  String get feesTabOngoing => 'TER & Konton';
+  String get feesTabOngoing => 'TER och avgifter';
 
   @override
-  String get feesTabDrag => 'Avgiftseffekt';
+  String get feesTabDrag => 'Påverkan';
 
   @override
   String get feesResetDefault => 'Återställ standard';
@@ -2404,4 +2404,69 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get feesTargetFeeRate => 'Målavgift';
+
+  @override
+  String get scenarioSelector => 'Scenario';
+
+  @override
+  String get scenarioActive => 'Aktivt';
+
+  @override
+  String get scenarioDraft => 'Utkast';
+
+  @override
+  String get scenarioActions => 'Scenarioåtgärder';
+
+  @override
+  String get scenarioSaveCopy => 'Spara en kopia';
+
+  @override
+  String get scenarioMakeActive => 'Ange som aktivt';
+
+  @override
+  String get scenarioDiscardTitle => 'Vill du kasta utkastet?';
+
+  @override
+  String get scenarioDiscard => 'Kasta utkast';
+
+  @override
+  String get scenarioDeleteTitle => 'Vill du ta bort scenariot?';
+
+  @override
+  String get scenarioConflictHint =>
+      'Scenariot ändrades på Sure. Kasta utkastet för att läsa in ändringen eller spara en kopia.';
+
+  @override
+  String scenarioFireComparison(String delta) {
+    return 'Mot aktivt scenario · FIRE $delta år';
+  }
+
+  @override
+  String scenarioAllocationComparison(String ticker, String delta) {
+    return 'Mot aktivt scenario · $ticker $delta procentenheter';
+  }
+
+  @override
+  String get filterGrouping => 'Gruppering';
+
+  @override
+  String get filterPeriod => 'Period';
+
+  @override
+  String get filterSort => 'Sortering';
+
+  @override
+  String get filterPortfolio => 'Portfölj';
+
+  @override
+  String get filterAccountType => 'Kontotyp';
+
+  @override
+  String get filterCurrency => 'Valuta';
+
+  @override
+  String get filterCategory => 'Kategori';
+
+  @override
+  String get scenarioDeactivate => 'Ta bort som aktivt scenario';
 }

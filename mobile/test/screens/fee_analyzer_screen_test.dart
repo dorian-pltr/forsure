@@ -17,7 +17,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  Widget buildApp({PrivacyProvider? privacy}) {
+  Widget buildApp(
+      {PrivacyProvider? privacy, Locale locale = const Locale('en')}) {
     final wallet = InvestmentAccount(
       Account(
         id: 'pea1',
@@ -56,7 +57,7 @@ void main() {
       value: privacy ?? PrivacyProvider(),
       child: MaterialApp(
         theme: SureTheme.light,
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: FeeAnalyzerScreen(
@@ -69,7 +70,7 @@ void main() {
     );
   }
 
-  testWidgets('switches across Paid fees, TER & Wrappers, and Fee Drag tabs',
+  testWidgets('switches across the Paid, TER & fees, and Impact tabs',
       (tester) async {
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
@@ -78,14 +79,29 @@ void main() {
     expect(find.text('Total fees paid'), findsOneWidget);
     expect(find.text('PEA IBKR'), findsOneWidget);
 
-    await tester.tap(find.text('TER & Wrappers'));
+    await tester.tap(find.text('TER & fees'));
     await tester.pumpAndSettle();
     expect(find.text('Weighted ongoing fee rate'), findsOneWidget);
     expect(find.text('LQQ'), findsOneWidget);
 
-    await tester.tap(find.text('Fee Drag'));
+    await tester.tap(find.text('Impact'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Compounded cost of fees'), findsOneWidget);
+  });
+
+  testWidgets('French fee tabs stay readable on a 320 pixel screen',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(buildApp(locale: const Locale('fr')));
+    await tester.pumpAndSettle();
+    for (final label in ['Payés', 'TER et frais', 'Impact']) {
+      final tab = tester.widget<Text>(find.text(label));
+      expect(tab.maxLines, isNull);
+      expect(tab.overflow, isNull);
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('masks amounts when privacy mode is enabled', (tester) async {

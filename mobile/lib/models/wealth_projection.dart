@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 /// User-configurable parameters for compound interest, FIRE and Monte Carlo
-/// wealth projections. All values are kept client-side (no backend dependency).
+/// wealth projections.
 class ProjectionInputs {
   const ProjectionInputs({
     this.id = defaultScenarioId,
@@ -17,6 +17,7 @@ class ProjectionInputs {
     this.taxRateOnGains = 0.0,
     this.adjustForInflation = true,
     this.currentAge,
+    this.firstContributionMonth,
   });
 
   static const String defaultScenarioId = 'base';
@@ -53,6 +54,8 @@ class ProjectionInputs {
   /// Optional current age to display milestone ages alongside calendar years.
   final int? currentAge;
 
+  final DateTime? firstContributionMonth;
+
   ProjectionInputs copyWith({
     String? id,
     String? name,
@@ -68,6 +71,8 @@ class ProjectionInputs {
     bool? adjustForInflation,
     int? currentAge,
     bool clearCurrentAge = false,
+    DateTime? firstContributionMonth,
+    bool clearFirstContributionMonth = false,
   }) {
     return ProjectionInputs(
       id: id ?? this.id,
@@ -83,6 +88,9 @@ class ProjectionInputs {
       taxRateOnGains: taxRateOnGains ?? this.taxRateOnGains,
       adjustForInflation: adjustForInflation ?? this.adjustForInflation,
       currentAge: clearCurrentAge ? null : (currentAge ?? this.currentAge),
+      firstContributionMonth: clearFirstContributionMonth
+          ? null
+          : firstContributionMonth ?? this.firstContributionMonth,
     );
   }
 
@@ -100,19 +108,24 @@ class ProjectionInputs {
         'taxRateOnGains': taxRateOnGains,
         'adjustForInflation': adjustForInflation,
         'currentAge': currentAge,
+        if (firstContributionMonth case final month?)
+          'firstContributionMonth': month.toIso8601String().substring(0, 7),
       };
 
   static ProjectionInputs? fromJson(Object? raw) {
     if (raw is! Map) return null;
-    double readDouble(String key, double fallback, {double min = 0, double? max}) {
+    double readDouble(String key, double fallback,
+        {double min = 0, double? max}) {
       final value = raw[key];
-      final parsed = value is num ? value.toDouble() : double.tryParse('$value');
+      final parsed =
+          value is num ? value.toDouble() : double.tryParse('$value');
       if (parsed == null || !parsed.isFinite) return fallback;
       final clampedMin = parsed < min ? min : parsed;
       return max != null && clampedMin > max ? max : clampedMin;
     }
 
-    int readInt(String key, int fallback, {required int min, required int max}) {
+    int readInt(String key, int fallback,
+        {required int min, required int max}) {
       final value = raw[key];
       final parsed = value is int ? value : int.tryParse('$value');
       if (parsed == null) return fallback;
@@ -124,6 +137,12 @@ class ProjectionInputs {
         ? rawAge
         : (rawAge == null ? null : int.tryParse('$rawAge'));
 
+    final month = raw['firstContributionMonth'];
+    final firstContributionMonth =
+        month is String && RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(month)
+            ? DateTime.tryParse('$month-01')
+            : null;
+
     return ProjectionInputs(
       id: (raw['id']?.toString().trim().isNotEmpty ?? false)
           ? raw['id'].toString().trim()
@@ -133,20 +152,19 @@ class ProjectionInputs {
       monthlyContribution: readDouble('monthlyContribution', 500, min: 0),
       expectedAnnualReturn:
           readDouble('expectedAnnualReturn', 0.07, min: -0.20, max: 0.30),
-      annualInflation:
-          readDouble('annualInflation', 0.02, min: 0.0, max: 0.15),
+      annualInflation: readDouble('annualInflation', 0.02, min: 0.0, max: 0.15),
       annualVolatility:
           readDouble('annualVolatility', 0.15, min: 0.0, max: 0.60),
       horizonYears: readInt('horizonYears', 20, min: 1, max: 50),
       monthlyExpenses: readDouble('monthlyExpenses', 2000, min: 0),
       safeWithdrawalRate:
           readDouble('safeWithdrawalRate', 0.04, min: 0.01, max: 0.10),
-      taxRateOnGains:
-          readDouble('taxRateOnGains', 0.0, min: 0.0, max: 0.60),
+      taxRateOnGains: readDouble('taxRateOnGains', 0.0, min: 0.0, max: 0.60),
       adjustForInflation: raw['adjustForInflation'] is bool
           ? raw['adjustForInflation'] as bool
           : true,
       currentAge: parsedAge?.clamp(15, 95),
+      firstContributionMonth: firstContributionMonth,
     );
   }
 
@@ -167,7 +185,8 @@ class ProjectionInputs {
       other.safeWithdrawalRate == safeWithdrawalRate &&
       other.taxRateOnGains == taxRateOnGains &&
       other.adjustForInflation == adjustForInflation &&
-      other.currentAge == currentAge;
+      other.currentAge == currentAge &&
+      other.firstContributionMonth == firstContributionMonth;
 
   @override
   int get hashCode => Object.hash(
@@ -184,6 +203,7 @@ class ProjectionInputs {
         taxRateOnGains,
         adjustForInflation,
         currentAge,
+        firstContributionMonth,
       );
 }
 

@@ -257,11 +257,12 @@ calculation through the command-line adapter. Put network calls, sync, local
 storage and formatting at the edges. Reuse typed models and existing Sure
 reads. Cover new inputs and gaps in coverage with synthetic parity fixtures.
 
-Sure owns the synchronized preferences for targets, projections and fees. Use
-the existing revisioned endpoint for edits and treat the device cache as the
-last confirmed state. Use versioned calculator inputs for temporary simulation
-settings such as the first contribution month. The calculator reads JSON on
-stdin, writes JSON on stdout and has no access to Sure, credentials or tools
+Sure owns the synchronized preferences for allocation, FIRE and fees. The
+allocation and FIRE editors share scenario selection, draft handling and
+explicit saves. Their revisioned sections contain the saved scenarios and the
+active ID. The device cache reflects the last confirmed state. A FIRE scenario
+can store its first contribution month. An explicit simulation input overrides
+that month for a single calculation. The calculator reads JSON on stdin, writes JSON on stdout and has no access to Sure, credentials or tools
 that place orders. The JSON contract and preference schema have separate
 versions. Change the calculator contract version when making incompatible
 changes and update the Hermès adapter with it.

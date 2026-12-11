@@ -124,7 +124,8 @@ JsonRow _fire(JsonRow data) {
 }
 
 JsonRow _project(ProjectionInputs input, DateTime reference, JsonRow starts) {
-  final first = starts[input.id] as String?;
+  final first = (starts[input.id] as String?) ??
+      input.firstContributionMonth?.toIso8601String();
   final delay = first == null
       ? 0
       : WealthProjectionEngine.monthsUntilContribution(

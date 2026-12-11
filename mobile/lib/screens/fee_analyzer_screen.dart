@@ -28,7 +28,7 @@ import '../widgets/fee_drag_chart.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
-import '../widgets/sure_chip.dart';
+import '../widgets/sure_filter.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_segmented_control.dart';
 import '../widgets/sure_status.dart';
@@ -248,7 +248,8 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
             0.0;
         if (val <= 0) continue;
         holdingRows.add((
-          ticker: h.displayTicker.isNotEmpty ? h.displayTicker : (h.ticker ?? ''),
+          ticker:
+              h.displayTicker.isNotEmpty ? h.displayTicker : (h.ticker ?? ''),
           name: h.securityName ?? h.displayTicker,
           value: val,
         ));
@@ -379,9 +380,8 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: hidden
-                ? l.navShowAmounts
-                : l.settingsPrivacyHideAmountsLabel,
+            tooltip:
+                hidden ? l.navShowAmounts : l.settingsPrivacyHideAmountsLabel,
             icon: Icon(
               hidden
                   ? Icons.visibility_off_outlined
@@ -402,6 +402,7 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
           ),
           children: [
             SureSegmentedControl<_FeeTab>(
+              wrapLabels: true,
               selected: _tab,
               onChanged: (t) => setState(() => _tab = t),
               segments: [
@@ -443,8 +444,9 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
                 (_FeePeriod.oneYear, l.performanceYearShort),
                 (_FeePeriod.all, l.allTime),
               ]) ...[
-                SureChip(
-                  label: entry.$2,
+                SureFilter<void>(
+                  icon: Icons.date_range_outlined,
+                  title: entry.$2,
                   selected: _period == entry.$1,
                   onSelected: (_) {
                     if (_period == entry.$1) return;
@@ -579,10 +581,8 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
     OngoingFeesSummary ongoing,
   ) {
     final theme = Theme.of(context).textTheme;
-    final highFeeHoldings =
-        ongoing.holdings.where((h) => h.isHighFee).toList();
-    final highFeeAccounts =
-        ongoing.accounts.where((a) => a.isHighFee).toList();
+    final highFeeHoldings = ongoing.holdings.where((h) => h.isHighFee).toList();
+    final highFeeAccounts = ongoing.accounts.where((a) => a.isHighFee).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -856,7 +856,8 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
                   ),
                 ],
               ),
-              if (drag.extraFireMonths != null && drag.extraFireMonths! > 0) ...[
+              if (drag.extraFireMonths != null &&
+                  drag.extraFireMonths! > 0) ...[
                 const SizedBox(height: SureSpacing.md),
                 Container(
                   padding: const EdgeInsets.all(SureSpacing.md),
@@ -911,8 +912,7 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
                 min: 0.0,
                 max: 1.5,
                 divisions: 30,
-                onChanged: (v) =>
-                    setState(() => _targetFeeRate = v / 100.0),
+                onChanged: (v) => setState(() => _targetFeeRate = v / 100.0),
               ),
               _CompactSlider(
                 label: l.projectionsMonthlyContribution,

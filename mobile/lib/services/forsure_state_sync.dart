@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/fee_analysis.dart';
+import '../models/scenario_set.dart';
 import '../models/wealth_projection.dart';
 import 'api_config.dart';
 import 'connectivity_service.dart';
@@ -15,6 +16,8 @@ import 'projection_storage.dart';
 enum ForSureSection {
   targets('targets'),
   projections('projections'),
+  allocationScenarios('allocation_scenarios'),
+  fireScenarios('fire_scenarios'),
   fees('fee_config');
 
   const ForSureSection(this.key);
@@ -52,30 +55,15 @@ class ForSureRemoteState {
 
   bool get supportsRevisions => _data['section_revisions'] is Map;
 
-  Map<String, double> get targets {
-    final raw = _data['targets'];
-    return {
-      if (raw is Map)
-        for (final entry in raw.entries)
-          if (entry.key is String &&
-              entry.value is num &&
-              (entry.value as num).isFinite &&
-              entry.value >= 0 &&
-              entry.value <= 100)
-            (entry.key as String).toUpperCase():
-                (entry.value as num).toDouble(),
-    };
-  }
+  ScenarioSet<Map<String, double>> get allocation =>
+      allocationScenarios(_data['allocation_scenarios'] ?? _data['targets']);
 
-  List<ProjectionInputs> get projections {
-    final raw = _data['projections'];
-    return raw is List
-        ? raw
-            .map(ProjectionInputs.fromJson)
-            .whereType<ProjectionInputs>()
-            .toList()
-        : [];
-  }
+  ScenarioSet<ProjectionInputs> get fire =>
+      fireScenarios(_data['fire_scenarios'] ?? _data['projections']);
+
+  Map<String, double> get targets => allocation.active?.inputs ?? {};
+  List<ProjectionInputs> get projections =>
+      fire.scenarios.map((scenario) => scenario.inputs).toList();
 
   FeeRateConfig get feeConfig => FeeRateConfig.fromJson(_data['fee_config']);
 
@@ -280,7 +268,12 @@ class ForSurePreferences extends ChangeNotifier with WidgetsBindingObserver {
       final local = _state.toJson();
       final seed = {
         for (final section in ForSureSection.values)
-          if (remote.revision(section) == 0 && local.containsKey(section.key))
+          if (remote.revision(section) == 0 &&
+              local.containsKey(section.key) &&
+              !(section == ForSureSection.targets &&
+                  local.containsKey('allocation_scenarios')) &&
+              !(section == ForSureSection.projections &&
+                  local.containsKey('fire_scenarios')))
             section.key: local[section.key],
       };
       if (seed.isNotEmpty) {
