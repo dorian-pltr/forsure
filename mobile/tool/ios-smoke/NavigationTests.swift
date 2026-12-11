@@ -1,6 +1,13 @@
 import XCTest
 
 final class NavigationTests: XCTestCase {
+  private func attachScreenshot(_ app: XCUIApplication, named name: String) {
+    let attachment = XCTAttachment(data: app.screenshot().pngRepresentation, uniformTypeIdentifier: "public.png")
+    attachment.name = name + ".png"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+
   func testSystemTabsAndPickerRoundTrip() {
     let app = XCUIApplication()
     app.launch()
@@ -12,17 +19,26 @@ final class NavigationTests: XCTestCase {
       let button = tabs.buttons[name]
       XCTAssertTrue(tabs.frame.contains(CGPoint(x: button.frame.midX, y: button.frame.midY)))
     }
-    let attachment = XCTAttachment(data: app.screenshot().pngRepresentation, uniformTypeIdentifier: "public.png")
-    attachment.name = "system-tab-bar-dark.png"
-    attachment.lifetime = .keepAlways
-    add(attachment)
+    attachScreenshot(app, named: "system-tab-bar-dark")
     for _ in 0..<4 { app.swipeUp() }
     let finalRow = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Position 19")).firstMatch
     XCTAssertTrue(finalRow.waitForExistence(timeout: 8))
     XCTAssertLessThan(finalRow.frame.maxY, tabs.buttons["Investir"].frame.minY)
-    invest.tap()
     let picker = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Ensemble")).firstMatch
-    XCTAssertTrue(picker.waitForExistence(timeout: 8))
+    invest.tap()
+    if !picker.waitForExistence(timeout: 8) {
+      // The floating platform view can ignore the first synthesized tap after
+      // a fling. Use the center of the visible UIKit item once scrolling settles.
+      let frame = invest.frame
+      let appFrame = app.frame
+      app.coordinate(withNormalizedOffset: .zero)
+        .withOffset(CGVector(dx: frame.midX - appFrame.minX, dy: frame.midY - appFrame.minY))
+        .tap()
+    }
+    guard picker.waitForExistence(timeout: 15) else {
+      attachScreenshot(app, named: "investments-tab-selection-failed")
+      return XCTFail("The Investments tab did not open the scope picker")
+    }
     picker.tap()
     let crypto = app.tables.staticTexts["Crypto"]
     XCTAssertTrue(crypto.waitForExistence(timeout: 8))
