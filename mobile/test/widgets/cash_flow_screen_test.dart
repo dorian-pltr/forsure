@@ -17,7 +17,7 @@ import 'package:sure_mobile/services/preferences_service.dart';
 import 'package:sure_mobile/services/transactions_service.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
 import 'package:sure_mobile/widgets/cash_flow_donut_chart.dart';
-import 'package:sure_mobile/widgets/sure_segmented_control.dart';
+import 'package:sure_mobile/widgets/sure_filter.dart';
 
 import '../support/cash_flow_fixture.dart';
 import '../support/fake_categories_service.dart';
@@ -145,7 +145,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.descendant(
-      of: find.byType(SureSegmentedControl<CashFlowSide>),
+      of: find.byType(SureFilter<void>),
       matching: find.text('Income'),
     ));
     await tester.pumpAndSettle();

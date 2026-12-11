@@ -24,7 +24,6 @@ import '../widgets/sure_filter.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_app_bar_title.dart';
-import '../widgets/sure_segmented_control.dart';
 import 'cash_flow_category_transactions_screen.dart';
 
 /// Loads an access token. Defaults to [AuthProvider.getValidAccessToken];
@@ -317,18 +316,24 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
                 detail: l.cashFlowEmptySubtitle,
               )
             else ...[
-              SureSegmentedControl<CashFlowSide>(
-                selected: _side,
-                onChanged: (side) => setState(() => _side = side),
-                segments: [
-                  SureSegment(
-                    value: CashFlowSide.expense,
-                    label: l.cashFlowExpenses,
-                  ),
-                  SureSegment(
-                    value: CashFlowSide.income,
-                    label: l.cashFlowIncome,
-                  ),
+              Wrap(
+                spacing: SureSpacing.sm,
+                runSpacing: SureSpacing.sm,
+                children: [
+                  for (final (side, label, icon) in [
+                    (CashFlowSide.expense, l.cashFlowExpenses, Icons.call_made),
+                    (
+                      CashFlowSide.income,
+                      l.cashFlowIncome,
+                      Icons.call_received
+                    ),
+                  ])
+                    SureFilter<void>(
+                      title: label,
+                      icon: icon,
+                      selected: _side == side,
+                      onSelected: (_) => setState(() => _side = side),
+                    ),
                 ],
               ),
               const SizedBox(height: SureSpacing.xl),

@@ -18,7 +18,6 @@ import '../widgets/budget_summary_card.dart';
 import '../widgets/sure_app_bar_title.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_filter.dart';
-import '../widgets/sure_segmented_control.dart';
 import 'budget_category_transactions_screen.dart';
 import 'finance_activity_screen.dart';
 
@@ -480,16 +479,26 @@ class BudgetsScreenState extends State<BudgetsScreen> {
       if (overCount > 0)
         Padding(
           padding: const EdgeInsets.only(bottom: SureSpacing.lg),
-          child: SureSegmentedControl<_CategoryFilter>(
-            segments: [
-              SureSegment(value: _CategoryFilter.all, label: l.commonAll),
-              SureSegment(
-                value: _CategoryFilter.overBudget,
-                label: l.budgetsFilterOverBudget(overCount),
-              ),
+          child: Wrap(
+            spacing: SureSpacing.sm,
+            runSpacing: SureSpacing.sm,
+            children: [
+              for (final (category, label, icon) in [
+                (_CategoryFilter.all, l.commonAll, Icons.category_outlined),
+                (
+                  _CategoryFilter.overBudget,
+                  l.budgetsFilterOverBudget(overCount),
+                  Icons.warning_amber_outlined
+                ),
+              ])
+                SureFilter<void>(
+                  title: l.budgetsCategoriesTitle,
+                  label: label,
+                  icon: icon,
+                  selected: filter == category,
+                  onSelected: (_) => setState(() => _filter = category),
+                ),
             ],
-            selected: filter,
-            onChanged: (value) => setState(() => _filter = value),
           ),
         ),
       if (cards.isEmpty)
