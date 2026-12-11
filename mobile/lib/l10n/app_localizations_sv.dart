@@ -331,6 +331,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get investmentsWeightBasis => 'Exklusive likvida medel';
 
   @override
+  String investmentsCashExcluded(String amount) {
+    return 'Exklusive likvida medel · $amount';
+  }
+
+  @override
   String investmentsTargetComparison(String target, String gap) {
     return 'Mål $target · Avvikelse $gap';
   }
@@ -1781,6 +1786,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get performanceScope => 'Alla portföljer';
+
+  @override
+  String get performancePortfolios => 'Portföljer';
+
+  @override
+  String get performanceAccounts => 'Konton';
+
+  @override
+  String get performanceWithCash => 'Med likvida medel';
 
   @override
   String performanceCoverage(int count, int total) {

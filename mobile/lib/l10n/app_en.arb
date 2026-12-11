@@ -151,6 +151,10 @@
   "investmentsTargetSaveError": "Could not save your targets on this device.",
   "investmentsTargetsUnavailable": "Targets require a complete set of positions in one currency.",
   "investmentsWeightBasis": "Excludes cash",
+  "investmentsCashExcluded": "Cash excluded · {amount}",
+  "@investmentsCashExcluded": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
   "investmentsTargetComparison": "Target {target} · Gap {gap}",
   "@investmentsTargetComparison": {"placeholders": {"target": {"type": "String"}, "gap": {"type": "String"}}},
   "investmentsThisMonth": "This month",
@@ -1458,6 +1462,9 @@
   "activityUnavailable": "Could not load this information.",
   "performanceValue": "Value",
   "performanceScope": "All portfolios",
+  "performancePortfolios": "Portfolios",
+  "performanceAccounts": "Accounts",
+  "performanceWithCash": "With cash",
   "performanceCoverage": "History · {count}/{total} days",
   "performanceLastVerified": "Return verified through {date}",
   "performanceHistoryDetails": "Chart data",

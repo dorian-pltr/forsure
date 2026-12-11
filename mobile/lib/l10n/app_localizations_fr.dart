@@ -331,6 +331,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get investmentsWeightBasis => 'Hors liquidités';
 
   @override
+  String investmentsCashExcluded(String amount) {
+    return 'Liquidités exclues · $amount';
+  }
+
+  @override
   String investmentsTargetComparison(String target, String gap) {
     return 'Cible $target · Écart $gap';
   }
@@ -1787,6 +1792,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get performanceScope => 'Tous les portefeuilles';
+
+  @override
+  String get performancePortfolios => 'Portefeuilles';
+
+  @override
+  String get performanceAccounts => 'Comptes';
+
+  @override
+  String get performanceWithCash => 'Avec liquidités';
 
   @override
   String performanceCoverage(int count, int total) {

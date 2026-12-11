@@ -26,6 +26,7 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.compact = false,
     this.headerNote,
     this.headerAction,
+    this.dateAction,
     this.summary,
     this.openingLabel,
     this.headline,
@@ -46,6 +47,7 @@ class SureTimeSeriesChart extends StatefulWidget {
   final bool compact;
   final String? headerNote;
   final Widget? headerAction;
+  final Widget? dateAction;
 
   /// A short note for a series that represents one observation.
   final String? summary;
@@ -147,7 +149,19 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
           else
             header,
           valueText,
-          Text(headline?.caption ?? dateAt(active), style: dateStyle),
+          if (widget.dateAction case final Widget action)
+            Row(
+              spacing: SureSpacing.sm,
+              children: [
+                Expanded(
+                  child: Text(headline?.caption ?? dateAt(active),
+                      style: dateStyle),
+                ),
+                action,
+              ],
+            )
+          else
+            Text(headline?.caption ?? dateAt(active), style: dateStyle),
         ],
         if (widget.summary case final String note) ...[
           const SizedBox(height: SureSpacing.sm),

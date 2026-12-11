@@ -328,6 +328,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get investmentsWeightBasis => 'Excludes cash';
 
   @override
+  String investmentsCashExcluded(String amount) {
+    return 'Cash excluded · $amount';
+  }
+
+  @override
   String investmentsTargetComparison(String target, String gap) {
     return 'Target $target · Gap $gap';
   }
@@ -1764,6 +1769,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get performanceScope => 'All portfolios';
+
+  @override
+  String get performancePortfolios => 'Portfolios';
+
+  @override
+  String get performanceAccounts => 'Accounts';
+
+  @override
+  String get performanceWithCash => 'With cash';
 
   @override
   String performanceCoverage(int count, int total) {

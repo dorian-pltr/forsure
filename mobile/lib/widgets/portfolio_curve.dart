@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/portfolio_history.dart';
+import '../theme/sure_spacing.dart';
 import 'sure_time_series_chart.dart';
 
 class PortfolioCurve extends StatelessWidget {
@@ -12,6 +13,7 @@ class PortfolioCurve extends StatelessWidget {
     this.estimatedRange,
     this.connectEstimatedGaps = true,
     this.headerAction,
+    this.dateAction,
     this.headline,
     this.partialDateLabels = const {},
     this.carriedDates = const {},
@@ -26,6 +28,7 @@ class PortfolioCurve extends StatelessWidget {
   final (DateTime?, DateTime)? estimatedRange;
   final bool connectEstimatedGaps;
   final Widget? headerAction;
+  final Widget? dateAction;
   final ChartHeadline? headline;
   final Map<DateTime, String> partialDateLabels;
   final Set<DateTime> carriedDates;
@@ -40,8 +43,15 @@ class PortfolioCurve extends StatelessWidget {
     final verified =
         rate ? points.where((p) => p.rate != null).toList() : points;
     if (verified.isEmpty) {
-      return Text(l.returnUnavailable,
+      final unavailable = Text(l.returnUnavailable,
           style: Theme.of(context).textTheme.titleMedium);
+      if (dateAction case final Widget action) {
+        return Row(
+          spacing: SureSpacing.sm,
+          children: [Expanded(child: unavailable), action],
+        );
+      }
+      return unavailable;
     }
     final first = verified.first.day;
     final includeOpening = !rate || first.open > 0;
@@ -68,6 +78,7 @@ class PortfolioCurve extends StatelessWidget {
           ? requestedEnd
           : lastPoint,
       headerAction: headerAction,
+      dateAction: dateAction,
       headline: headline,
       partialDateLabels: {
         ...partialDateLabels,

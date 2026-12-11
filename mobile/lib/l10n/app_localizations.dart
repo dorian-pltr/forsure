@@ -688,6 +688,12 @@ abstract class AppLocalizations {
   /// **'Excludes cash'**
   String get investmentsWeightBasis;
 
+  /// No description provided for @investmentsCashExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash excluded · {amount}'**
+  String investmentsCashExcluded(String amount);
+
   /// No description provided for @investmentsTargetComparison.
   ///
   /// In en, this message translates to:
@@ -3225,6 +3231,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All portfolios'**
   String get performanceScope;
+
+  /// No description provided for @performancePortfolios.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolios'**
+  String get performancePortfolios;
+
+  /// No description provided for @performanceAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get performanceAccounts;
+
+  /// No description provided for @performanceWithCash.
+  ///
+  /// In en, this message translates to:
+  /// **'With cash'**
+  String get performanceWithCash;
 
   /// No description provided for @performanceCoverage.
   ///

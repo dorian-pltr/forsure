@@ -31,7 +31,6 @@ import 'package:sure_mobile/widgets/sure_card.dart';
 import 'package:sure_mobile/widgets/sure_gain_badge.dart';
 import 'package:sure_mobile/widgets/sure_time_series_chart.dart';
 import 'package:sure_mobile/widgets/sure_chart_periods.dart';
-import 'package:sure_mobile/widgets/sure_select_field.dart';
 import 'package:sure_mobile/widgets/sure_refresh_scroll_view.dart';
 
 class _Auth extends AuthProvider {
@@ -297,36 +296,22 @@ class _DatedPortfolio extends _Fixtures {
   }
 }
 
-Future<void> _openPerformanceFilters(WidgetTester tester) async {
-  final trigger = find.textContaining(RegExp(r'^Filtres( · [0-9]+)?$'));
-  await tester.ensureVisible(trigger);
-  await tester.tap(trigger);
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 350));
-}
-
-Future<void> _closePerformanceFilters(WidgetTester tester) async {
-  await tester.tap(find.widgetWithText(TextButton, 'Fermer'));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 350));
-}
-
 Future<void> _toggleCash(WidgetTester tester) async {
-  await _openPerformanceFilters(tester);
-  await tester.tap(find.byType(SwitchListTile));
+  final toggle = find.byType(Switch);
+  await tester.ensureVisible(toggle);
+  await tester.tap(toggle);
   await tester.pump();
-  await _closePerformanceFilters(tester);
+  await tester.pump(const Duration(milliseconds: 350));
 }
 
 Future<void> _choosePerformanceFilter(
     WidgetTester tester, String field, String choice) async {
-  await _openPerformanceFilters(tester);
-  await tester.tap(find.byWidgetPredicate((widget) =>
-      widget is SureSelectField<String> && widget.decoration.labelText == field));
+  final trigger = find.byTooltip(field);
+  await tester.ensureVisible(trigger);
+  await tester.tap(trigger);
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(ListTile, choice));
+  await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, choice));
   await tester.pumpAndSettle();
-  await _closePerformanceFilters(tester);
 }
 
 void main() {
@@ -749,6 +734,16 @@ void main() {
     expect(series().headline?.value, 1570);
     expect(series().points.last.value, 1536);
     expect(find.textContaining('Liquidités partielles'), findsOneWidget);
+
+    await tester.tap(find.text('Répartition'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(CashFlowDonutChart),
+        matching: find.textContaining('Liquidités exclues · 56,00'),
+      ),
+      findsOneWidget,
+    );
   });
   for (final width in [320.0, 390.0]) {
     testWidgets('French investment tabs and chart gestures at $width points',
@@ -808,6 +803,11 @@ void main() {
       final tabCenters = ['Positions', 'Répartition', 'Performance']
           .map((label) => tester.getCenter(tab(label)).dy);
       expect(tabCenters.toSet(), hasLength(1));
+      final sortButton = find.ancestor(
+        of: find.byTooltip('Tri'),
+        matching: find.byType(PopupMenuButton<int>),
+      );
+      expect(tester.getRect(sortButton).right, tester.getRect(totalCard).right);
       await capture(tester, 'positions-${width.toInt()}');
       Future<void> choice(String title, String next) async {
         final page = find.byWidgetPredicate(
@@ -901,6 +901,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(tab('Répartition'));
       await tester.pumpAndSettle();
+      expect(find.text('Répartition cible'), findsNothing);
+      final allocationChart = find.byType(CashFlowDonutChart);
+      expect(tester.getSize(allocationChart).width, greaterThan(210));
+      expect(
+        find.descendant(
+          of: allocationChart,
+          matching: find.text('Valeur des positions'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Smart DCA'));
       await tester.pumpAndSettle();
       expect(find.text('Répartition cible'), findsOneWidget);
@@ -983,15 +993,21 @@ void main() {
       expect(tester.widget<CashFlowDonutChart>(donut).selectedIndex, isNull);
       await tester.ensureVisible(donut);
       final center = tester.getCenter(donut);
-      await tester.tapAt(center + const Offset(76, 0));
+      final ring = tester.widget<CashFlowDonutChart>(donut);
+      await tester.tapAt(center + Offset((ring.size - ring.strokeWidth) / 2, 0));
       await tester.pumpAndSettle();
       expect(find.text(fullName), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await capture(tester, 'allocation-${width.toInt()}');
       await choice('Regroupement', 'Par type');
-      expect(find.text('Smart DCA'), findsNothing);
       expect(find.byType(CashFlowDonutChart), findsOneWidget);
+      await tester.tap(find.text('Smart DCA'));
+      await tester.pumpAndSettle();
+      expect(find.text('Objectifs de répartition'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await choice('Regroupement', 'Par titre');
       expect(find.text('Smart DCA'), findsOneWidget);
       await choice('Regroupement', 'Par portefeuille');
@@ -1010,6 +1026,14 @@ void main() {
       await choice('Regroupement', 'Par titre');
       await tester.tap(tab('Performance'));
       await tester.pumpAndSettle();
+      final portfolioFilter = find.byTooltip('Portefeuille');
+      final typeFilter = find.byTooltip('Type de compte');
+      expect(portfolioFilter.hitTestable(), findsOneWidget);
+      expect(find.text(dark ? 'Comptes' : 'Portefeuilles'), findsOneWidget);
+      expect(typeFilter.hitTestable(), findsOneWidget);
+      expect(tester.getCenter(portfolioFilter).dy,
+          tester.getCenter(typeFilter).dy);
+      expect(find.byType(Switch), findsOneWidget);
       final ranges = find.byType(SureChartPeriods<int>);
       await tester.scrollUntilVisible(
         ranges,
@@ -1050,6 +1074,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.visibility_outlined));
       await tester.pumpAndSettle();
       expect(find.byType(PortfolioCurve), findsNothing);
+      expect(find.byType(Switch), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
