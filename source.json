@@ -9,14 +9,25 @@
       "name": "ForSure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "v1.5.4 · Wealth, FIRE & investments for Sure",
+      "subtitle": "v1.5.5 · Wealth, FIRE & investments for Sure",
       "localizedDescription": "ForSure is an enhanced, independent iOS companion for self-hosted Sure (v2026.12+).\n\nWhat ForSure adds beyond Sure Original:\n• Invest hub: positions & allocation by security, wallet or type, weighted cost basis, Smart DCA rebalancing, concentration alerts, interactive TWR/MWR performance curves and market detail panel\n• Fee Analyzer & Scanner: real paid trading/bank fees, ETF TER & account wrapper scanner, and 10/20/30-year compounded Fee Drag simulator\n• Wealth Projections & FIRE simulator: pre-filled compound interest calculator, FIRE / Coast FIRE / Lean FIRE / Fat FIRE milestones, and Monte Carlo probability cones\n• Native iOS navigation (Liquid Glass on iOS 26), privacy mode, and 30-day offline read cache\n• Accounts, transactions, budgets with recurring bill matches, calendar, and cash flow\n\nConnect to your own Sure server and sign the unsigned IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/forsure/forsure-v1.5.4/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
-      "version": "1.5.4",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/forsure/forsure-v1.5.5/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "version": "1.5.5",
       "versionDate": "2026-12-12",
-      "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.5.4/ForSure-1.5.4-unsigned.ipa",
-      "size": 15846147,
+      "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.5.5/ForSure-1.5.5-unsigned.ipa",
+      "size": 15849735,
       "versions": [
+        {
+          "version": "1.5.5",
+          "buildVersion": "41",
+          "marketingVersion": "1.5.5",
+          "date": "2026-12-12",
+          "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.5.5/ForSure-1.5.5-unsigned.ipa",
+          "size": 15849735,
+          "minOSVersion": "15.0",
+          "sha256": "cd3ba97b4143523837411e4e726e9072339972e1ecfb68d5338332bee54c8020",
+          "localizedDescription": "v1.5.5 (Build 41) — Position returns and trades now follow the range selected under the price chart. Trades are visible in the position details, and the Positions list displays quantities with adaptive precision. The updated return calculation includes earlier crypto history when an account is verified to have opened empty. Position and account values show the dates of their available valuations."
+        },
         {
           "version": "1.5.4",
           "buildVersion": "40",
@@ -442,9 +453,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "40",
-      "marketingVersion": "1.5.4",
-      "versionDescription": "v1.5.4 (Build 40) — Crypto position charts now use the primary wallet's existing holdings history when direct closing-price coverage is incomplete, restoring full EUR curves without changing Sure or mixing price sources. ETF charts and complete provider series are unchanged."
+      "buildVersion": "41",
+      "marketingVersion": "1.5.5",
+      "versionDescription": "v1.5.5 (Build 41) — Position returns and trades now follow the range selected under the price chart. Trades are visible in the position details, and the Positions list displays quantities with adaptive precision. The updated return calculation includes earlier crypto history when an account is verified to have opened empty. Position and account values show the dates of their available valuations."
     },
     {
       "name": "Sure Original",
