@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sure_mobile/l10n/app_localizations.dart';
@@ -154,7 +155,8 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => PrivacyProvider()),
+          ChangeNotifierProvider(
+              create: (_) => PrivacyProvider(initialHidden: false)),
           ChangeNotifierProvider<AccountsProvider>(create: (_) => _ProjectionAccounts()),
         ],
         child: MaterialApp(
@@ -187,8 +189,9 @@ void main() {
     await tester.scrollUntilVisible(capital, 170);
     await tester.tap(capital);
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'Patrimoine investi · 6\s000')),
-        findsOneWidget);
+    final invested = NumberFormat.simpleCurrency(
+        locale: 'fr', name: 'EUR', decimalDigits: 0).format(6000);
+    expect(find.text('Patrimoine investi · $invested'), findsOneWidget);
     await tester.tap(find.textContaining('Patrimoine net total ·'));
     await tester.pumpAndSettle();
     expect(find.text('Patrimoine net total'), findsOneWidget);
