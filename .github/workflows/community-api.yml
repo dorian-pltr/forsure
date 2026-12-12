@@ -32,6 +32,7 @@ jobs:
       RAILS_ENV: test
       DATABASE_URL: postgres://postgres@db:5432/sure_test
       REDIS_URL: redis://redis:6379
+      BUNDLE_FROZEN: "true"
       PLAID_CLIENT_ID: fixture
       PLAID_SECRET: fixture
       PARALLEL_WORKERS: 2
@@ -39,7 +40,7 @@ jobs:
       - name: Install release fixture tools
         run: |
           apt-get update -qq
-          apt-get install -y --no-install-recommends git nodejs jq python3
+          apt-get install -y --no-install-recommends git nodejs jq python3 build-essential pkg-config libpq-dev libyaml-dev
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
@@ -48,6 +49,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
+          bundle install --jobs 4 --retry 2
           bin/rails db:prepare test:prepare
           mapfile -t files < <(find test -name '*_test.rb' ! -path 'test/system/*' ! -path 'test/dummy/*' ! -path 'test/fixtures/*' | LC_ALL=C sort | awk -v shard="$SHARD" '(NR-1)%8 == shard')
           test "${#files[@]}" -gt 0

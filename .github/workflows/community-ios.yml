@@ -2,11 +2,16 @@ name: ForSure iOS
 
 on:
   push:
-    branches: [ios-community]
+    branches: [ios-community, 'validation/**']
     paths:
       - 'mobile/**'
       - '.github/workflows/community-ios.yml'
   workflow_dispatch:
+    inputs:
+      build_ios:
+        description: Build the IPA and run iPhone simulator tests
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,6 +51,9 @@ jobs:
 
   ios:
     needs: test
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/ios-community') ||
+      (github.event_name == 'workflow_dispatch' && inputs.build_ios)
     runs-on: macos-26
     timeout-minutes: 80
     env:

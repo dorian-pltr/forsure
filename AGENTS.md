@@ -17,7 +17,9 @@
 ## Tests and pull requests
 
 - Use Minitest and fixtures for behavioral tests, with Mocha and VCR where needed. RSpec/rswag is for OpenAPI documentation only. Follow the [testing guide](docs/llm-guides/testing.md).
-- Run `bin/rails test` and ensure it is green before pushing. Before opening a PR, run **all** checks in the [pre-PR checklist](docs/llm-guides/development.md#before-opening-a-pull-request): full Rails tests, applicable system tests, Ruby and ERB lint, Biome and Brakeman. Only create the PR when all required checks pass.
+- Use GitHub-hosted Actions for full suites. Push the candidate commit to a temporary `validation/...` branch. Run `gh workflow run community-api.yml --ref <branch>` and verify all Rails shards on that commit before pushing an integration or release branch. The workflow uses its own PostgreSQL and Redis services. Keep the production VPS for live read-only checks and use synthetic fixtures in CI.
+- The ForSure iOS workflow runs Flutter analysis and tests on `validation/...` branches when mobile code changes. To request those checks manually, use `gh workflow run community-ios.yml --ref <branch>`. Add `-f build_ios=true` when the validation also needs an IPA and iPhone simulator tests. Pushes to `ios-community` that match the mobile workflow paths still build the IPA.
+- Before opening a PR, run **all** checks in the [pre-PR checklist](docs/llm-guides/development.md#before-opening-a-pull-request): full Rails tests, applicable system tests, Ruby and ERB lint, Biome and Brakeman. Only create the PR when all required checks pass.
 - Commits use imperative subjects of at most 72 characters, with rationale and issue references where relevant. Target `main` with small, cohesive changes.
 - PRs explain the problem, resulting behavior and validation; link issues and include screenshots for UI changes and migration notes when applicable. Ensure CI passes and the branch is up to date before requesting review; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
