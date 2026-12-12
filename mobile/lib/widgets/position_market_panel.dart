@@ -22,6 +22,9 @@ class PositionMarketPanel extends StatefulWidget {
     required this.service,
     required this.accessToken,
     required this.hidden,
+    required this.range,
+    required this.selectedDays,
+    required this.onRangeChanged,
     this.accountId,
   });
 
@@ -30,6 +33,9 @@ class PositionMarketPanel extends StatefulWidget {
   final SecurityMarketService service;
   final Future<String?> Function() accessToken;
   final bool hidden;
+  final DateTimeRange range;
+  final int? selectedDays;
+  final void Function(DateTimeRange range, int? days) onRangeChanged;
 
   @override
   State<PositionMarketPanel> createState() => _PositionMarketPanelState();
@@ -39,8 +45,6 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
     with AutomaticKeepAliveClientMixin {
   late final int _session;
   late final DateTime _today = dayOf(DateTime.now());
-  int _days = 30;
-  DateTimeRange? _customRange;
   int _request = 0;
   bool _loading = true;
   bool _failed = false;
@@ -55,16 +59,16 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
     _loadProfile();
   }
 
+  @override
+  void didUpdateWidget(covariant PositionMarketPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.range != oldWidget.range) _loadQuotes();
+  }
+
   bool get _sessionActive => mounted && widget.service.generation == _session;
 
   @override
   bool get wantKeepAlive => true;
-
-  ({DateTime start, DateTime end}) get _range => (
-        start:
-            _customRange?.start ?? _today.subtract(Duration(days: _days - 1)),
-        end: _customRange?.end ?? _today,
-      );
 
   Future<void> _loadProfile() async {
     try {
@@ -79,7 +83,7 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
 
   Future<void> _loadQuotes({bool refresh = false}) async {
     final request = ++_request;
-    final (:start, :end) = _range;
+    final start = widget.range.start, end = widget.range.end;
     bool current() => _sessionActive && request == _request;
 
     setState(() {
@@ -112,12 +116,13 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
       context: context,
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
-      initialDateRange: _customRange,
+      initialDateRange: widget.range,
     );
     if (!_sessionActive || selected == null) return;
-    _customRange =
-        DateTimeRange(start: dayOf(selected.start), end: dayOf(selected.end));
-    await _loadQuotes();
+    widget.onRangeChanged(
+      DateTimeRange(start: dayOf(selected.start), end: dayOf(selected.end)),
+      null,
+    );
   }
 
   Future<void> _openWebsite(Uri website) async {
@@ -143,8 +148,8 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
         ? l.positionValuationHistory
         : l.positionClosingPrices;
     final profile = _profile;
-    final custom = _customRange;
-    final (:start, :end) = _range;
+    final start = widget.range.start, end = widget.range.end;
+    final custom = widget.selectedDays == null ? widget.range : null;
     final format = DateFormat.yMMMd(l.localeName);
     final priceFormat =
         NumberFormat.simpleCurrency(locale: l.localeName, name: quoteCurrency)
@@ -169,7 +174,7 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
               Text('••••', style: theme.headlineMedium),
             ] else if (quotes != null && quotes.isNotEmpty) ...[
               SureTimeSeriesChart(
-                key: ValueKey((_days, custom)),
+                key: ValueKey(widget.range),
                 plotKey: const ValueKey('position-price-plot'),
                 label: title,
                 start: start,
@@ -257,12 +262,16 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
         90: l.positionPriceQuarterShort,
         365: l.performanceYearShort,
       },
-      selected: custom == null ? _days : null,
+      selected: widget.selectedDays,
       onChanged: (days) {
-        if (custom == null && _days == days) return;
-        _days = days;
-        _customRange = null;
-        _loadQuotes();
+        if (widget.selectedDays == days) return;
+        widget.onRangeChanged(
+          DateTimeRange(
+            start: _today.subtract(Duration(days: days - 1)),
+            end: _today,
+          ),
+          days,
+        );
       },
       calendar: Semantics(
         selected: custom != null,

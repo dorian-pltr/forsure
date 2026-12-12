@@ -35,6 +35,7 @@ import '../widgets/sure_list_group.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_filter.dart';
 import '../widgets/sure_chart_periods.dart';
+import '../widgets/sure_spinner.dart';
 import '../theme/sure_colors.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_segmented_control.dart';
@@ -1073,6 +1074,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               case final List<ReturnDay> days)
                             days,
                       ]),
+                      historyWallets: typeWallets,
                     ),
               ],
             ),
@@ -1203,7 +1205,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       AppLocalizations l, bool hidden, PortfolioReport? report,
       {InvestmentAccount? wallet,
       PeriodReturn? performance,
-      double? weight}) {
+      double? weight,
+      List<InvestmentAccount>? historyWallets}) {
     final g = entry.value, c = g.currency;
     final walletData = wallet == null
         ? null
@@ -1227,14 +1230,34 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             key: ValueKey((wallet?.account.id, entry.key)),
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            onTap: () => _openPositionDetails(entry, r, report, wallet),
+            onTap: () => _openPositionDetails(entry, report, wallet,
+                historyWallets: historyWallets),
             child: Row(children: [
               Expanded(
-                  child: Text(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
                       symbol.isEmpty ? l.accountDetailHoldingFallback : symbol,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.titleMedium)),
+                      style: theme.titleMedium,
+                    ),
+                    if (g.quantity case final double quantity)
+                      Text(
+                        hidden
+                            ? MoneyMasker.maskedNumber
+                            : displayPositionQuantity(quantity, l.localeName),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(width: 8),
               Expanded(
                   flex: 4,
@@ -1283,13 +1306,94 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Future<void> _openPositionDetails(
     MapEntry<PositionKey, PositionGroup> entry,
-    PeriodReturn? performance,
     PortfolioReport? report,
-    InvestmentAccount? wallet,
-  ) => _openPositionPage(
-    (detailContext) =>
-        _positionDetails(detailContext, entry, performance, report, wallet),
-  );
+    InvestmentAccount? wallet, {
+    List<InvestmentAccount>? historyWallets,
+  }) {
+    final selectedWallets = wallet == null ? historyWallets : [wallet];
+    final wallets = selectedWallets ??
+        _cachedPositions ??
+        [
+          for (final lot in entry.value.lots) lot.wallet,
+        ];
+    final generation = _cache.generation;
+    final today = dayOf(DateTime.now());
+    int? selectedDays = 30;
+    var range = DateTimeRange(
+        start: today.subtract(const Duration(days: 29)), end: today);
+    final initialReport = _range() == (range.start, range.end) ? report : null;
+    Future<PortfolioReport>? history;
+    var visibleOperations = 8;
+    var request = 0;
+
+    Future<PortfolioReport> load(BuildContext page, DateTimeRange dates,
+        {bool refresh = false}) async {
+      final current = ++request;
+      bool cancelled() =>
+          !mounted ||
+          !page.mounted ||
+          generation != _cache.generation ||
+          request != current;
+      final cached =
+          await _service.readCachedReport(wallets, dates.start, dates.end);
+      if (cancelled()) throw StateError('Superseded');
+      if (!refresh &&
+          cached != null &&
+          cached.snapshot.isFreshAt(DateTime.now())) {
+        return cached.report;
+      }
+      try {
+        final token = await _token();
+        if (cancelled()) throw StateError('Superseded');
+        return await _service.report(wallets, token, dates.start, dates.end,
+            cancelled: cancelled);
+      } catch (_) {
+        if (!cancelled() && cached != null) return cached.report;
+        rethrow;
+      }
+    }
+
+    final accountIds = selectedWallets?.map((w) => w.account.id).toSet();
+    return _openPositionPage((page) => StatefulBuilder(
+          builder: (context, update) {
+            if (initialReport == null) history ??= load(page, range);
+            return FutureBuilder<PortfolioReport>(
+              future: history,
+              builder: (context, snapshot) {
+                final loading = history != null &&
+                    snapshot.connectionState != ConnectionState.done;
+                final selected = loading
+                    ? null
+                    : history == null
+                        ? initialReport
+                        : snapshot.data;
+                return _positionDetails(
+                  context,
+                  entry,
+                  selected,
+                  accountIds,
+                  range,
+                  selectedDays,
+                  loading: loading,
+                  failed: snapshot.hasError,
+                  onRetry: () =>
+                      update(() => history = load(page, range, refresh: true)),
+                  onRangeChanged: (dates, days) => update(() {
+                    if (dates != range) {
+                      range = dates;
+                      visibleOperations = 8;
+                      history = load(page, range);
+                    }
+                    selectedDays = days;
+                  }),
+                  visibleOperations: visibleOperations,
+                  onMoreOperations: () => update(() => visibleOperations += 8),
+                );
+              },
+            );
+          },
+        ));
+  }
 
   Future<void> _openPositionPage(WidgetBuilder builder) {
     final server = ApiConfig.baseUrl;
@@ -1305,52 +1409,40 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     ));
   }
 
-  Widget _observedDates(
-    DateTime start,
-    DateTime end,
-    TextTheme theme, {
-    String? source,
-  }) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-    child: Text(
-      [
-        '${_date(start)} – ${_date(end)}',
-        if (source != null) source,
-      ].join(' · '),
-      style: theme.labelSmall,
-    ),
-  );
-
   Widget _positionDetails(
     BuildContext detailContext,
     MapEntry<PositionKey, PositionGroup> entry,
-    PeriodReturn? r,
     PortfolioReport? report,
-    InvestmentAccount? wallet,
-  ) {
+    Set<String>? accountIds,
+    DateTimeRange range,
+    int? selectedDays, {
+    required bool loading,
+    required bool failed,
+    required VoidCallback onRetry,
+    required void Function(DateTimeRange, int?) onRangeChanged,
+    required int visibleOperations,
+    required VoidCallback onMoreOperations,
+  }) {
     final g = entry.value, c = g.currency;
     final l = AppLocalizations.of(detailContext),
         hidden = detailContext.watch<PrivacyProvider>().hidden;
     final theme = Theme.of(detailContext).textTheme;
     final q = g.quantity, cost = g.cost, value = g.value;
-    final quote = report?.quoteFor(entry.key, g);
-    final partial = quote != null && r?.twr == null
-        ? r?.latestVerifiedRun
-        : null;
-    final source = g.lots
-        .where((v) => v.wallet.account.id == quote?.account)
-        .firstOrNull
-        ?.wallet
-        .account
-        .name;
-    final ops =
-        (report?.trades[entry.key] ?? [])
-            .where(
-              (op) =>
-                  wallet == null || op['account']?['id'] == wallet.account.id,
-            )
-            .toList()
-          ..sort((a, b) => b['date'].compareTo(a['date']) as int);
+    final series = accountIds == null
+        ? report?.securities[entry.key] ?? []
+        : [
+            for (final account in accountIds)
+              if (report?.positionWallets[(account, entry.key)]
+                  case final List<ReturnDay> days)
+                days,
+          ];
+    final ops = (report?.trades[entry.key] ?? [])
+        .where(
+          (op) =>
+              accountIds == null || accountIds.contains(op['account']?['id']),
+        )
+        .toList()
+      ..sort((a, b) => b['date'].compareTo(a['date']) as int);
     String quantity(String raw) {
       final n = double.tryParse(raw);
       return _masked(
@@ -1361,34 +1453,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       );
     }
 
-    Widget metric(String label, String number) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: Text(label, style: theme.bodyMedium)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              number,
-              textAlign: TextAlign.end,
-              style: SureMoney.tabular(theme.titleSmall),
-            ),
-          ),
-        ],
-      ),
-    );
-    Widget metricWidget(String label, Widget valueChild) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: Text(label, style: theme.bodyMedium)),
-          const SizedBox(width: 10),
-          Expanded(child: valueChild),
-        ],
-      ),
-    );
     final unrealizedVal = cost != null && value != null ? value - cost : null;
     final unitCost = q != null && q > 0 && cost != null ? cost / q : null;
     final symbol = g.lots.first.holding.displayTicker;
@@ -1423,35 +1487,34 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     }
 
     Widget kpiTile(String label, String val) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: palette.surfaceInset,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: palette.borderSecondary),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: palette.surfaceInset,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: palette.borderSecondary),
           ),
-          const SizedBox(height: 4),
-          Text(
-            val,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: SureMoney.tabular(theme.titleSmall),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                val,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SureMoney.tabular(theme.titleSmall),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        );
 
-    final result = r?.availableReturn;
-    final hasPeriodReturn = result != null && result.hasReturn;
-    final fullPeriod = _coversSelectedPeriod(result);
+    final result = combineSeriesUnion(series).availableReturn;
+    final fullPeriod = result.coversPeriod(range.start, range.end);
     return Scaffold(
       appBar: AppBar(
         title: Text(symbol.isEmpty ? l.accountDetailHoldingFallback : symbol),
@@ -1515,7 +1578,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         ),
                       ],
                     ),
-                  if (hasPeriodReturn) ...[
+                  if (result.hasReturn) ...[
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -1523,11 +1586,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          !fullPeriod
-                              ? _returnDates(result)
-                              : (_period == 4
-                                    ? l.positionFullHistoryGain
-                                    : l.periodGain),
+                          _returnDates(result),
                           style: theme.bodySmall?.copyWith(
                             color: palette.textSecondary,
                           ),
@@ -1544,7 +1603,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         ),
                       ],
                     ),
-                  ],
+                  ] else if (loading) ...[
+                    const SizedBox(height: 8),
+                    const SureSpinner(size: 16),
+                  ] else if (failed)
+                    TextButton(
+                        onPressed: onRetry,
+                        child: Text(l.transactionsListRetry))
+                  else
+                    Text(l.returnUnavailable, style: theme.bodySmall),
                   const SizedBox(height: 16),
                   // 2x2 KPI Grid
                   Row(
@@ -1598,6 +1665,43 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 accessToken: _auth.getValidAccessToken,
                 hidden: hidden,
                 accountId: marketAccountId(id),
+                range: range,
+                selectedDays: selectedDays,
+                onRangeChanged: onRangeChanged,
+              ),
+            ],
+            if (report != null && !loading && !failed) ...[
+              const SizedBox(height: SureSpacing.lg),
+              SureListGroup(
+                header: l.periodTrades,
+                children: [
+                  if (ops.isEmpty)
+                    SureListRow(title: l.cashFlowTransactionsEmpty),
+                  for (final op in ops.take(visibleOperations))
+                    SureListRow(
+                      title: '${op['name']}',
+                      subtitle: [
+                        if (DateTime.tryParse('${op['date']}')
+                            case final DateTime d)
+                          _date(d),
+                        if (op['account']?['name'] != null)
+                          '${op['account']['name']}',
+                        _apiPrice(
+                          op['amount']?.toString(),
+                          op['amount_currency']?.toString() ?? c,
+                          hidden,
+                        ),
+                        if (double.tryParse('${op['fee_decimal']}')
+                            case final double fee when fee.isFinite && fee != 0)
+                          '${l.positionTradeFee} · ${_apiPrice(op['fee_decimal'].toString(), op['currency']?.toString() ?? c, hidden)}',
+                      ].join(' · '),
+                    ),
+                  if (ops.length > visibleOperations)
+                    TextButton(
+                      onPressed: onMoreOperations,
+                      child: Text(l.budgetCategoryTransactionsLoadMore),
+                    ),
+                ],
               ),
             ],
             const SizedBox(height: SureSpacing.lg),
@@ -1639,131 +1743,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     ),
                   ),
               ],
-            ),
-            const SizedBox(height: 12),
-            // Technical details & operations tucked cleanly in a collapsible section
-            Theme(
-              data: Theme.of(
-                detailContext,
-              ).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                tilePadding: const EdgeInsets.symmetric(horizontal: 4),
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                title: Text(
-                  l.positionAdvancedDetails,
-                  style: theme.labelLarge?.copyWith(
-                    color: palette.textSecondary,
-                  ),
-                ),
-                children: [
-                  SureListGroup(
-                    children: [
-                      if (hasPeriodReturn) ...[
-                        metricWidget(
-                          !fullPeriod
-                              ? '${l.periodGain} (${l.performancePartialReturn})'
-                              : l.periodGain,
-                          _returnBadge(
-                            result,
-                            c,
-                            hidden,
-                            style: theme.titleSmall,
-                          ),
-                        ),
-                        _observedDates(
-                          result.days.first.date.subtract(
-                            const Duration(days: 1),
-                          ),
-                          result.days.last.date,
-                          theme,
-                        ),
-                      ],
-                      if (partial != null && partial.gain != null) ...[
-                        metricWidget(
-                          l.verifiedPositionGain,
-                          _returnBadge(
-                            partial,
-                            c,
-                            hidden,
-                            style: theme.titleSmall,
-                          ),
-                        ),
-                        _observedDates(
-                          partial.days.first.date.subtract(
-                            const Duration(days: 1),
-                          ),
-                          partial.days.last.date,
-                          theme,
-                        ),
-                      ],
-                      if (quote != null) ...[
-                        metricWidget(
-                          l.positionPriceChange,
-                          SureGainBadge(
-                            percent: quote.change,
-                            hidden: hidden,
-                            style: theme.titleSmall,
-                          ),
-                        ),
-                        _observedDates(
-                          quote.start,
-                          quote.end,
-                          theme,
-                          source: source,
-                        ),
-                      ],
-                      for (final p in g.lots) ...[
-                        if (g.lots.length > 1)
-                          metric(
-                            '${p.wallet.account.name} · ${l.positionUnitCost}',
-                            _apiPrice(p.holding.averageCost, c, hidden),
-                          ),
-                        if (p.holding.priceDate != null)
-                          metric(
-                            g.lots.length > 1
-                                ? '${p.wallet.account.name} · ${l.quoteDate}'
-                                : l.quoteDate,
-                            _date(p.holding.priceDate!),
-                          ),
-                        metric(
-                          g.lots.length > 1
-                              ? '${p.wallet.account.name} · ${l.positionSnapshotDate}'
-                              : l.positionSnapshotDate,
-                          _date(p.holding.date),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (ops.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    SureListGroup(
-                      header: l.periodTrades,
-                      children: [
-                        for (final op in ops.take(8))
-                          SureListRow(
-                            title: '${op['name']}',
-                            subtitle: [
-                              if (DateTime.tryParse('${op['date']}')
-                                  case final DateTime d)
-                                _date(d),
-                              if (op['account']?['name'] != null)
-                                '${op['account']['name']}',
-                              _apiPrice(
-                                op['amount']?.toString(),
-                                op['amount_currency']?.toString() ?? c,
-                                hidden,
-                              ),
-                              if (double.tryParse('${op['fee_decimal']}')
-                                  case final double fee
-                                  when fee.isFinite && fee != 0)
-                                '${l.positionTradeFee} · ${_apiPrice(op['fee_decimal'].toString(), op['currency']?.toString() ?? c, hidden)}',
-                            ].join(' · '),
-                          ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
             ),
           ],
         ),
@@ -2251,6 +2230,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final positions = groupHoldingLots(item.lots);
     final wallet =
         _grouping == _Grouping.wallet ? item.lots.first.wallet : null;
+    final historyWallets = {
+      for (final lot in item.lots) lot.wallet.account.id: lot.wallet,
+    }.values.toList();
 
     PeriodReturn performance(MapEntry<PositionKey, PositionGroup> position) =>
         combineSeriesUnion([
@@ -2264,25 +2246,27 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
     if (wallet == null && positions.length == 1) {
       final position = positions.entries.single;
-      return _openPositionDetails(
-          position, performance(position), report, null);
+      return _openPositionDetails(position, report, null,
+          historyWallets: historyWallets);
     }
 
     return _openPositionPage((detailContext) {
-          final l = AppLocalizations.of(detailContext);
-          final hidden = detailContext.watch<PrivacyProvider>().hidden;
-          return Scaffold(
-              appBar: AppBar(title: Text(item.label)),
-              body: SafeArea(
-                  top: false,
-                  child: ListView(
-                      padding: const EdgeInsets.all(SureSpacing.xl),
-                      children: [
-                        for (final position in positions.entries)
-                          _positionTile(position, l, hidden, report,
-                              wallet: wallet, performance: performance(position)),
-                      ])));
-        });
+      final l = AppLocalizations.of(detailContext);
+      final hidden = detailContext.watch<PrivacyProvider>().hidden;
+      return Scaffold(
+          appBar: AppBar(title: Text(item.label)),
+          body: SafeArea(
+              top: false,
+              child: ListView(
+                  padding: const EdgeInsets.all(SureSpacing.xl),
+                  children: [
+                    for (final position in positions.entries)
+                      _positionTile(position, l, hidden, report,
+                          wallet: wallet,
+                          performance: performance(position),
+                          historyWallets: historyWallets),
+                  ])));
+    });
   }
 
   String _targetText(

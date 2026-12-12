@@ -25,6 +25,7 @@ import 'package:sure_mobile/services/cache_repository.dart';
 import 'package:sure_mobile/services/investments_service.dart';
 import 'package:sure_mobile/services/portfolio_report.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
+import 'package:sure_mobile/utils/finance_display.dart';
 import 'package:sure_mobile/widgets/cash_flow_donut_chart.dart';
 import 'package:sure_mobile/widgets/portfolio_curve.dart';
 import 'package:sure_mobile/widgets/sure_card.dart';
@@ -135,8 +136,16 @@ class _Fixtures extends InvestmentsService {
       if (!completeOneMonth || start == null || end.difference(start).inDays > 31) {
         return days(amounts);
       }
-      final firstChange =
-          end.subtract(Duration(days: amounts.length - 2));
+      if (end.difference(start).inDays == 6) {
+        return [
+          for (var day = start;
+              day.isBefore(end);
+              day = day.add(const Duration(days: 1)))
+            ReturnDay(day, amounts.last - 3500, amounts.last - 3500),
+          ReturnDay(end, amounts.last - 3500, amounts.last),
+        ];
+      }
+      final firstChange = end.subtract(Duration(days: amounts.length - 2));
       return [
         for (var day = start; day.isBefore(firstChange);
             day = day.add(const Duration(days: 1)))
@@ -153,15 +162,17 @@ class _Fixtures extends InvestmentsService {
       positionDays([51000, 51800, 50200, 51300, 51000, 50000])
     ];
     report.trades[(currency: 'EUR', security: 'ALP')] = [
-      {
-        'name': 'Achat test',
-        'date': isoDay(date),
-        'amount': '-102,00 €',
-        'amount_currency': 'EUR',
-        'currency': 'EUR',
-        'fee_decimal': '0.75',
-        'account': {'id': 'demo', 'name': 'Portefeuille démo'},
-      },
+      for (final (label, age) in [('Achat récent', 2), ('Achat test', 15)])
+        if (start == null || !end.subtract(Duration(days: age)).isBefore(start))
+          {
+            'name': label,
+            'date': isoDay(end.subtract(Duration(days: age))),
+            'amount': '-102,00 €',
+            'amount_currency': 'EUR',
+            'currency': 'EUR',
+            'fee_decimal': '0.75',
+            'account': {'id': 'demo', 'name': 'Portefeuille démo'},
+          },
     ];
     for (final entry in report.securities.entries) {
       report.positionWallets[('demo', entry.key)] = entry.value.single;
@@ -315,6 +326,14 @@ Future<void> _choosePerformanceFilter(
 }
 
 void main() {
+  test('position quantities stay legible from dust to large balances', () {
+    expect(displayPositionQuantity(457, 'fr'), '457');
+    expect(displayPositionQuantity(0.02605925, 'fr'), '0,02606');
+    expect(displayPositionQuantity(0.000000012345, 'fr'), '1,235E-8');
+    expect(displayPositionQuantity(1500000, 'fr'), startsWith('1,5'));
+    expect(displayPositionQuantity(1500000, 'fr'), endsWith('M'));
+  });
+
   test('every English message has a French catalog entry', () {
     Set<String> keys(String lang) =>
         (jsonDecode(File('lib/l10n/app_$lang.arb').readAsStringSync()) as Map)
@@ -778,6 +797,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ALP'), findsOneWidget);
       expect(find.text('NOVA'), findsOneWidget);
+      final alphaTile = find
+          .ancestor(of: find.text('ALP'), matching: find.byType(SureCard))
+          .first;
+      expect(find.descendant(of: alphaTile, matching: find.text('10')),
+          findsOneWidget);
       const fullName =
           'Fonds indiciel international à capitalisation et réplication physique';
       expect(find.text(fullName), findsNothing);
@@ -861,6 +885,12 @@ void main() {
           .map((point) => point.value), [80, 92, 103]);
       final monthlyChart = tester.widget<SureTimeSeriesChart>(priceChart);
       expect(monthlyChart.end!.difference(monthlyChart.start!).inDays, 29);
+      tester.state<ScrollableState>(detailScroll).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      final positionBadge = find
+          .descendant(of: detailList, matching: find.byType(SureGainBadge))
+          .last;
+      expect(tester.widget<SureGainBadge>(positionBadge).amount, 70);
       await tester.scrollUntilVisible(find.text('7J'), 120,
           scrollable: detailScroll);
       await tester.pumpAndSettle();
@@ -870,6 +900,9 @@ void main() {
           .map((point) => point.value), [92, 103]);
       final weeklyChart = tester.widget<SureTimeSeriesChart>(priceChart);
       expect(weeklyChart.end!.difference(weeklyChart.start!).inDays, 6);
+      tester.state<ScrollableState>(detailScroll).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SureGainBadge>(positionBadge).amount, 35);
       await tester.scrollUntilVisible(find.byTooltip('Dates libres'), 120,
           scrollable: detailScroll);
       await tester.pumpAndSettle();
@@ -888,15 +921,10 @@ void main() {
       expect(find.text('Plus haut de la période'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Bourse démo'), 150,
           scrollable: detailScroll);
-      final advanced = find.text('Détails avancés & opérations');
-      await tester.scrollUntilVisible(advanced, 180, scrollable: detailScroll);
-      await tester.tap(find.text('Détails avancés & opérations'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Date de position'), 140,
+      await tester.scrollUntilVisible(find.text('Achat récent'), 140,
           scrollable: detailScroll);
-      expect(find.text('Date de position'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Achat test'), 140,
-          scrollable: detailScroll);
+      expect(find.text('Détails avancés & opérations'), findsNothing);
+      expect(find.text('Achat test'), findsNothing);
       expect(find.textContaining('Frais d’opération · 0,75'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -944,15 +972,15 @@ void main() {
       await tester.tap(editNova);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), '40,00');
-      await tester
-          .tap(find.descendant(of: find.byType(AlertDialog), matching: save));
+      await tester.tap(
+          find.descendant(of: find.byType(AlertDialog), matching: save));
       await tester.pumpAndSettle();
       await tester.ensureVisible(save);
       await tester.tap(save);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'Plan de test');
-      await tester.tap(
-          find.descendant(of: find.byType(AlertDialog), matching: save));
+      await tester
+          .tap(find.descendant(of: find.byType(AlertDialog), matching: save));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Actions du scénario'));
       await tester.pumpAndSettle();

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
@@ -14,6 +16,21 @@ String displayMoney(BuildContext context, num value, String currency) {
   // Keep the precision of fractional assets and small investment amounts.
   if (value != 0 && value.abs() < 1) format.maximumFractionDigits = 8;
   return format.format(value);
+}
+
+String displayPositionQuantity(double quantity, String locale) {
+  final magnitude = quantity.abs();
+  if (magnitude >= 10000) {
+    return NumberFormat.compact(locale: locale).format(quantity);
+  }
+  if (magnitude != 0 && magnitude < 0.0001) {
+    return NumberFormat('0.###E0', locale).format(quantity);
+  }
+  final decimals = magnitude == 0 || magnitude >= 1
+      ? 2
+      : 3 - (math.log(magnitude) / math.ln10).floor();
+  return (NumberFormat.decimalPattern(locale)..maximumFractionDigits = decimals)
+      .format(quantity);
 }
 
 double? transactionDisplayAmount(Transaction transaction) {

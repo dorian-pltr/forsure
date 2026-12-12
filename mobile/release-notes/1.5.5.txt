@@ -1,0 +1,1 @@
+Position returns and trades now follow the range selected under the price chart. Trades are visible in the position details, and the Positions list displays quantities with adaptive precision. The updated return calculation includes earlier crypto history when an account is verified to have opened empty. Position and account values show the dates of their available valuations.
