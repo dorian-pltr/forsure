@@ -1851,6 +1851,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get portfolioTotalValue => 'Portföljvärde';
 
   @override
+  String valuationAsOf(String date) {
+    return 'Per $date';
+  }
+
+  @override
+  String get positionValuationHistory => 'Värderingskurser';
+
+  @override
+  String get budgetsSharedEnvelope => 'Delad budgetpost';
+
+  @override
   String get portfolioCurrentValue => 'Aktuellt värde';
 
   @override

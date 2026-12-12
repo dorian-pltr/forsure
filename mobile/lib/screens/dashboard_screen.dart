@@ -647,16 +647,24 @@ class _AccountGroupCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: SureSpacing.md),
-                            Text(
-                              MoneyMasker.mask(
-                                displayBalance(context, accounts[i]),
-                                hidden: hidden,
-                              ),
-                              style: SureMoney.tabular(
-                                theme.titleSmall?.copyWith(
-                                  fontWeight: SureTokens.weightMedium,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  MoneyMasker.mask(
+                                    displayBalance(context, accounts[i]),
+                                    hidden: hidden,
+                                  ),
+                                  style: SureMoney.tabular(
+                                    theme.titleSmall?.copyWith(
+                                      fontWeight: SureTokens.weightMedium,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                if (displayBalanceDate(context, accounts[i])
+                                    case final String date)
+                                  Text(date, style: theme.bodySmall),
+                              ],
                             ),
                             const SizedBox(width: SureSpacing.xs),
                             SureIcon(

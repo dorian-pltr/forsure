@@ -731,9 +731,10 @@ void main() {
 
     await _toggleCash(tester);
     await tester.pumpAndSettle();
-    expect(series().headline?.value, 1570);
+    expect(series().headline?.value, 1576);
     expect(series().points.last.value, 1536);
-    expect(find.textContaining('Liquidités partielles'), findsOneWidget);
+    expect(series().headline?.caption, contains('Données du'));
+    expect(find.textContaining('Liquidités partielles'), findsNothing);
 
     await tester.tap(find.text('Répartition'));
     await tester.pumpAndSettle();

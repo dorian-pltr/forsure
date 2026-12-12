@@ -287,8 +287,8 @@ class _SnapshotReader implements PortfolioDataReader {
 
 Future<JsonRow> _performance(JsonRow data) async {
   final accounts = _rows(data['accounts']).map(Account.fromJson).toList();
-  final start = DateTime.parse(data['start'] as String);
-  final end = DateTime.parse(data['end'] as String);
+  final start = dayOf(DateTime.parse(data['start'] as String));
+  final end = dayOf(DateTime.parse(data['end'] as String));
   final includeCash = data['include_cash'] as bool;
   final report = await PortfolioReport.load(
     _SnapshotReader(
@@ -329,6 +329,9 @@ JsonRow _performanceSummary(
   final exact = full.availableReturn;
   final estimate = window.estimate;
   final estimated = window.useEstimate;
+  final lastDay = full.days.lastOrNull?.date;
+  final coverage =
+      partialPortfolioValueDates(full.days.map((d) => d.date), series)[lastDay];
   String? date(ReturnDay? day) => day == null ? null : isoDay(day.date);
   return {
     'currency': currency,
@@ -341,6 +344,11 @@ JsonRow _performanceSummary(
                 : 'unavailable',
     'value_cents': full.days.lastOrNull?.close,
     'value_as_of': date(full.days.lastOrNull),
+    'value_oldest_carried_close': switch (coverage?.oldestCarriedClose) {
+      final DateTime day => isoDay(day),
+      null => null,
+    },
+    'value_has_missing_account': coverage?.missingAccount ?? false,
     'available_from': date(full.days.firstOrNull),
     'covered_from': date(exact.days.firstOrNull),
     'covered_through': date(exact.days.lastOrNull),

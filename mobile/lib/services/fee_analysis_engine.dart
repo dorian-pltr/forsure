@@ -316,10 +316,8 @@ class FeeAnalysisEngine {
     return OngoingFeesSummary(
       currency: currency,
       totalInvestedValue: baseTotal,
-      weightedTerRate:
-          totalHoldingsValue > 0 ? terCostSum / totalHoldingsValue : 0.0,
-      weightedWrapperRate:
-          totalAccountsValue > 0 ? wrapperCostSum / totalAccountsValue : 0.0,
+      weightedTerRate: baseTotal > 0 ? terCostSum / baseTotal : 0.0,
+      weightedWrapperRate: baseTotal > 0 ? wrapperCostSum / baseTotal : 0.0,
       totalAnnualCost: terCostSum + wrapperCostSum,
       holdings: holdingRows,
       accounts: accountRows,

@@ -64,6 +64,7 @@ class AccountCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final accountColor = _getAccountColor(context);
     final hideAmounts = context.watch<PrivacyProvider>().hidden;
+    final balanceCaption = displayBalanceDate(context, account);
 
     final cardContent = SureCard(
       margin: const EdgeInsets.only(bottom: 12),
@@ -128,7 +129,7 @@ class AccountCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                account.currency,
+                balanceCaption ?? account.currency,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),

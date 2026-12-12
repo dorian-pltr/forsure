@@ -87,7 +87,7 @@ void main() {
     expect(result.points.map((quote) => quote.price), [40, 43]);
   });
 
-  test('uses one wallet history when preferred quote coverage is incomplete',
+  test('supplements missing market quotes without replacing market prices',
       () async {
     final cache = CacheRepository(persistence: MemoryCachePersistence());
     final requests = <String>[];
@@ -126,7 +126,8 @@ void main() {
     expect(result.currency, 'EUR');
     expect(result.points.length, 10);
     expect(result.points.first, (date: DateTime.utc(2026, 1, 1), price: 91.0));
-    expect(result.points.last, (date: end, price: 100.0));
+    expect(result.points.last, (date: end, price: 999.0));
+    expect(result.usesValuations, isTrue);
     expect(
         (await service.cachedQuotes('demo', 'EUR', start, end,
                 accountId: 'ledger'))!
@@ -151,6 +152,7 @@ void main() {
     final result = await service.quotes('demo', 'EUR', start, shortEnd, 'token',
         accountId: 'ledger');
     expect(result.points.length, 2);
+    expect(result.usesValuations, isFalse);
     expect(requests, ['/api/v1/security_prices']);
   });
 

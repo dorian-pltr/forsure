@@ -295,6 +295,9 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                           fontWeight: FontWeight.bold,
                         )),
                       ),
+                      if (displayBalanceDate(context, _account)
+                          case final String date)
+                        Text(date, style: theme.bodySmall),
                     ],
                   ),
                 ),

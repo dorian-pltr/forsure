@@ -5,7 +5,11 @@ import 'cache_repository.dart';
 import 'portfolio_reader.dart';
 
 typedef SecurityQuote = ({DateTime date, double price});
-typedef SecurityQuoteSeries = ({String currency, List<SecurityQuote> points});
+typedef SecurityQuoteSeries = ({
+  String currency,
+  List<SecurityQuote> points,
+  bool usesValuations,
+});
 
 class SecurityProfile {
   SecurityProfile.fromJson(JsonRow json)
@@ -38,7 +42,7 @@ class SecurityMarketService {
 
   String _quoteKey(String securityId, String currency, DateTime start,
           DateTime end, String? accountId) =>
-      'security:quote-series-v2:$securityId:$currency:${accountId ?? 'market'}:${isoDay(start)}:${isoDay(end)}';
+      'security:quote-series-v3:$securityId:$currency:${accountId ?? 'market'}:${isoDay(start)}:${isoDay(end)}';
 
   Future<SecurityQuoteSeries?> cachedQuotes(
       String securityId, String currency, DateTime start, DateTime end,
@@ -84,22 +88,23 @@ class SecurityMarketService {
               'start_date': isoDay(start),
               'end_date': isoDay(end),
             });
-            final fallback = [
+            final supplemented = [
+              ...preferred,
               for (final row in holdings)
-                {
-                  'date': row['date'],
-                  'price_amount': row['price'],
-                  'currency': row['currency'],
-                  'security': row['security'],
-                  'carried_forward': false,
-                  'provisional': false,
-                },
+                if (row['currency'] == preferredCurrency)
+                  {
+                    'date': row['date'],
+                    'price_amount': row['price'],
+                    'currency': row['currency'],
+                    'security': row['security'],
+                    'valuation': true,
+                  },
             ];
             final fallbackSeries = _decodeQuotes(
-                fallback, securityId, preferredCurrency, start, end);
+                supplemented, securityId, preferredCurrency, start, end);
             if (fallbackSeries.currency == preferredCurrency &&
                 fallbackSeries.points.length > series.points.length) {
-              return fallback;
+              return supplemented;
             }
           } on Exception catch (_) {
             // Provider closing prices remain usable when the positions-only
@@ -143,7 +148,8 @@ class SecurityMarketService {
   static SecurityQuoteSeries _decodeQuotes(Object? payload, String securityId,
       String currency, DateTime start, DateTime end) {
     final preferred = currency.toUpperCase();
-    final byCurrency = <String, Map<DateTime, double>>{};
+    final byCurrency =
+        <String, Map<DateTime, ({double price, bool valuation})>>{};
     for (final row in (payload as List).whereType<JsonRow>()) {
       final security = row['security'];
       final quoteCurrency = row['currency']?.toString().trim().toUpperCase();
@@ -163,12 +169,13 @@ class SecurityMarketService {
       final date = dayOf(rawDate);
       if (!date.isBefore(start) && !date.isAfter(end)) {
         // The API orders same-day records newest first.
-        byCurrency
-            .putIfAbsent(quoteCurrency, () => {})
-            .putIfAbsent(date, () => price);
+        byCurrency.putIfAbsent(quoteCurrency, () => {}).putIfAbsent(
+            date, () => (price: price, valuation: row['valuation'] == true));
       }
     }
-    if (byCurrency.isEmpty) return (currency: preferred, points: []);
+    if (byCurrency.isEmpty) {
+      return (currency: preferred, points: [], usesValuations: false);
+    }
     final currencies = byCurrency.keys.toList()
       ..sort((a, b) {
         final count = byCurrency[b]!.length.compareTo(byCurrency[a]!.length);
@@ -178,8 +185,12 @@ class SecurityMarketService {
         byCurrency.containsKey(preferred) ? preferred : currencies.first;
     final points = [
       for (final entry in byCurrency[selected]!.entries)
-        (date: entry.key, price: entry.value),
+        (date: entry.key, price: entry.value.price),
     ]..sort((a, b) => a.date.compareTo(b.date));
-    return (currency: selected, points: points);
+    return (
+      currency: selected,
+      points: points,
+      usesValuations: byCurrency[selected]!.values.any((q) => q.valuation),
+    );
   }
 }

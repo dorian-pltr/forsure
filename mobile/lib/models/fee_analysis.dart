@@ -150,13 +150,14 @@ class OngoingFeesSummary {
   final List<HoldingOngoingFee> holdings;
   final List<AccountWrapperFee> accounts;
 
-  double get totalWeightedRate => weightedTerRate + weightedWrapperRate;
+  double get totalWeightedRate =>
+      totalInvestedValue > 0 ? totalAnnualCost / totalInvestedValue : 0;
 
   double get dragStartingCapital =>
       totalInvestedValue > 0 ? totalInvestedValue : 25000.0;
 
   double get dragCurrentRate =>
-      totalWeightedRate > 0 ? totalWeightedRate : 0.0065;
+      totalInvestedValue > 0 ? totalWeightedRate : 0.0065;
 }
 
 class FeeDragPoint {

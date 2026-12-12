@@ -1834,6 +1834,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get portfolioTotalValue => 'Portfolio value';
 
   @override
+  String valuationAsOf(String date) {
+    return 'As of $date';
+  }
+
+  @override
+  String get positionValuationHistory => 'Portfolio valuation prices';
+
+  @override
+  String get budgetsSharedEnvelope => 'Shared envelope';
+
+  @override
   String get portfolioCurrentValue => 'Current value';
 
   @override

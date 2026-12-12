@@ -45,6 +45,13 @@ String displayBalance(BuildContext context, Account account) {
       : displayMoney(context, amount, account.currency);
 }
 
+String? displayBalanceDate(BuildContext context, Account account) {
+  final date = account.balanceDate;
+  if (date == null) return null;
+  final l = AppLocalizations.of(context);
+  return l.valuationAsOf(DateFormat.yMMMd(l.localeName).format(date));
+}
+
 String accountTypeName(BuildContext context, Account account) {
   final l = AppLocalizations.of(context);
   return switch (account.accountType) {

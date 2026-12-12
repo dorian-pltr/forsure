@@ -139,6 +139,9 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
     final palette = SureColors.of(context).palette;
     final quoteCurrency = _quotes?.currency ?? widget.currency;
     final quotes = _quotes?.points;
+    final title = _quotes?.usesValuations == true
+        ? l.positionValuationHistory
+        : l.positionClosingPrices;
     final profile = _profile;
     final custom = _customRange;
     final (:start, :end) = _range;
@@ -162,13 +165,13 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
               const SizedBox(height: SureSpacing.sm),
             ],
             if (widget.hidden) ...[
-              Text(l.positionClosingPrices, style: theme.labelLarge),
+              Text(title, style: theme.labelLarge),
               Text('••••', style: theme.headlineMedium),
             ] else if (quotes != null && quotes.isNotEmpty) ...[
               SureTimeSeriesChart(
                 key: ValueKey((_days, custom)),
                 plotKey: const ValueKey('position-price-plot'),
-                label: l.positionClosingPrices,
+                label: title,
                 start: start,
                 end: end,
                 headerNote:

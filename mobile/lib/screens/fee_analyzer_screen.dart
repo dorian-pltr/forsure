@@ -368,6 +368,8 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
     final hidden = context.watch<PrivacyProvider>().hidden;
     final palette = SureColors.of(context).palette;
     final ongoing = _computeOngoing();
+    final missingPositions = _wallets.any(
+        (w) => w.account.currency == _currency && w.positions == null);
 
     return Scaffold(
       appBar: AppBar(
@@ -414,6 +416,8 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
             const SizedBox(height: SureSpacing.lg),
             switch (_tab) {
               _FeeTab.real => _buildRealFeesTab(l, hidden, palette),
+              _ when missingPositions => SureStatus.loadError(
+                  detail: l.coverageIncomplete, onRetry: _loadWallets),
               _FeeTab.ongoing => _buildOngoingTab(l, hidden, palette, ongoing),
               _FeeTab.drag => _buildFeeDragTab(l, hidden, palette, ongoing),
             },

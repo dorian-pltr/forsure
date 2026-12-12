@@ -11,6 +11,101 @@ import 'package:sure_mobile/services/api_config.dart';
 
 void main() {
   final date = DateTime.utc(2026, 1, 1);
+  test('a proven empty opening extends an aggregate without hiding a gap',
+      () async {
+    final end = DateTime.utc(2026, 1, 4);
+    final wallets = [
+      for (final id in ['ledger', 'new', 'unknown'])
+        InvestmentAccount(
+            Account(
+                id: id,
+                name: id,
+                balance: '100',
+                currency: 'EUR',
+                accountType: 'crypto'),
+            []),
+    ];
+    final report = await PortfolioReport.load(
+      _BookReader((path, filters) {
+        final id = filters['account_id'];
+        final first = id == 'ledger' ? 1 : 3;
+        final open = id == 'new' ? 0 : 10000;
+        final close = id == 'new' ? 0 : 10000;
+        return switch (path) {
+          'balances' => [
+              for (var day = first; day <= 4; day++) _balance(day, open, close)
+            ],
+          'holdings' => [
+              for (var day = first; day <= 4; day++)
+                _holding(day, close / 100, qty: id == 'new' ? '0' : '1'),
+              _holding(first - 1, open / 100, qty: id == 'new' ? '0' : '1'),
+            ],
+          _ => [],
+        };
+      }),
+      wallets,
+      date,
+      end,
+    );
+    const newKey = (account: 'new', currency: 'EUR');
+    const unknownKey = (account: 'unknown', currency: 'EUR');
+    const ledgerKey = (account: 'ledger', currency: 'EUR');
+    const sol = (security: 'sol', currency: 'EUR');
+    expect(report.wallets[newKey]!.first.date, date);
+    expect(report.cryptoInvested[newKey]!.first.date, date);
+    expect(report.positionWallets[('new', sol)]!.first.date, date);
+    expect(report.wallets[unknownKey]!.first.date, DateTime.utc(2026, 1, 3));
+    expect(
+        combineSeriesUnion(
+                [report.wallets[ledgerKey]!, report.wallets[newKey]!])
+            .days
+            .every((d) => d.verified),
+        isTrue);
+    expect(
+        combineSeriesUnion(
+                [report.wallets[ledgerKey]!, report.wallets[unknownKey]!])
+            .days
+            .first
+            .verified,
+        isFalse);
+  });
+
+  test('a broker statement opening is restored only from matching holdings',
+      () async {
+    final wallet = InvestmentAccount(
+        Account(
+            id: 'pea',
+            name: 'Broker',
+            balance: '110',
+            currency: 'EUR',
+            accountType: 'investment'),
+        []);
+    for (final closingMark in [110.0, 115.0]) {
+      final report = await PortfolioReport.load(
+        _BookReader((path, _) => switch (path) {
+              'balances' => [
+                  _balance(2, 10000, 10000),
+                  _balance(3, 11000, 11000)
+                ],
+              'holdings' => [
+                  _holding(1, 100),
+                  _holding(2, 100),
+                  _holding(3, closingMark)
+                ],
+              _ => [],
+            }),
+        [wallet],
+        DateTime.utc(2026, 1, 2),
+        DateTime.utc(2026, 1, 3),
+      );
+      const key = (account: 'pea', currency: 'EUR');
+      final row = report.cryptoInvested[key]!.last;
+      final verified = closingMark == 110.0;
+      expect(row.verified, verified);
+      expect(row.open, verified ? 10000 : 11000);
+      expect(report.wallets[key]!.last.open, 11000);
+    }
+  });
   test('a deposit is capital and daily returns compound', () {
     final r = PeriodReturn([
       ReturnDay(date, 10000, 15000, inflow: 5000),
@@ -320,4 +415,34 @@ void main() {
     expect(estimate.last.rate, closeTo(.2478125, 1e-10));
     expect(estimate.map((p) => p.capital), everyElement(isNull));
   });
+}
+
+JsonRow _balance(int day, int open, int close) => {
+      'date': isoDay(DateTime.utc(2026, 1, day)),
+      'currency': 'EUR',
+      'start_balance_cents': open,
+      'end_balance_cents': close,
+      'start_cash_balance_cents': 0,
+      'start_non_cash_balance_cents': open,
+      'end_non_cash_balance_cents': close,
+      'net_market_flows_cents': close - open,
+    };
+
+JsonRow _holding(int day, num amount, {String qty = '1'}) => {
+      'id': '$day',
+      'date': isoDay(DateTime.utc(2026, 1, day)),
+      'currency': 'EUR',
+      'qty': qty,
+      'price': '${amount > 0 ? amount : 100}',
+      'amount': '$amount',
+      'security': {'id': 'sol', 'ticker': 'SOL'},
+    };
+
+class _BookReader implements PortfolioDataReader {
+  const _BookReader(this.rows);
+  final List<JsonRow> Function(String, Map<String, String>) rows;
+
+  @override
+  Future<List<JsonRow>> list(String path, Map<String, String> filters) async =>
+      rows(path, filters);
 }

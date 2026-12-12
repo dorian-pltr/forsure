@@ -221,10 +221,10 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
       if (a.accountType != 'investment' && a.accountType != 'crypto') continue;
       if (a.currency != currency) continue;
       final amount = a.balanceAmount;
-      if (amount != null && amount.isFinite) {
-        sum += amount;
-        found = true;
-      }
+      final cash = a.cashBalanceAmount;
+      if (amount == null || !amount.isFinite || cash == null) return null;
+      sum += amount - cash;
+      found = true;
     }
     return found ? math.max(0.0, sum) : null;
   }

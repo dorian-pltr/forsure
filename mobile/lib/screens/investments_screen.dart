@@ -1092,6 +1092,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               Text(_money(subtotal, e.key, hidden),
                   style: SureMoney.tabular(
                       Theme.of(context).textTheme.headlineMedium)),
+              if (_valuationDates(e.value.expand((p) => p.value.lots)
+                      .map((lot) => lot.holding.priceDate ?? lot.holding.date), l)
+                  case final String dates)
+                Text(dates, style: Theme.of(context).textTheme.bodySmall),
               if ((!isLoading && !_pullRefreshing) ||
                   report != null ||
                   _period == 4) ...[
@@ -1484,6 +1488,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     _money(value, c, hidden),
                     style: SureMoney.tabular(theme.headlineLarge),
                   ),
+                  if (_valuationDates(g.lots.map((lot) =>
+                          lot.holding.priceDate ?? lot.holding.date), l)
+                      case final String dates)
+                    Text(dates, style: theme.bodySmall),
                   const SizedBox(height: 8),
                   if (unrealizedVal != null)
                     Wrap(
@@ -1763,12 +1771,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     );
   }
 
-  double? _walletCash(Account account) {
-    final cents = account.cashBalanceCents;
-    return cents == null
-        ? moneyValue(account.cashBalance)
-        : cents / minorScale(account.currency);
-  }
+  double? _walletCash(Account account) => account.cashBalanceAmount;
 
   List<Widget> _allocation(List<InvestmentAccount> wallets,
       AppLocalizations l, bool hidden, PortfolioReport? report) {
@@ -1804,7 +1807,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final c = converted ? h.reportingCurrency! : h.currency;
           final n = converted
               ? double.tryParse(h.reportingAmount!)
-              : moneyValue(h.amount);
+              : double.tryParse(h.amountDecimal ?? '') ?? moneyValue(h.amount);
           final symbol = h.displayTicker.toUpperCase();
           if (n == null || !n.isFinite || n < 0) {
             invalid.add(c);
@@ -1922,6 +1925,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         Builder(builder: (context) {
           final items = e.value..sort((a, b) => b.value.compareTo(a.value));
           final total = items.fold(0.0, (n, r) => n + r.value);
+          final dates = _valuationDates(
+              items.expand((item) => item.lots).map(
+                  (lot) => lot.holding.priceDate ?? lot.holding.date), l);
           if (total <= 0) return const SizedBox.shrink();
           const colors = [
             Color(0xff396bd4),
@@ -1981,6 +1987,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               },
             ),
             const SizedBox(height: SureSpacing.lg),
+            if (dates != null)
+              Text(dates, textAlign: TextAlign.center, style: cashStyle),
             SureListGroup(children: [
               for (var i = 0; i < items.length; i++)
                 SureListRow(
@@ -2300,16 +2308,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         .map((w) => w.account);
     final holdingDates = [
       for (final group in groups)
-        for (final lot in group.lots) dayOf(lot.holding.date),
-    ]..sort();
+        for (final lot in group.lots)
+          dayOf(lot.holding.priceDate ?? lot.holding.date),
+    ];
     if (holdingDates.any((date) => date.isAfter(today))) return null;
-    final cashDates = [
-      for (final account in cashAccounts)
-        if (account.balanceDate case final date?)
-          if (!dayOf(date).isAfter(today)) dayOf(date),
-    ]..sort();
-    final date = holdingDates.lastOrNull ??
-        (_includeCash ? cashDates.lastOrNull : null);
     var total = value;
     var partialCash = false;
     var hasCash = false;
@@ -2318,10 +2320,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         final amount = _walletCash(account);
         final balanceDate = account.balanceDate;
         if (amount != null &&
-            balanceDate != null &&
-            dayOf(balanceDate) == date) {
+            (amount == 0 ||
+                (balanceDate != null && !dayOf(balanceDate).isAfter(today)))) {
           total += amount;
           hasCash = true;
+          if (amount != 0 && balanceDate != null) {
+            holdingDates.add(dayOf(balanceDate));
+          }
         } else {
           partialCash = true;
         }
@@ -2333,10 +2338,17 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       value: total,
       caption: [
         l.portfolioCurrentValue,
-        if (date != null) _shortRange(holdingDates.firstOrNull ?? date, date),
+        if (_valuationDates(holdingDates, l) case final String dates) dates,
         if (partialCash) l.portfolioPartialCash,
       ].join(' · '),
     );
+  }
+
+  String? _valuationDates(Iterable<DateTime> values, AppLocalizations l) {
+    final dates = values.map(dayOf).toSet().toList()..sort();
+    if (dates.isEmpty) return null;
+    if (dates.length == 1) return l.valuationAsOf(_date(dates.single));
+    return l.portfolioMixedDates(_date(dates.first), _date(dates.last));
   }
 
   List<Widget> _performanceView(List<InvestmentAccount> wallets,

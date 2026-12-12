@@ -42,6 +42,9 @@ class BudgetCategoryRow extends StatelessWidget {
     final reached = bc.isLimitReached;
     final showProgress =
         bc.hasDerivedAmounts && bc.isBudgeted && !bc.inheritsParentBudget;
+    final sharedEnvelope = bc.sharedBudgetCents == 0
+        ? l.budgetsNoAvailableEnvelope
+        : l.budgetsSharedEnvelope;
     final verticalPadding =
         showProgress && !indented ? SureSpacing.lg : SureSpacing.sm;
 
@@ -50,7 +53,9 @@ class BudgetCategoryRow extends StatelessWidget {
     if (bc.isUnallocatedWithSpending) {
       trailing = l.budgetsNoAvailableEnvelope;
       trailingColor = palette.warning;
-    } else if (!bc.hasDerivedAmounts || bc.inheritsParentBudget || reached) {
+    } else if (bc.inheritsParentBudget) {
+      trailing = bc.hasDerivedAmounts ? sharedEnvelope : '';
+    } else if (!bc.hasDerivedAmounts || reached) {
       trailing = '';
     } else if (!bc.isBudgeted) {
       trailing = l.budgetsNoLimit;
@@ -69,8 +74,10 @@ class BudgetCategoryRow extends StatelessWidget {
             ? '${money(bc.actualSpendingCents, bc.actualSpending)} / '
                 '${money(bc.displayBudgetedSpendingCents, bc.displayBudgetedSpending)}'
             : money(bc.actualSpendingCents, bc.actualSpending))
-        : l.budgetsOfAmount(
-            money(bc.displayBudgetedSpendingCents, bc.displayBudgetedSpending));
+        : bc.inheritsParentBudget
+            ? sharedEnvelope
+            : l.budgetsOfAmount(money(
+                bc.displayBudgetedSpendingCents, bc.displayBudgetedSpending));
 
     return InkWell(
       onTap: onTap,

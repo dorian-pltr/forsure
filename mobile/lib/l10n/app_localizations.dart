@@ -3340,6 +3340,24 @@ abstract class AppLocalizations {
   /// **'Portfolio value'**
   String get portfolioTotalValue;
 
+  /// No description provided for @valuationAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'As of {date}'**
+  String valuationAsOf(String date);
+
+  /// No description provided for @positionValuationHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio valuation prices'**
+  String get positionValuationHistory;
+
+  /// No description provided for @budgetsSharedEnvelope.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared envelope'**
+  String get budgetsSharedEnvelope;
+
   /// No description provided for @portfolioCurrentValue.
   ///
   /// In en, this message translates to:

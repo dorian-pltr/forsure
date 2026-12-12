@@ -98,6 +98,20 @@ class Account {
   bool get isLiability => classification == 'liability';
 
   double get balanceAsDouble => balanceAmount ?? 0;
+  double? get cashBalanceAmount {
+    final units = cashBalanceCents;
+    if (units != null) {
+      return units / math.pow(10, SplitMath.currencyDecimals(currency));
+    }
+    final amount = cashBalance;
+    if (amount == null) return null;
+    try {
+      final value = AmountParser.parse(amount, locale: 'en').value;
+      return value.isFinite ? value : null;
+    } on FormatException {
+      return null;
+    }
+  }
 
   double? get balanceAmount {
     final units = balanceCents;

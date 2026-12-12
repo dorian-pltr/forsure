@@ -128,8 +128,12 @@ class PortfolioReport {
   /// Reuses a window already downloaded for the same set of portfolios. The
   /// calculations run on the intersection, including the opening holding day.
   static Future<PortfolioReport> fromCachedWindow(
-      List<InvestmentAccount> accounts, DateTime? start, DateTime end,
-      DateTime? cachedStart, DateTime cachedEnd, Map<String, dynamic> snapshot) {
+      List<InvestmentAccount> accounts,
+      DateTime? start,
+      DateTime end,
+      DateTime? cachedStart,
+      DateTime cachedEnd,
+      Map<String, dynamic> snapshot) {
     return _build(accounts, start, end, (path, filters) async {
       final source = {
         if (filters['portfolio_view'] case final view?) 'portfolio_view': view,
@@ -147,17 +151,22 @@ class PortfolioReport {
       final last = filters['end_date']!;
       return rows.where((row) {
         final date = row['date'];
-        return date is String && (first == null || date.compareTo(first) >= 0) &&
+        return date is String &&
+            (first == null || date.compareTo(first) >= 0) &&
             date.compareTo(last) <= 0;
       }).toList();
-    });
+    }, coverageStart: cachedStart);
   }
 
   static Future<PortfolioReport> _build(
-      List<InvestmentAccount> accounts, DateTime? start, DateTime end,
-      Future<List<JsonRow>> Function(String, Map<String, String>) list) async {
+      List<InvestmentAccount> accounts,
+      DateTime? start,
+      DateTime end,
+      Future<List<JsonRow>> Function(String, Map<String, String>) list,
+      {DateTime? coverageStart}) async {
     final report = PortfolioReport();
     final selected = accounts.map((w) => w.account.id).toSet();
+    final emptyOpenings = <WalletKey>{};
     Set<String>? confirmedTransfers;
     for (final w in accounts) {
       final filters = {
@@ -220,9 +229,103 @@ class PortfolioReport {
       report._addSecurities(
           w.account.id, holdings, trades, transactions, walletDays,
           spot: w.account.accountType == 'crypto');
-      report._readInvested(w.account.id, currency, balances, trades);
+      report._readInvested(w.account.id, currency, balances, trades,
+          spot: w.account.accountType == 'crypto');
+      final walletKey = (account: w.account.id, currency: currency);
+      final firstDate = balances.first['date'] as String;
+      final opening = walletDays.firstOrNull;
+      final positionOpening = report.cryptoInvested[walletKey]?.firstOrNull;
+      if (opening != null &&
+          positionOpening != null &&
+          isoDay(opening.date) == firstDate &&
+          positionOpening.date == opening.date &&
+          opening.verified &&
+          positionOpening.verified &&
+          opening.open == 0 &&
+          positionOpening.open == 0 &&
+          balances.first['start_cash_balance_cents'] == 0 &&
+          ![...transactions, ...trades].any((r) =>
+              r['date'] is! String ||
+              (r['date'] as String).compareTo(firstDate) < 0) &&
+          _emptyBefore(holdings, firstDate, currency,
+              w.account.accountType == 'crypto')) {
+        emptyOpenings.add(walletKey);
+      }
     }
+    report._extendEmptyOpenings(emptyOpenings, start, coverageStart);
     return report;
+  }
+
+  static bool _emptyBefore(
+      List<JsonRow> holdings, String firstDate, String currency, bool spot) {
+    final scale = minorScale(currency);
+    for (final row in holdings) {
+      final date = row['date'];
+      if (date is! String) return false;
+      if (date.compareTo(firstDate) >= 0) continue;
+      final qty = double.tryParse('${row['qty']}');
+      final value = moneyValue(row['amount']);
+      if (row['currency'] != currency ||
+          qty == null ||
+          !qty.isFinite ||
+          value == null) {
+        return false;
+      }
+      if (qty == 0 && value == 0) continue;
+      final price = moneyValue(row['price']);
+      if (!spot ||
+          qty.abs() > 2e-8 ||
+          value.abs() * scale >= .5 ||
+          price == null ||
+          price <= 0 ||
+          qty.abs() * price * scale >= .5) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void _extendEmptyOpenings(
+      Set<WalletKey> emptyOpenings, DateTime? start, DateTime? coverageStart) {
+    DateTime? first = start == null ? null : dayOf(start);
+    if (first == null) {
+      for (final days in wallets.values) {
+        final date = days.firstOrNull?.date;
+        if (date != null && (first == null || date.isBefore(first))) {
+          first = date;
+        }
+      }
+    }
+    if (first == null) return;
+    if (coverageStart != null && first.isBefore(dayOf(coverageStart))) {
+      first = dayOf(coverageStart);
+    }
+    final from = first;
+    // A reconciled zero opening in both books plus the absence of earlier
+    // movements establishes the contribution boundary of this portfolio.
+    // Leave missing and nonzero openings, and every internal gap, untouched.
+    void extend(List<ReturnDay>? days) {
+      if (days == null || days.isEmpty) return;
+      final count = days.first.date.difference(from).inDays;
+      if (count <= 0) return;
+      days.insertAll(0, [
+        for (var i = 0; i < count; i++)
+          ReturnDay(from.add(Duration(days: i)), 0, 0)
+      ]);
+    }
+
+    for (final key in emptyOpenings) {
+      extend(wallets[key]);
+      extend(cryptoInvested[key]);
+      for (final entry in positionWallets.entries) {
+        if (entry.key.$1 == key.account &&
+            entry.key.$2.currency == key.currency &&
+            entry.value.firstOrNull?.open == 0 &&
+            entry.value.firstOrNull?.verified == true) {
+          extend(entry.value);
+        }
+      }
+    }
   }
 
   // Compare two marks from the same source, instrument and currency. Preserve
@@ -265,7 +368,8 @@ class PortfolioReport {
   }
 
   void _readInvested(String account, String currency, List<JsonRow> balances,
-      List<JsonRow> trades) {
+      List<JsonRow> trades,
+      {required bool spot}) {
     final unmatched = <String>{};
     for (final trade in trades) {
       final key = (
@@ -297,12 +401,31 @@ class PortfolioReport {
       final assets = totals[date];
       // Each position is rounded separately, while the balance rounds the sum.
       final tolerance = ((count[date] ?? 0) / 2).ceil();
+      final previous = days.lastOrNull;
+      var opening = open;
+      if (!spot &&
+          previous != null &&
+          previous.verified &&
+          date.difference(previous.date).inDays == 1 &&
+          open == close &&
+          open != previous.close &&
+          b['net_market_flows_cents'] == 0 &&
+          assets != null &&
+          assets.verified &&
+          assets.inflow == 0 &&
+          assets.outflow == 0 &&
+          (assets.open - previous.close).abs() <= tolerance &&
+          (assets.close - close).abs() <= tolerance) {
+        // A broker can seed a fresh statement day with the closing position
+        // on both sides. Use the prior close only when both holdings agree.
+        opening = previous.close;
+      }
       final verified = !unmatched.contains(isoDay(date)) &&
           assets != null &&
           assets.verified &&
-          (assets.open - open).abs() <= tolerance &&
+          (assets.open - opening).abs() <= tolerance &&
           (assets.close - close).abs() <= tolerance;
-      days.add(ReturnDay(date, open, close,
+      days.add(ReturnDay(date, opening, close,
           inflow: assets?.inflow ?? 0,
           outflow: assets?.outflow ?? 0,
           verified: verified));
