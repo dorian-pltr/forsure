@@ -62,7 +62,10 @@ Map<String, int> _ints(Object? raw) => (raw as JsonRow).cast<String, int>();
 
 JsonRow _smartDca(JsonRow data) {
   final cents = data['contribution_cents'] as int;
-  final current = _ints(data['holdings_cents']);
+  final current = data['holdings_amounts'] == null
+      ? _ints(data['holdings_cents'])
+          .map((key, value) => MapEntry(key, value / 100))
+      : _doubles(data['holdings_amounts']);
   final targets = _doubles(data['targets_percent']);
   if (cents < 0 ||
       current.values.any((value) => value < 0) ||
@@ -71,13 +74,15 @@ JsonRow _smartDca(JsonRow data) {
     throw const FormatException('Invalid holdings, contribution or targets');
   }
   final plan = RebalancingEngine.compute(
-    currentValues: current.map((key, value) => MapEntry(key, value / 100)),
+    currentValues: current,
     targetsPercent: targets,
     contribution: cents / 100,
     minorUnitScale: 100,
   );
   return {
     'investment_total_cents': cents,
+    'portfolio_value_cents':
+        (100 * current.values.fold(0.0, (a, b) => a + b)).round(),
     'buy_provisions_cents': {
       for (final item in plan.items)
         item.ticker: (item.tradeAmount * 100).round(),
