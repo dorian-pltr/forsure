@@ -1,0 +1,1 @@
+Investment charts are cleaner: the current-value caption and the stale return date are hidden, and the estimated return label no longer sits beside the headline. Selected points still show their exact date.
