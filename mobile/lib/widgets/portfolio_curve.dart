@@ -15,6 +15,7 @@ class PortfolioCurve extends StatelessWidget {
     this.headerAction,
     this.dateAction,
     this.headline,
+    this.hideDefaultDate = false,
     this.partialDateLabels = const {},
     this.carriedDates = const {},
     required this.points,
@@ -30,6 +31,7 @@ class PortfolioCurve extends StatelessWidget {
   final Widget? headerAction;
   final Widget? dateAction;
   final ChartHeadline? headline;
+  final bool hideDefaultDate;
   final Map<DateTime, String> partialDateLabels;
   final Set<DateTime> carriedDates;
   final List<ReturnPoint> points;
@@ -69,7 +71,7 @@ class PortfolioCurve extends StatelessWidget {
 
     return SureTimeSeriesChart(
       label: rate ? l.chartReturn : (valueLabel ?? l.chartMarketValue),
-      headerNote: estimatedRange == null ? null : l.chartEstimate,
+      headerNote: null,
       plotKey: const ValueKey('portfolio-plot'),
       start: requestedStart != null && requestedStart.isBefore(firstPoint)
           ? requestedStart
@@ -80,6 +82,7 @@ class PortfolioCurve extends StatelessWidget {
       headerAction: headerAction,
       dateAction: dateAction,
       headline: headline,
+      hideDefaultDate: hideDefaultDate,
       partialDateLabels: {
         ...partialDateLabels,
         if (openingLabel != null && partialDateLabels.containsKey(first.date))

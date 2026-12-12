@@ -35,7 +35,6 @@ import '../widgets/sure_list_group.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_filter.dart';
 import '../widgets/sure_chart_periods.dart';
-import '../widgets/sure_spinner.dart';
 import '../theme/sure_colors.dart';
 import '../widgets/money_text.dart';
 import '../widgets/sure_segmented_control.dart';
@@ -2320,11 +2319,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
     return (
       value: total,
-      caption: [
-        l.portfolioCurrentValue,
-        if (_valuationDates(holdingDates, l) case final String dates) dates,
-        if (partialCash) l.portfolioPartialCash,
-      ].join(' · '),
+      caption: ' ',
     );
   }
 
@@ -2669,6 +2664,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           valueLabel: valueLabel,
                           dateAction: cashToggle,
                           headline: current,
+                          hideDefaultDate: useEstimatedCurve,
                           partialDateLabels: partialDateLabels,
                           carriedDates: {
                             for (final entry in valueCoverage.entries)

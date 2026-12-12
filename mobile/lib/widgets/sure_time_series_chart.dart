@@ -30,6 +30,7 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.summary,
     this.openingLabel,
     this.headline,
+    this.hideDefaultDate = false,
     this.partialDateLabels = const {},
     this.carriedDates = const {},
     this.valueBuilder,
@@ -53,6 +54,10 @@ class SureTimeSeriesChart extends StatefulWidget {
   final String? summary;
   final String? openingLabel;
   final ChartHeadline? headline;
+
+  /// Omits the default last-point date when no point is selected. Use this when
+  /// that point is a stale observation but the requested period extends past it.
+  final bool hideDefaultDate;
   final Map<DateTime, String> partialDateLabels;
   final Set<DateTime> carriedDates;
   final Widget Function(double value)? valueBuilder;
@@ -81,8 +86,9 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
     final locale = Localizations.localeOf(context).toString();
     final selected = points.indexWhere((point) => point.date == _selectedDate);
     final active = selected < 0 ? points.length - 1 : selected;
-    final headline = selected < 0 ? widget.headline : null;
-    final value = headline?.value ?? points[active].value;
+    final defaultHeadline = selected < 0 ? widget.headline : null;
+    final showDefaultDate = selected >= 0 || !widget.hideDefaultDate;
+    final value = defaultHeadline?.value ?? points[active].value;
     final start = widget.start ?? points.first.date;
     final end = widget.end ?? points.last.date;
     final days = math.max(1, _day(end) - _day(start));
@@ -133,10 +139,7 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
             spacing: SureSpacing.sm,
             alignment: MainAxisAlignment.spaceBetween,
             children: [
-              if (selected >= 0 || points.length == 1)
-                valueText
-              else
-                header,
+              if (selected >= 0 || points.length == 1) valueText else header,
               Text(dateAt(active), style: dateStyle),
             ],
           )
@@ -154,14 +157,16 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
               spacing: SureSpacing.sm,
               children: [
                 Expanded(
-                  child: Text(headline?.caption ?? dateAt(active),
-                      style: dateStyle),
+                  child: showDefaultDate
+                      ? Text(defaultHeadline?.caption ?? dateAt(active),
+                          style: dateStyle)
+                      : const SizedBox.shrink(),
                 ),
                 action,
               ],
             )
-          else
-            Text(headline?.caption ?? dateAt(active), style: dateStyle),
+          else if (showDefaultDate)
+            Text(defaultHeadline?.caption ?? dateAt(active), style: dateStyle),
         ],
         if (widget.summary case final String note) ...[
           const SizedBox(height: SureSpacing.sm),
@@ -215,7 +220,7 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
                       low: low,
                       high: high,
                       color: chartColor,
-                      active: headline == null ? active : null,
+                      active: defaultHeadline == null ? active : null,
                       grid: palette.borderSecondary,
                       showEstimatedGaps: widget.showEstimatedGaps,
                       carriedDates: widget.carriedDates,
@@ -344,7 +349,8 @@ class _TimeSeriesPainter extends CustomPainter {
       segmentStart = i;
     }
     if (marker != null) {
-      canvas.drawCircle(marker, 7, Paint()..color = color.withValues(alpha: .15));
+      canvas.drawCircle(
+          marker, 7, Paint()..color = color.withValues(alpha: .15));
       canvas.drawCircle(marker, 3.8, Paint()..color = color);
     }
   }

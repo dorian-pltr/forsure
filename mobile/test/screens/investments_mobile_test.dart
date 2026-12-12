@@ -551,10 +551,9 @@ void main() {
     final estimated = tester.widget<SureTimeSeriesChart>(
         find.byType(SureTimeSeriesChart));
     final chart = find.byType(SureTimeSeriesChart);
-    Text chartText(String text) => tester.widget<Text>(
-        find.descendant(of: chart, matching: find.text(text)));
-    expect(chartText('Estimé').style!.fontSize,
-        lessThan(chartText('Rendement').style!.fontSize!));
+    expect(
+        find.descendant(of: chart, matching: find.text('Estimé')), findsNothing);
+    expect(estimated.hideDefaultDate, isTrue);
     expect(estimated.showEstimatedGaps, isFalse);
     expect(estimated.points.skip(1).map((point) => point.date), [
       service.date,
@@ -571,7 +570,8 @@ void main() {
     await _toggleCash(tester);
     await tester.pumpAndSettle();
     final positionsReturn = tester.widget<SureTimeSeriesChart>(chart);
-    expect(chartText('Estimé').data, 'Estimé');
+    expect(
+        find.descendant(of: chart, matching: find.text('Estimé')), findsNothing);
     expect(positionsReturn.showEstimatedGaps, isFalse);
     expect(positionsReturn.points.skip(1).map((point) => point.date), [
       service.date,
@@ -707,7 +707,7 @@ void main() {
     await _toggleCash(tester);
     await tester.pump();
     expect(find.text(total), findsOneWidget);
-    expect(find.textContaining('Valeur actuelle'), findsOneWidget);
+    expect(find.textContaining('Valeur actuelle'), findsNothing);
 
     service.ready.complete();
     await tester.pumpAndSettle();
@@ -734,9 +734,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Valeur actuelle'), findsNothing);
     expect(find.textContaining('Données du '), findsOneWidget);
-    await tester.tapAt(plot.centerRight - const Offset(2, 0));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Valeur actuelle'), findsOneWidget);
 
     final details = find.byKey(const ValueKey('portfolio-history-details'));
     await tester.tap(details);
@@ -752,7 +749,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(series().headline?.value, 1576);
     expect(series().points.last.value, 1536);
-    expect(series().headline?.caption, contains('Données du'));
+    expect(series().headline?.caption, ' ');
     expect(find.textContaining('Liquidités partielles'), findsNothing);
 
     await tester.tap(find.text('Répartition'));
@@ -1085,7 +1082,8 @@ void main() {
       expect(find.text('À l’ouverture du 5 oct. 2026'), findsOneWidget);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: Offset.zero);
-      await mouse.moveTo(rect.centerRight - const Offset(1, 0));
+      final movedRect = tester.getRect(plot);
+      await mouse.moveTo(movedRect.centerRight - const Offset(1, 0));
       await tester.pumpAndSettle();
       expect(find.text('9 oct. 2026'), findsOneWidget);
       await mouse.removePointer();
