@@ -1,0 +1,1 @@
+Crypto position charts now use the primary wallet's existing holdings history when direct closing-price coverage is incomplete, restoring full EUR curves without changing Sure or mixing price sources. ETF charts and complete provider series are unchanged.
