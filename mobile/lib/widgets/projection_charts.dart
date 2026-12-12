@@ -153,37 +153,13 @@ class _CompoundGrowthChartState extends State<CompoundGrowthChart> {
             },
           ),
         const SizedBox(height: SureSpacing.xs),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '${widget.points.first.calendarYear}',
-              style: theme.labelSmall?.copyWith(color: palette.textSecondary),
-            ),
-            if (widget.fireTarget != null &&
-                widget.fireTarget! > 0 &&
-                widget.fireLabel != null)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 10,
-                    height: 2,
-                    color: palette.warning,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${widget.fireLabel}: ${widget.hidden ? '•••' : widget.formatMoney(widget.fireTarget!)}',
-                    style:
-                        theme.labelSmall?.copyWith(color: palette.textSecondary),
-                  ),
-                ],
-              ),
-            Text(
-              '${widget.points.last.calendarYear}',
-              style: theme.labelSmall?.copyWith(color: palette.textSecondary),
-            ),
-          ],
+        _ProjectionAxis(
+          firstYear: widget.points.first.calendarYear,
+          lastYear: widget.points.last.calendarYear,
+          target: widget.fireTarget,
+          targetLabel: widget.fireLabel,
+          formatMoney: widget.formatMoney,
+          hidden: widget.hidden,
         ),
       ],
     );
@@ -524,33 +500,13 @@ class _MonteCarloConeChartState extends State<MonteCarloConeChart> {
             },
           ),
         const SizedBox(height: SureSpacing.xs),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '${result.calendarYears.first}',
-              style: theme.labelSmall?.copyWith(color: palette.textSecondary),
-            ),
-            if (widget.fireTarget != null &&
-                widget.fireTarget! > 0 &&
-                widget.fireLabel != null)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(width: 10, height: 2, color: palette.warning),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${widget.fireLabel}: ${widget.hidden ? '•••' : widget.formatMoney(widget.fireTarget!)}',
-                    style:
-                        theme.labelSmall?.copyWith(color: palette.textSecondary),
-                  ),
-                ],
-              ),
-            Text(
-              '${result.calendarYears.last}',
-              style: theme.labelSmall?.copyWith(color: palette.textSecondary),
-            ),
-          ],
+        _ProjectionAxis(
+          firstYear: result.calendarYears.first,
+          lastYear: result.calendarYears.last,
+          target: widget.fireTarget,
+          targetLabel: widget.fireLabel,
+          formatMoney: widget.formatMoney,
+          hidden: widget.hidden,
         ),
       ],
     );
@@ -688,6 +644,58 @@ class _MonteCarloPainter extends CustomPainter {
       old.fireTarget != fireTarget;
 }
 
+class _ProjectionAxis extends StatelessWidget {
+  const _ProjectionAxis({
+    required this.firstYear,
+    required this.lastYear,
+    required this.target,
+    required this.targetLabel,
+    required this.formatMoney,
+    required this.hidden,
+  });
+
+  final int firstYear, lastYear;
+  final double? target;
+  final String? targetLabel;
+  final String Function(double) formatMoney;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SureColors.of(context).palette;
+    final style = Theme.of(context)
+        .textTheme
+        .labelSmall
+        ?.copyWith(color: palette.textSecondary);
+    final amount = target;
+    return Row(
+      spacing: SureSpacing.xs,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text('$firstYear', style: style),
+        if (amount != null && amount > 0 && targetLabel != null)
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: SureSpacing.xs,
+              children: [
+                Container(width: 10, height: 2, color: palette.warning),
+                Flexible(
+                  child: Text(
+                    '$targetLabel · ${hidden ? '•••' : formatMoney(amount)}',
+                    textAlign: TextAlign.center,
+                    style: style,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Text('$lastYear', style: style),
+      ],
+    );
+  }
+}
+
 class _LegendValue extends StatelessWidget {
   const _LegendValue({
     required this.color,
@@ -712,14 +720,20 @@ class _LegendValue extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
-        Text(
-          '$label: ',
-          style: theme.labelSmall?.copyWith(color: palette.textSecondary),
-        ),
-        Text(
-          value,
-          style: SureMoney.tabular(
-            theme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+        Flexible(
+          child: Text.rich(
+            TextSpan(
+              text: '$label · ',
+              style: theme.labelSmall?.copyWith(color: palette.textSecondary),
+              children: [
+                TextSpan(
+                  text: value,
+                  style: SureMoney.tabular(
+                    theme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
