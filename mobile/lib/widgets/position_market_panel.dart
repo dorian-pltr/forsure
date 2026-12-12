@@ -22,9 +22,11 @@ class PositionMarketPanel extends StatefulWidget {
     required this.service,
     required this.accessToken,
     required this.hidden,
+    this.accountId,
   });
 
   final String securityId, currency;
+  final String? accountId;
   final SecurityMarketService service;
   final Future<String?> Function() accessToken;
   final bool hidden;
@@ -86,8 +88,9 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
       if (!refresh) _quotes = null;
     });
     try {
-      final cached = await widget.service
-          .cachedQuotes(widget.securityId, widget.currency, start, end);
+      final cached = await widget.service.cachedQuotes(
+          widget.securityId, widget.currency, start, end,
+          accountId: widget.accountId);
       if (!current()) return;
       if (cached != null) setState(() => _quotes = cached);
       final token = await widget.accessToken();
@@ -95,7 +98,7 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
       if (token == null) throw StateError('Session unavailable');
       final quotes = await widget.service.quotes(
           widget.securityId, widget.currency, start, end, token,
-          forceRefresh: refresh);
+          forceRefresh: refresh, accountId: widget.accountId);
       if (current()) setState(() => _quotes = quotes);
     } catch (_) {
       if (current()) setState(() => _failed = true);

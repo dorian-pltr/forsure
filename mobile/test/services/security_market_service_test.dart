@@ -87,6 +87,73 @@ void main() {
     expect(result.points.map((quote) => quote.price), [40, 43]);
   });
 
+  test('uses one wallet history when preferred quote coverage is incomplete',
+      () async {
+    final cache = CacheRepository(persistence: MemoryCachePersistence());
+    final requests = <String>[];
+    final service = SecurityMarketService(MockClient((request) async {
+      requests.add(request.url.path);
+      if (request.url.path == '/api/v1/holdings') {
+        final query = request.url.queryParameters;
+        expect(query, containsPair('account_id', 'ledger'));
+        expect(query, containsPair('security_id', 'demo'));
+        expect(query, containsPair('portfolio_view', 'history'));
+        expect(query, containsPair('start_date', '2026-01-01'));
+        expect(query, containsPair('end_date', '2026-01-10'));
+        return http.Response(
+            jsonEncode({
+              'holdings': [
+                for (var day = 1; day <= 10; day++)
+                  {
+                    'date': '2026-01-${day.toString().padLeft(2, '0')}',
+                    'qty': '1',
+                    'price': '${90 + day}',
+                    'currency': 'EUR',
+                    'security': {'id': 'demo'},
+                  },
+              ],
+              'pagination': {'total_pages': 1},
+            }),
+            200);
+      }
+      expect(request.url.path, '/api/v1/security_prices');
+      expect(request.url.queryParameters, containsPair('currency', 'EUR'));
+      return prices([quote('2026-01-10', '999')]);
+    }), cache);
+
+    final result = await service.quotes('demo', 'EUR', start, end, 'token',
+        accountId: 'ledger');
+    expect(result.currency, 'EUR');
+    expect(result.points.length, 10);
+    expect(result.points.first, (date: DateTime.utc(2026, 1, 1), price: 91.0));
+    expect(result.points.last, (date: end, price: 100.0));
+    expect(
+        (await service.cachedQuotes('demo', 'EUR', start, end,
+                accountId: 'ledger'))!
+            .points,
+        result.points);
+    expect(await service.cachedQuotes('demo', 'EUR', start, end), isNull);
+    expect(requests, ['/api/v1/security_prices', '/api/v1/holdings']);
+  });
+
+  test('does not read wallet history when direct quotes cover the period',
+      () async {
+    final shortEnd = DateTime.utc(2026, 1, 2);
+    final requests = <String>[];
+    final service = SecurityMarketService(MockClient((request) async {
+      requests.add(request.url.path);
+      return prices([
+        quote('2026-01-01', '90'),
+        quote('2026-01-02', '100'),
+      ]);
+    }), CacheRepository(persistence: MemoryCachePersistence()));
+
+    final result = await service.quotes('demo', 'EUR', start, shortEnd, 'token',
+        accountId: 'ledger');
+    expect(result.points.length, 2);
+    expect(requests, ['/api/v1/security_prices']);
+  });
+
   test('discards a response started under a previous cache scope', () async {
     final cache = CacheRepository(persistence: MemoryCachePersistence());
     final request = Completer<void>();

@@ -36,22 +36,24 @@ class SecurityMarketService {
 
   int get generation => _cache.generation;
 
-  String _quoteKey(
-          String securityId, String currency, DateTime start, DateTime end) =>
-      'security:quote-series:$securityId:$currency:${isoDay(start)}:${isoDay(end)}';
+  String _quoteKey(String securityId, String currency, DateTime start,
+          DateTime end, String? accountId) =>
+      'security:quote-series-v2:$securityId:$currency:${accountId ?? 'market'}:${isoDay(start)}:${isoDay(end)}';
 
   Future<SecurityQuoteSeries?> cachedQuotes(
-      String securityId, String currency, DateTime start, DateTime end) async {
+      String securityId, String currency, DateTime start, DateTime end,
+      {String? accountId}) async {
     final session = generation;
-    final snapshot = await _cache
-        .read(_quoteKey(securityId, currency, start, end), allowExpired: true);
+    final snapshot = await _cache.read(
+        _quoteKey(securityId, currency, start, end, accountId),
+        allowExpired: true);
     if (generation != session || snapshot?.payload is! List) return null;
     return _decodeQuotes(snapshot!.payload, securityId, currency, start, end);
   }
 
   Future<SecurityQuoteSeries> quotes(String securityId, String currency,
       DateTime start, DateTime end, String token,
-      {bool forceRefresh = false}) async {
+      {bool forceRefresh = false, String? accountId}) async {
     final preferredCurrency = currency.toUpperCase();
     final session = generation;
     final reader =
@@ -64,7 +66,7 @@ class SecurityMarketService {
       'carried_forward': 'false',
     };
     return _cache.fetchAndCache(
-      _quoteKey(securityId, currency, start, end),
+      _quoteKey(securityId, currency, start, end, accountId),
       fetcher: () async {
         final preferred = await reader.list('security_prices', {
           ...filters,
@@ -72,6 +74,38 @@ class SecurityMarketService {
         });
         final series =
             _decodeQuotes(preferred, securityId, preferredCurrency, start, end);
+        final expectedDays = end.difference(start).inDays + 1;
+        if (accountId != null && series.points.length < expectedDays) {
+          try {
+            final holdings = await reader.list('holdings', {
+              'account_id': accountId,
+              'security_id': securityId,
+              'portfolio_view': 'history',
+              'start_date': isoDay(start),
+              'end_date': isoDay(end),
+            });
+            final fallback = [
+              for (final row in holdings)
+                {
+                  'date': row['date'],
+                  'price_amount': row['price'],
+                  'currency': row['currency'],
+                  'security': row['security'],
+                  'carried_forward': false,
+                  'provisional': false,
+                },
+            ];
+            final fallbackSeries = _decodeQuotes(
+                fallback, securityId, preferredCurrency, start, end);
+            if (fallbackSeries.currency == preferredCurrency &&
+                fallbackSeries.points.length > series.points.length) {
+              return fallback;
+            }
+          } on Exception catch (_) {
+            // Provider closing prices remain usable when the positions-only
+            // fallback is unavailable or incomplete.
+          }
+        }
         if (series.currency == preferredCurrency && series.points.isNotEmpty) {
           return preferred;
         }

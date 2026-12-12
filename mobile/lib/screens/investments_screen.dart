@@ -1398,6 +1398,26 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final totalQtyStr = q == null ? '—' : quantity(q.toString());
     final palette = SureColors.of(detailContext).palette;
 
+    String? marketAccountId(String securityId) {
+      HoldingLot? selected;
+      var largestValue = -1.0;
+      for (final lot in g.lots) {
+        if (lot.wallet.account.accountType != 'crypto' ||
+            lot.holding.securityId != securityId ||
+            lot.holding.currency != c) {
+          continue;
+        }
+        final value =
+            moneyValue(lot.holding.amountDecimal ?? lot.holding.amount)?.abs() ??
+                0.0;
+        if (value > largestValue) {
+          selected = lot;
+          largestValue = value;
+        }
+      }
+      return selected?.wallet.account.id;
+    }
+
     Widget kpiTile(String label, String val) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
@@ -1569,6 +1589,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 service: _service.securityMarket,
                 accessToken: _auth.getValidAccessToken,
                 hidden: hidden,
+                accountId: marketAccountId(id),
               ),
             ],
             const SizedBox(height: SureSpacing.lg),
