@@ -1903,9 +1903,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         Builder(builder: (context) {
           final items = e.value..sort((a, b) => b.value.compareTo(a.value));
           final total = items.fold(0.0, (n, r) => n + r.value);
-          final dates = _valuationDates(
-              items.expand((item) => item.lots).map(
-                  (lot) => lot.holding.priceDate ?? lot.holding.date), l);
           if (total <= 0) return const SizedBox.shrink();
           const colors = [
             Color(0xff396bd4),
@@ -1965,8 +1962,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               },
             ),
             const SizedBox(height: SureSpacing.lg),
-            if (dates != null)
-              Text(dates, textAlign: TextAlign.center, style: cashStyle),
             SureListGroup(children: [
               for (var i = 0; i < items.length; i++)
                 SureListRow(
