@@ -19,6 +19,7 @@ class _ProjectionAccounts extends AccountsProvider {
       name: 'Portfolio',
       currency: 'EUR',
       balance: '8000',
+      cashBalanceCents: 200000,
       classification: 'asset',
       accountType: 'investment',
     ),
@@ -186,6 +187,8 @@ void main() {
     await tester.scrollUntilVisible(capital, 170);
     await tester.tap(capital);
     await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'Patrimoine investi · 6\s000')),
+        findsOneWidget);
     await tester.tap(find.textContaining('Patrimoine net total ·'));
     await tester.pumpAndSettle();
     expect(find.text('Patrimoine net total'), findsOneWidget);
