@@ -399,7 +399,6 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                   decoration: InputDecoration(
                     labelText: l.transactionEditCategoryLabel,
                     prefixIcon: const Icon(Icons.category),
-                    helperText: l.transactionEditCategoryHelper,
                   ),
 
                   items: _categoryItems(categoriesProvider.categories),
@@ -417,7 +416,6 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                   decoration: InputDecoration(
                     labelText: l.transactionEditMerchantLabel,
                     prefixIcon: const Icon(Icons.storefront),
-                    helperText: l.transactionEditMerchantHelper,
                   ),
 
                   items: _merchantItems(merchantsProvider.merchants),

@@ -428,13 +428,6 @@ class _TransactionSplitScreenState extends State<TransactionSplitScreen> {
               ),
             ),
             const SizedBox(height: SureSpacing.lg),
-            Text(
-              l.splitEditorAmountHelper,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: palette.textSecondary,
-              ),
-            ),
-            const SizedBox(height: SureSpacing.lg),
             for (var i = 0; i < _rows.length; i++) ...[
               _buildRow(i, _rows[i], hidden: hidden),
               const SizedBox(height: SureSpacing.lg),
@@ -525,6 +518,11 @@ class _TransactionSplitScreenState extends State<TransactionSplitScreen> {
             keyboardType: const TextInputType.numberWithOptions(
               decimal: true,
               signed: true,
+            ),
+            suffixIcon: Tooltip(
+              key: Key('split-amount-help-$index'),
+              message: l.splitEditorAmountHelper,
+              child: const Icon(Icons.info_outline, size: 18),
             ),
             validator: _validateAmount,
             autovalidateMode: AutovalidateMode.onUserInteraction,

@@ -382,7 +382,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                             labelText: '${l.transactionFormAmountLabel} *',
                             prefixIcon: const Icon(Icons.attach_money),
                             suffixText: widget.account.currency,
-                            helperText: l.transactionFormAmountHelper,
                           ),
                           validator: _validateAmount,
                         ),
@@ -418,7 +417,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                             decoration: InputDecoration(
                               labelText: l.transactionFormDateLabel,
                               prefixIcon: const Icon(Icons.calendar_today),
-                              helperText: l.transactionFormDateHelper,
                             ),
                             onTap: _selectDate,
                           ),
@@ -430,7 +428,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                             decoration: InputDecoration(
                               labelText: l.transactionFormNameLabel,
                               prefixIcon: const Icon(Icons.label),
-                              helperText: l.transactionFormNameHelper,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -457,7 +454,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                 decoration: InputDecoration(
                                   labelText: l.transactionFormCategoryLabel,
                                   prefixIcon: const Icon(Icons.category),
-                                  helperText: l.transactionFormCategoryHelper,
                                 ),
 
                                 items: [

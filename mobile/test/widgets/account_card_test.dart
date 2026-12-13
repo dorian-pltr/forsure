@@ -16,7 +16,7 @@ void main() {
     PreferencesService.resetForTest();
   });
 
-  Account account(String classification) => Account(
+  Account account(String classification, {DateTime? balanceDate}) => Account(
         id: '1',
         name: 'Test account',
         balance: 'USD 100.00',
@@ -24,6 +24,7 @@ void main() {
         accountType:
             classification == 'liability' ? 'credit_card' : 'depository',
         classification: classification,
+        balanceDate: balanceDate,
       );
 
   Future<void> pump(WidgetTester tester, Account a) async {
@@ -57,5 +58,17 @@ void main() {
     await pump(tester, account('asset'));
     final balance = tester.widget<Text>(find.text(r'$100.00'));
     expect(balance.style?.color, isNot(SureTokens.light.destructive));
+    expect(find.text('USD'), findsNothing);
+  });
+
+  testWidgets('valuation date remains visible without a currency fallback',
+      (tester) async {
+    await pump(
+      tester,
+      account('asset', balanceDate: DateTime(2026, 12, 11)),
+    );
+
+    expect(find.textContaining('As of '), findsOneWidget);
+    expect(find.text('USD'), findsNothing);
   });
 }

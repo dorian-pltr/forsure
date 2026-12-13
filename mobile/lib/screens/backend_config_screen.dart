@@ -247,55 +247,7 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
                       ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  l.backendConfigSubtitle,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                  textAlign: TextAlign.center,
-                ),
                 const SizedBox(height: 48),
-
-                // Info box
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.info_outline, color: colorScheme.primary),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              l.backendConfigExampleUrlsLabel,
-                              style: TextStyle(
-                                color: colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        '• https://demo.sure.am\n'
-                        '• https://your-domain.com\n'
-                        '• http://localhost:3000',
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontFamily: 'Geist Mono',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
 
                 // Error Message
                 if (_errorMessage != null)
@@ -376,17 +328,6 @@ class _BackendConfigScreenState extends State<BackendConfigScreen> {
                           child: SureSpinner(),
                         )
                       : Text(l.backendConfigContinueButton),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Info text
-                Text(
-                  l.backendConfigChangeHint,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                  textAlign: TextAlign.center,
                 ),
               ],
             ),

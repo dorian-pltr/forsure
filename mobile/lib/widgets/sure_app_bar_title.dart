@@ -5,10 +5,10 @@ import '../l10n/app_localizations.dart';
 import '../theme/sure_colors.dart';
 import 'sure_spinner.dart';
 
-/// Standard AppBar title with a subtle data-freshness subtitle underneath.
+/// Standard AppBar title with operational status only when it needs attention.
 ///
-/// Renders only [title] when neither [isRefreshing] nor [updatedAt] is active,
-/// keeping layout and existing widget tests clean before the first load.
+/// Fresh cache timestamps stay out of the title. Loading, stale data and refresh
+/// failures remain visible; domain dates belong in the content itself.
 class SureAppBarTitle extends StatelessWidget {
   const SureAppBarTitle({
     super.key,
@@ -66,12 +66,14 @@ class SureAppBarTitle extends StatelessWidget {
     final hasError = refreshFailed && !isRefreshing;
     final status = hasError
         ? l.refreshFailed
-        : formatFreshness(
-            context,
-            updatedAt: updatedAt,
-            isRefreshing: isRefreshing,
-            refreshingLabel: refreshingLabel,
-          );
+        : (isRefreshing || isStale)
+            ? formatFreshness(
+                context,
+                updatedAt: updatedAt,
+                isRefreshing: isRefreshing,
+                refreshingLabel: refreshingLabel,
+              )
+            : null;
     final subtitle = [
       if (contextLabel != null) contextLabel,
       if (status != null) status

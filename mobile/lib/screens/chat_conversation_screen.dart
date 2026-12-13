@@ -514,25 +514,6 @@ class _MessageBubble extends StatelessWidget {
                             return Image.asset(config.uri.toString());
                           },
                         ),
-                      if (message.toolCalls != null &&
-                          message.toolCalls!.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Wrap(
-                            spacing: 4,
-                            runSpacing: 4,
-                            children: message.toolCalls!.map((toolCall) {
-                              return Chip(
-                                label: Text(
-                                  toolCall.functionName,
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                                padding: EdgeInsets.zero,
-                                visualDensity: VisualDensity.compact,
-                              );
-                            }).toList(),
-                          ),
-                        ),
                     ],
                   ),
                 ),

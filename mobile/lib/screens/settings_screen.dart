@@ -639,7 +639,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.system_update_outlined),
             title: Text(l.settingsCheckForUpdates),
-            subtitle: Text(l.settingsCheckForUpdatesSubtitle),
             trailing: _isCheckingForUpdate
                 ? const SizedBox(
                     width: 20,
@@ -653,13 +652,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.chat_bubble_outline),
             title: Text(l.settingsContactUs),
-            subtitle: Text(
-              'https://discord.com/invite/36ZGBsxYEK',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                decoration: TextDecoration.underline,
-              ),
-            ),
             onTap: () => _launchContactUrl(context),
           ),
 
@@ -669,7 +661,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: ListTile(
               leading: const Icon(Icons.bug_report),
               title: Text(l.settingsDebugLogs),
-              subtitle: Text(l.settingsDebugLogsSubtitle),
               onTap: () {
                 Navigator.push(
                   context,

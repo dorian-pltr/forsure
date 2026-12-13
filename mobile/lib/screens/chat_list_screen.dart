@@ -306,24 +306,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         subtitle: chat.lastMessageAt != null
                             ? Text(_formatDateTime(chat.lastMessageAt!))
                             : null,
-                        trailing: chat.messageCount != null && !_isSelectionMode
-                            ? Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: colorScheme.secondaryContainer,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  '${chat.messageCount}',
-                                  style: TextStyle(
-                                    color: colorScheme.onSecondaryContainer,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              )
-                            : null,
                         onTap: () async {
                           if (_isSelectionMode) {
                             _toggleChatSelection(chat.id);

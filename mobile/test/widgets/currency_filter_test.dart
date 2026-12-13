@@ -34,13 +34,15 @@ void main() {
     await pump(tester, selected: const {}, onChanged: (_) {});
     expect(find.byType(SureChip), findsNWidgets(4)); // All + 3 currencies
     expect(find.text('All'), findsOneWidget);
+    expect(find.text('EUR'), findsOneWidget);
+    expect(find.text('EUR (€)'), findsNothing);
   });
 
   testWidgets('selecting a currency reports just that currency',
       (tester) async {
     Set<String>? latest;
     await pump(tester, selected: const {}, onChanged: (s) => latest = s);
-    await tester.tap(find.text('EUR (€)'));
+    await tester.tap(find.text('EUR'));
     expect(latest, {'EUR'});
   });
 

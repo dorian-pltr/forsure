@@ -361,9 +361,6 @@ class RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
                               title: _uncategorizedOnly
                                   ? l.recentTransactionsNoUncategorized
                                   : l.recentTransactionsEmpty,
-                              detail: _uncategorizedOnly
-                                  ? null
-                                  : l.recentTransactionsPullToRefresh,
                             ),
             ),
         ],

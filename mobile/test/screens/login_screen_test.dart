@@ -81,6 +81,15 @@ void main() {
     expect(find.text('or'), findsNothing);
   });
 
+  testWidgets('keeps backend configuration in the settings icon only',
+      (tester) async {
+    await pumpLogin(tester, const []);
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Backend Settings'), findsOneWidget);
+    expect(find.text('Sure server URL:'), findsNothing);
+  });
+
   testWidgets('falls back to Google when the provider list is unavailable',
       (tester) async {
     await pumpLogin(tester, null);

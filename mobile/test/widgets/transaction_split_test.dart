@@ -266,6 +266,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      const amountHelp =
+          'Enter amounts in the same direction as the original transaction. Use a minus sign for a part that goes the other way.';
+      expect(find.text(amountHelp), findsNothing);
+      expect(find.byTooltip(amountHelp), findsNWidgets(2));
       expect(find.text('Costco'), findsWidgets);
       expect(_remaining(tester), r'$100.00');
       expect(_saveEnabled(tester), isFalse);

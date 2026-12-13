@@ -42,7 +42,6 @@ class MoreScreen extends StatelessWidget {
                 SureListRow(
                   leading: _iconBadge(context, Icons.calendar_month),
                   title: l.moreCalendar,
-                  subtitle: l.moreCalendarSubtitle,
                   showChevron: true,
                   onTap: () {
                     Navigator.push(
@@ -56,7 +55,6 @@ class MoreScreen extends StatelessWidget {
                 SureListRow(
                   leading: _iconBadge(context, Icons.insights),
                   title: l.moreCashFlow,
-                  subtitle: l.moreCashFlowSubtitle,
                   showChevron: true,
                   onTap: () {
                     Navigator.push(
@@ -70,7 +68,6 @@ class MoreScreen extends StatelessWidget {
                 SureListRow(
                   leading: _iconBadge(context, Icons.auto_graph),
                   title: l.moreProjections,
-                  subtitle: l.moreProjectionsSubtitle,
                   showChevron: true,
                   onTap: () {
                     Navigator.push(
@@ -84,7 +81,6 @@ class MoreScreen extends StatelessWidget {
                 SureListRow(
                   leading: _iconBadge(context, Icons.percent),
                   title: l.moreFees,
-                  subtitle: l.moreFeesSubtitle,
                   showChevron: true,
                   onTap: () {
                     Navigator.push(

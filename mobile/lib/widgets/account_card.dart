@@ -127,13 +127,15 @@ class AccountCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                balanceCaption ?? account.currency,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+              if (balanceCaption != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  balanceCaption,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ],

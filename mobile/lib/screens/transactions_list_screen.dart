@@ -587,9 +587,6 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                               title: allTransactions.isEmpty
                                   ? l.transactionsListNoTransactionsYet
                                   : l.transactionsListNoCategoryMatch,
-                              detail: allTransactions.isEmpty
-                                  ? l.transactionsListEmptyAddFirst
-                                  : null,
                             ),
             )
           else
