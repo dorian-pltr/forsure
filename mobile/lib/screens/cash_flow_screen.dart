@@ -327,7 +327,7 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
                       value: CashFlowSide.income, label: l.cashFlowIncome),
                 ],
               ),
-              const SizedBox(height: SureSpacing.xl),
+              const SizedBox(height: SureSpacing.lg),
               _CategoryBreakdown(
                 report: report,
                 side: _side,

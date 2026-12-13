@@ -113,9 +113,11 @@ A screen should normally read in this order:
 - Right-aligned value columns must fill their allocated width before applying
   `CrossAxisAlignment.end`; a loose flexible column can otherwise shrink around
   its content and leave the values visibly misaligned with the row affordance.
-- Filters that follow the same tab selector use the same top spacing on every
-  tab. Put that spacing in the surrounding layout rather than adjusting filters
-  independently by eye.
+- Top-level tabbed screens (`Investissements`, `Projections`, `Frais`) use
+  `SureSpacing.sm` (6 pt) above the `SureSegmentedControl` and a single
+  `SureSpacing.lg` (12 pt) gap between the `SureSegmentedControl` and the
+  filters or controls below it. Do not stack an extra top `SliverPadding`
+  below the selector; every tab shares the same single gap.
 
 ## Financial meaning
 

@@ -889,6 +889,9 @@ void main() {
     await tester.pumpAndSettle();
     final performanceGap = filterGap('Portefeuille');
 
+    // Single SureSpacing.lg (12 pt) gap below the tab selector, without a
+    // stacked top SliverPadding.
+    expect(positionsGap, inInclusiveRange(12.0, 15.0));
     expect(allocationGap, closeTo(positionsGap, 0.01));
     // Performance's nested controls report a two-point metric difference even
     // though both filter rows use the same structural padding.

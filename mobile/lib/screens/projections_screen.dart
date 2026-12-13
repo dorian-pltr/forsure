@@ -555,7 +555,7 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: SureSpacing.md),
+                const SizedBox(height: SureSpacing.lg),
                 ScenarioControls(
                   editor: _editor,
                   footer: !hidden && difference != null && difference != 0

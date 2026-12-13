@@ -470,14 +470,17 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(SureSpacing.xl,
-                            SureSpacing.xs, SureSpacing.xl, SureSpacing.lg),
+                            SureSpacing.sm, SureSpacing.xl, SureSpacing.lg),
                         child: _viewSelector(l),
                       ),
                     ),
                     if (_view == _View.positions)
                       SliverToBoxAdapter(child: _positionControls(l)),
                     SliverPadding(
-                      padding: _scrollPadding(SureSpacing.xl),
+                      padding: _scrollPadding(
+                        SureSpacing.xl,
+                        top: _view == _View.positions ? SureSpacing.xl : 0,
+                      ),
                       sliver: SliverList.list(
                         children: switch (_view) {
                           _View.allocation =>
@@ -505,8 +508,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     );
   }
 
-  EdgeInsets _scrollPadding(double inset) => EdgeInsets.fromLTRB(
-      inset, inset, inset, inset + MediaQuery.paddingOf(context).bottom);
+  EdgeInsets _scrollPadding(double inset, {double? top}) => EdgeInsets.fromLTRB(
+      inset, top ?? inset, inset, inset + MediaQuery.paddingOf(context).bottom);
 
   Widget _viewSelector(AppLocalizations l) {
     final tabs = [
@@ -839,12 +842,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Widget _positionControls(AppLocalizations l) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        SureSpacing.xl,
-        SureSpacing.xl,
-        SureSpacing.xl,
-        0,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: SureSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
