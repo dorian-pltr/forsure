@@ -1,0 +1,1 @@
+Investments, projections, fees, forms and settings are cleaner and more consistent. Repeated dates, values and helper text are gone; charts reveal point details on selection, while estimates and partial-coverage warnings remain accessible.
