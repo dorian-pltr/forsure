@@ -33,6 +33,7 @@ import 'package:sure_mobile/widgets/sure_gain_badge.dart';
 import 'package:sure_mobile/widgets/sure_time_series_chart.dart';
 import 'package:sure_mobile/widgets/sure_chart_periods.dart';
 import 'package:sure_mobile/widgets/sure_refresh_scroll_view.dart';
+import 'package:sure_mobile/widgets/sure_segmented_control.dart';
 import 'package:sure_mobile/widgets/position_market_panel.dart';
 
 class _Auth extends AuthProvider {
@@ -828,7 +829,15 @@ void main() {
     final service = _Fixtures();
     addTearDown(service.close);
     await _pumpInvestments(tester, service);
-    await _choosePerformanceFilter(tester, 'Regroupement', 'Par portefeuille');
+    await tester.tap(find.byTooltip('Regroupement'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byWidgetPredicate(
+      (widget) =>
+          widget is CheckedPopupMenuItem &&
+          widget.child is Text &&
+          (widget.child as Text).data == 'Par portefeuille',
+    ));
+    await tester.pumpAndSettle();
 
     final card = find.ancestor(
       of: find.text('Portefeuille démo'),
@@ -865,16 +874,21 @@ void main() {
     addTearDown(service.close);
     await _pumpInvestments(tester, service);
 
-    final positionsTop = tester.getRect(find.byTooltip('Regroupement')).top;
+    final selector = find.byType(SureSegmentedControl);
+    double filterGap(String tooltip) =>
+        tester.getRect(find.byTooltip(tooltip)).top -
+        tester.getRect(selector).bottom;
+
+    final positionsGap = filterGap('Regroupement');
     await tester.tap(find.text('Répartition'));
     await tester.pumpAndSettle();
-    final allocationTop = tester.getRect(find.byTooltip('Regroupement')).top;
+    final allocationGap = filterGap('Regroupement');
     await tester.tap(find.text('Performance').first);
     await tester.pumpAndSettle();
-    final performanceTop = tester.getRect(find.byTooltip('Portefeuille')).top;
+    final performanceGap = filterGap('Portefeuille');
 
-    expect(allocationTop, closeTo(positionsTop, 0.01));
-    expect(performanceTop, closeTo(positionsTop, 0.01));
+    expect(allocationGap, closeTo(positionsGap, 0.01));
+    expect(performanceGap, closeTo(positionsGap, 0.01));
   });
 
   testWidgets('multi-lot details retain wallet rows and tooltip-only period dates',
