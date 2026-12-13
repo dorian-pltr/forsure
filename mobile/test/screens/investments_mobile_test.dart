@@ -823,6 +823,60 @@ void main() {
         tester.getSize(badge).width, lessThan(tester.getSize(card).width / 2));
   });
 
+  testWidgets('group values and badges align with the trailing chevron',
+      (tester) async {
+    final service = _Fixtures();
+    addTearDown(service.close);
+    await _pumpInvestments(tester, service);
+    await _choosePerformanceFilter(tester, 'Regroupement', 'Par portefeuille');
+
+    final card = find.ancestor(
+      of: find.text('Portefeuille démo'),
+      matching: find.byType(SureCard),
+    );
+    final values = find.descendant(
+      of: card,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Column &&
+            widget.crossAxisAlignment == CrossAxisAlignment.end,
+      ),
+    );
+    expect(values, findsOneWidget);
+    final badge = find.descendant(
+      of: values,
+      matching: find.byType(SureGainBadge),
+    );
+    final value = find.descendant(of: values, matching: find.byType(Text));
+    final chevron = find.descendant(
+      of: card,
+      matching: find.byIcon(Icons.keyboard_arrow_down),
+    );
+    final expectedRight = tester.getRect(chevron).left - 5;
+
+    expect(tester.getRect(values).right, closeTo(expectedRight, 0.01));
+    expect(tester.getRect(badge).right, closeTo(expectedRight, 0.01));
+    expect(tester.getRect(value.first).right, closeTo(expectedRight, 0.01));
+  });
+
+  testWidgets('investment tabs align their filter rows at the same height',
+      (tester) async {
+    final service = _Fixtures();
+    addTearDown(service.close);
+    await _pumpInvestments(tester, service);
+
+    final positionsTop = tester.getRect(find.byTooltip('Regroupement')).top;
+    await tester.tap(find.text('Répartition'));
+    await tester.pumpAndSettle();
+    final allocationTop = tester.getRect(find.byTooltip('Regroupement')).top;
+    await tester.tap(find.text('Performance').first);
+    await tester.pumpAndSettle();
+    final performanceTop = tester.getRect(find.byTooltip('Portefeuille')).top;
+
+    expect(allocationTop, closeTo(positionsTop, 0.01));
+    expect(performanceTop, closeTo(positionsTop, 0.01));
+  });
+
   testWidgets('multi-lot details retain wallet rows and tooltip-only period dates',
       (tester) async {
     final service = _MultiLotFixtures();

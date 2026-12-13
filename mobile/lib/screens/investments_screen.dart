@@ -794,7 +794,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           ),
           if (currency != null && value != null) ...[
             const SizedBox(width: SureSpacing.sm),
-            Flexible(
+            Expanded(
               flex: 6,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -839,7 +839,12 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Widget _positionControls(AppLocalizations l) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: SureSpacing.xl),
+      padding: const EdgeInsets.fromLTRB(
+        SureSpacing.xl,
+        SureSpacing.xl,
+        SureSpacing.xl,
+        0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

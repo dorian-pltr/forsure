@@ -110,6 +110,12 @@ A screen should normally read in this order:
   the summary. Preserve genuine multi-account and multi-wallet breakdowns.
 - Merge a KPI with its alert when both contain the same subject and percentage.
   Keep the alert's semantic color and accessibility.
+- Right-aligned value columns must fill their allocated width before applying
+  `CrossAxisAlignment.end`; a loose flexible column can otherwise shrink around
+  its content and leave the values visibly misaligned with the row affordance.
+- Filters that follow the same tab selector use the same top spacing on every
+  tab. Put that spacing in the surrounding layout rather than adjusting filters
+  independently by eye.
 
 ## Financial meaning
 
