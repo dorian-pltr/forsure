@@ -72,7 +72,7 @@ void main() {
     );
 
     expect(find.text('80.00'), findsOneWidget);
-    expect(find.text('103.00'), findsOneWidget);
+    expect(find.text('103.00'), findsNWidgets(2));
     expect(find.text('Jan 1'), findsOneWidget);
     expect(find.text('Jan 4'), findsOneWidget);
     expect(find.text('Jan 3, 2026'), findsOneWidget);

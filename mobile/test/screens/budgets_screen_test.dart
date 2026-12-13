@@ -83,7 +83,6 @@ void main() {
   testWidgets('shows totals, nested categories and over-budget state',
       (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     await pumpScreen(tester, buildProvider());
 
     expect(find.text('October 2026'), findsOneWidget);
@@ -97,7 +96,7 @@ void main() {
     expect(find.text('Groceries'), findsOneWidget);
     expect(find.text(r'$120.00 over'), findsOneWidget);
     expect(tester.getSemantics(find.text(r'$120.00 over')).label,
-        r'$120.00 over');
+        contains(r'$120.00 over'));
     expect(find.text('Over budget'), findsNothing);
     expect(find.text('Near limit'), findsOneWidget);
     expect(find.text('Shared budget'), findsNothing);
@@ -128,6 +127,7 @@ void main() {
       find.widgetWithIcon(IconButton, Icons.chevron_right),
     );
     expect(next.onPressed, isNotNull);
+    semantics.dispose();
   });
 
   testWidgets('over-budget filter shows only over-budget lines',

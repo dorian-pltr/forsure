@@ -49,7 +49,6 @@ void main() {
   testWidgets('keeps the legend without repeating point values at rest',
       (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     await _pumpChart(tester);
 
     expect(find.text('Current'), findsOneWidget);
@@ -58,12 +57,12 @@ void main() {
     expect(find.textContaining('%'), findsNothing);
     expect(find.textContaining('€'), findsNothing);
     expect(find.text('Lost to fees: €400'), findsNothing);
+    semantics.dispose();
   });
 
   testWidgets('shows values for the selected or scrubbed point only',
       (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     await _pumpChart(tester);
 
     final plot = tester.getRect(_plot());
@@ -96,5 +95,6 @@ void main() {
     expect(find.textContaining('€'), findsNothing);
     expect(find.text('Current'), findsOneWidget);
     expect(find.text('Target'), findsOneWidget);
+    semantics.dispose();
   });
 }

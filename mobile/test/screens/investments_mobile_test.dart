@@ -1065,7 +1065,12 @@ void main() {
 
     final empty = DateTimeRange(
         start: DateTime.utc(2001), end: DateTime.utc(2001, 1, 30));
-    await tester.pumpWidget(panel(service, empty));
+    final emptyService = InvestmentsService(
+        client: MockClient((_) async => http.Response(
+            jsonEncode({'security_prices': <Map<String, dynamic>>[]}), 200)),
+        cache: CacheRepository(persistence: MemoryCachePersistence()));
+    addTearDown(emptyService.close);
+    await tester.pumpWidget(panel(emptyService, empty));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('position-price-plot')), findsNothing);
     expect(find.text(rangeText(empty)), findsOneWidget);

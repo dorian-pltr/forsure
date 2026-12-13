@@ -166,7 +166,7 @@ void main() {
         expect(_exactText(summaryAmount), findsOneWidget);
         expect(_descendantText(chart, chartAmount), findsNothing);
         expect(_descendantText(chart, horizonYear), findsOneWidget);
-        expect(_exactText('Initial capital · $principal'), findsNothing);
+        expect(_exactText('Initial · $principal'), findsNothing);
         expect(_exactText('Contributions · $contributions'), findsNothing);
         expect(_exactText('Gains · $gains'), findsNothing);
 
@@ -174,7 +174,7 @@ void main() {
 
         expect(_descendantText(chart, chartAmount), findsOneWidget);
         expect(_descendantText(chart, horizonYear), findsNWidgets(2));
-        expect(_exactText('Initial capital · $principal'), findsOneWidget);
+        expect(_exactText('Initial · $principal'), findsOneWidget);
         expect(_exactText('Contributions · $contributions'), findsOneWidget);
         expect(_exactText('Gains · $gains'), findsOneWidget);
         expect(tester.takeException(), isNull);

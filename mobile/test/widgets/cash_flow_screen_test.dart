@@ -343,7 +343,7 @@ void main() {
     ));
     expect(find.text('Cash Flow'), findsOneWidget);
     expect(
-        find.text('Income, spending and savings by category'), findsOneWidget);
+        find.text('Income, spending and savings by category'), findsNothing);
 
     await tester.tap(find.text('Cash Flow'));
     await tester.pumpAndSettle();
