@@ -9,6 +9,8 @@ Future<void> _pumpChart(
   WidgetTester tester,
   List<ChartPoint> points, {
   bool colorBySign = false,
+  DateTime? start,
+  DateTime? end,
 }) =>
     tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -18,6 +20,8 @@ Future<void> _pumpChart(
           formatValue: (value) => value.toStringAsFixed(2),
           colorBySign: colorBySign,
           plotKey: _plotKey,
+          start: start,
+          end: end,
         ),
       ),
     ));
@@ -53,6 +57,25 @@ void main() {
     await _selectFirstPoint(tester);
     expect(_paintedPlot(), blueLine);
     expect(find.text('Dec 31, 2025'), findsNWidgets(2));
+  });
+
+  testWidgets('resting chart retains requested date and price axes',
+      (tester) async {
+    await _pumpChart(
+      tester,
+      [
+        (date: DateTime(2026, 1, 2), value: 80),
+        (date: DateTime(2026, 1, 3), value: 103),
+      ],
+      start: DateTime(2026, 1),
+      end: DateTime(2026, 1, 4),
+    );
+
+    expect(find.text('80.00'), findsOneWidget);
+    expect(find.text('103.00'), findsOneWidget);
+    expect(find.text('Jan 1'), findsOneWidget);
+    expect(find.text('Jan 4'), findsOneWidget);
+    expect(find.text('Jan 3, 2026'), findsOneWidget);
   });
 
   testWidgets('return color follows the sign of the selected point',

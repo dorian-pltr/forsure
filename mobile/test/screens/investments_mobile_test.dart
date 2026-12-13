@@ -33,6 +33,7 @@ import 'package:sure_mobile/widgets/sure_gain_badge.dart';
 import 'package:sure_mobile/widgets/sure_time_series_chart.dart';
 import 'package:sure_mobile/widgets/sure_chart_periods.dart';
 import 'package:sure_mobile/widgets/sure_refresh_scroll_view.dart';
+import 'package:sure_mobile/widgets/position_market_panel.dart';
 
 class _Auth extends AuthProvider {
   @override
@@ -246,6 +247,92 @@ class _PartialFixtures extends _Fixtures {
   }
 }
 
+class _UnavailableFixtures extends _Fixtures {
+  @override
+  Future<PortfolioReport> report(List<InvestmentAccount> wallets, String token,
+      DateTime? start, DateTime end,
+      {bool Function()? cancelled}) async =>
+      PortfolioReport();
+}
+
+class _MultiLotFixtures extends _Fixtures {
+  @override
+  Future<List<InvestmentAccount>> positions(String token) async {
+    final demo = (await super.positions(token)).single;
+    final alpha = demo.positions!.firstWhere((p) => p.securityId == 'ALP');
+    return [
+      demo,
+      InvestmentAccount(
+          Account(
+              id: 'second',
+              name: 'Second wallet',
+              balance: '200',
+              currency: 'EUR',
+              accountType: 'investment'),
+          [
+            AccountHolding(
+                id: 'ALP-second',
+                securityId: 'ALP',
+                ticker: 'ALP',
+                securityName: alpha.securityName,
+                date: date,
+                quantity: '2',
+                averageCost: '90',
+                priceDate: date,
+                price: '100',
+                amount: '200',
+                currency: 'EUR')
+          ]),
+    ];
+  }
+}
+
+class _BalancedFixtures extends _Fixtures {
+  @override
+  Future<List<InvestmentAccount>> positions(String token) async {
+    final account = Account(
+        id: 'balanced',
+        name: 'Portefeuille équilibré',
+        balance: '500',
+        currency: 'EUR',
+        accountType: 'investment');
+    return [
+      InvestmentAccount(account, [
+        for (final ticker in ['ALP', 'BTC', 'ETH', 'NOVA', 'SOL'])
+          AccountHolding(
+              id: ticker,
+              securityId: ticker,
+              ticker: ticker,
+              securityName: ticker,
+              date: date,
+              quantity: '1',
+              averageCost: '90',
+              priceDate: date,
+              price: '100',
+              amount: '100',
+              currency: 'EUR')
+      ])
+    ];
+  }
+}
+
+class _MultiYearFixtures extends _Fixtures {
+  @override
+  Future<PortfolioReport> report(List<InvestmentAccount> wallets, String token,
+      DateTime? start, DateTime end,
+      {bool Function()? cancelled}) async {
+    final report =
+        await super.report(wallets, token, start, end, cancelled: cancelled);
+    final historical = DateTime.utc(2025, 12, 31);
+    if (start == null || !start.isAfter(historical)) {
+      for (final days in report.wallets.values) {
+        days.insert(0, ReturnDay(historical, 140000, 140000));
+      }
+    }
+    return report;
+  }
+}
+
 class _DatedPortfolio extends _Fixtures {
   _DatedPortfolio() : super(date: dayOf(DateTime.now()));
 
@@ -322,6 +409,45 @@ Future<void> _choosePerformanceFilter(
   await tester.tap(trigger);
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, choice));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _chooseExtraPeriod(WidgetTester tester, String choice) async {
+  final trigger = find.byTooltip('Autres périodes');
+  await tester.ensureVisible(trigger);
+  await tester.tap(trigger);
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(CheckedPopupMenuItem<int>, choice));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _choosePeriodShortcut(WidgetTester tester, String choice) async {
+  final periods = find.byType(SureChartPeriods<int>);
+  final shortcut = find.descendant(of: periods, matching: find.text(choice));
+  await tester.ensureVisible(shortcut);
+  await tester.tap(shortcut);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpInvestments(
+    WidgetTester tester, InvestmentsService service) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await loadPreviewFonts(tester);
+  SharedPreferences.setMockInitialValues({});
+  await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth()),
+        ChangeNotifierProvider<PrivacyProvider>(
+            create: (_) => PrivacyProvider(initialHidden: false))
+      ],
+      child: MaterialApp(
+          locale: const Locale('fr'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: SureTheme.light.copyWith(platform: TargetPlatform.iOS),
+          home: InvestmentsScreen(service: service))));
   await tester.pumpAndSettle();
 }
 
@@ -446,6 +572,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.requests, 2);
     expect(find.text('ALP'), findsOneWidget);
+  });
+
+  testWidgets('unavailable performance is explained once, not on every position',
+      (tester) async {
+    final service = _UnavailableFixtures();
+    addTearDown(service.close);
+    await _pumpInvestments(tester, service);
+
+    expect(find.text('Performance indisponible'), findsOneWidget);
+    final totalCard = find.ancestor(
+        of: find.text('Valeur des positions · EUR'),
+        matching: find.byType(SureCard));
+    expect(
+        find.descendant(
+            of: totalCard, matching: find.text('Performance indisponible')),
+        findsOneWidget);
+    expect(find.text('—'), findsNWidgets(2));
   });
 
   testWidgets('iOS pull stays visible until investment history is ready',
@@ -652,7 +795,7 @@ void main() {
     }
 
     await choice('Regroupement', 'Par type');
-    await choice('Période', '3 mois');
+    await _choosePeriodShortcut(tester, '3M');
     final card =
         find.ancestor(of: find.text('Crypto'), matching: find.byType(SureCard));
     final badge =
@@ -663,13 +806,75 @@ void main() {
     final format = service.date.year == last.year
         ? DateFormat.MMMd(l.localeName)
         : DateFormat.yMMMd(l.localeName);
-    expect(find.text('${format.format(service.date)} – ${format.format(last)}'),
-        findsOneWidget);
+    final dates = '${format.format(service.date)} – ${format.format(last)}';
+    expect(find.text(dates), findsNothing);
+    expect(find.descendant(of: card, matching: find.text(l.periodGain)),
+        findsNothing);
     expect(summary.label, l.chartEstimate);
     expect(summary.amount, isNull);
     expect(summary.percent, isNotNull);
+    expect(summary.note, contains(l.performanceObservedAccounts));
+    expect(summary.note, contains(dates));
+    await tester.longPress(badge);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(l.performanceObservedAccounts), findsOneWidget);
+    expect(find.textContaining(dates), findsOneWidget);
     expect(
         tester.getSize(badge).width, lessThan(tester.getSize(card).width / 2));
+  });
+
+  testWidgets('multi-lot details retain wallet rows and tooltip-only period dates',
+      (tester) async {
+    final service = _MultiLotFixtures();
+    addTearDown(service.close);
+    await _pumpInvestments(tester, service);
+    await tester.tap(find.text('ALP'));
+    await tester.pumpAndSettle();
+
+    final detailList = find.byKey(const ValueKey('position-detail-scroll'));
+    final l = AppLocalizations.of(tester.element(detailList));
+    final badges =
+        find.descendant(of: detailList, matching: find.byType(SureGainBadge));
+    expect(badges, findsNWidgets(2));
+    final unrealized = tester.widget<SureGainBadge>(badges.first);
+    final period = tester.widget<SureGainBadge>(badges.last);
+    final theme = Theme.of(tester.element(detailList)).textTheme;
+    expect(unrealized.style, theme.titleSmall);
+    expect(period.style, theme.titleSmall);
+    expect(period.note, contains(l.performancePartialReturn));
+    expect(find.text(l.unrealized), findsOneWidget);
+    expect(find.text(l.periodGain), findsOneWidget);
+    expect(find.text('Plus-value sur la période'), findsNothing);
+    final periodRow =
+        find.ancestor(of: badges.last, matching: find.byType(Wrap)).first;
+    final unrealizedRow =
+        find.ancestor(of: badges.first, matching: find.byType(Wrap)).first;
+    expect(tester.widget<Wrap>(periodRow).spacing,
+        tester.widget<Wrap>(unrealizedRow).spacing);
+    expect(tester.widget<Wrap>(periodRow).runSpacing,
+        tester.widget<Wrap>(unrealizedRow).runSpacing);
+    expect(find.descendant(of: periodRow, matching: find.textContaining('oct.')),
+        findsNothing);
+
+    final format = DateFormat.MMMd(l.localeName);
+    final dates =
+        '${format.format(service.date)} – ${format.format(service.date.add(const Duration(days: 4)))}';
+    expect(period.note, contains(dates));
+    await tester.longPress(badges.last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(l.performancePartialReturn), findsOneWidget);
+    expect(find.textContaining(dates), findsOneWidget);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    final detailScroll =
+        find.descendant(of: detailList, matching: find.byType(Scrollable));
+    await tester.scrollUntilVisible(
+        find.text('RÉPARTITION (2 PORTEFEUILLES)'), 150,
+        scrollable: detailScroll);
+    expect(find.text('Portefeuille démo'), findsOneWidget);
+    expect(find.text('Second wallet'), findsOneWidget);
   });
 
   testWidgets(
@@ -739,9 +944,11 @@ void main() {
     await tester.tap(details);
     await tester.pumpAndSettle();
     expect(find.textContaining('Jours rapprochés uniquement'), findsOneWidget);
-    expect(tester.widget<SureGainBadge>(
+    expect(
         find.descendant(of: find.byType(BottomSheet),
-            matching: find.byType(SureGainBadge))).amount, 30);
+            matching: find.byType(SureGainBadge)),
+        findsNothing);
+    expect(find.byType(SureGainBadge), findsOneWidget);
     Navigator.of(tester.element(details)).pop();
     await tester.pumpAndSettle();
 
@@ -762,6 +969,119 @@ void main() {
       findsOneWidget,
     );
   });
+  testWidgets('non-alert concentration keeps the compact Top 1 and Top 3 KPIs',
+      (tester) async {
+    final service = _BalancedFixtures();
+    addTearDown(service.close);
+    await _pumpInvestments(tester, service);
+    await tester.tap(find.text('Répartition'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Concentration'));
+    await tester.pumpAndSettle();
+
+    final card = find.ancestor(
+        of: find.text('Concentration'), matching: find.byType(SureCard));
+    expect(
+        find.descendant(of: card, matching: find.textContaining('Top 1 (ALP)')),
+        findsOneWidget);
+    expect(find.descendant(of: card, matching: find.textContaining('Top 3')),
+        findsOneWidget);
+    expect(find.descendant(of: card, matching: find.textContaining('représente')),
+        findsNothing);
+    expect(
+        find.descendant(
+            of: card, matching: find.byIcon(Icons.warning_amber_rounded)),
+        findsNothing);
+  });
+
+  testWidgets('civil-year section only appears for multiple calendar years',
+      (tester) async {
+    final service = _MultiYearFixtures();
+    addTearDown(service.close);
+    await _pumpInvestments(tester, service);
+    await tester.tap(find.text('Performance').first);
+    await tester.pumpAndSettle();
+    final l = AppLocalizations.of(tester.element(find.byType(InvestmentsScreen)));
+    final format = DateFormat.yMMMd(l.localeName);
+    final currentYearRange =
+        '${format.format(service.date)} – ${format.format(service.date.add(const Duration(days: 4)))}';
+    final historical = DateTime.utc(2025, 12, 31);
+    final historicalRange =
+        '${format.format(historical)} – ${format.format(historical)}';
+
+    await _choosePeriodShortcut(tester, 'Janv.');
+    expect(find.text('Années civiles'), findsNothing);
+    expect(find.text(currentYearRange), findsNothing);
+    expect(find.text(historicalRange), findsNothing);
+    await _chooseExtraPeriod(tester, 'Tout');
+    expect(find.text('Années civiles'), findsOneWidget);
+    expect(find.text(currentYearRange), findsOneWidget);
+    expect(find.text(historicalRange), findsOneWidget);
+  });
+
+  testWidgets('custom quote range is not duplicated around a rendered chart',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = _Fixtures();
+    addTearDown(service.close);
+    final today = dayOf(DateTime.now());
+    final range = DateTimeRange(
+        start: today.subtract(const Duration(days: 29)), end: today);
+
+    Widget panel(InvestmentsService source, DateTimeRange dates) => MaterialApp(
+        locale: const Locale('fr'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: SureTheme.light,
+        home: Scaffold(
+            body: PositionMarketPanel(
+                securityId: 'ALP',
+                currency: 'EUR',
+                service: source.securityMarket,
+                accessToken: () async => 'fixture',
+                hidden: false,
+                range: dates,
+                selectedDays: null,
+                onRangeChanged: (_, __) {})));
+
+    await tester.pumpWidget(panel(service, range));
+    await tester.pumpAndSettle();
+    final chart = find.byType(SureTimeSeriesChart);
+    final l = AppLocalizations.of(tester.element(chart));
+    final fullDate = DateFormat.yMMMd(l.localeName);
+    String rangeText(DateTimeRange dates) =>
+        '${fullDate.format(dates.start)} – ${fullDate.format(dates.end)}';
+    expect(find.byKey(const ValueKey('position-price-plot')), findsOneWidget);
+    expect(find.text(rangeText(range)), findsNothing);
+    expect(find.text(l.positionPriceLow), findsNothing);
+    expect(find.text(l.positionPriceHigh), findsNothing);
+    final tick = range.start.year == range.end.year
+        ? DateFormat.MMMd(l.localeName)
+        : fullDate;
+    expect(find.text(tick.format(range.start)), findsOneWidget);
+    expect(find.text(tick.format(range.end)), findsOneWidget);
+
+    final empty = DateTimeRange(
+        start: DateTime.utc(2001), end: DateTime.utc(2001, 1, 30));
+    await tester.pumpWidget(panel(service, empty));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('position-price-plot')), findsNothing);
+    expect(find.text(rangeText(empty)), findsOneWidget);
+    expect(find.text(l.positionNoQuotes), findsOneWidget);
+
+    final failedService = InvestmentsService(
+        client: MockClient((_) async => http.Response('{}', 500)),
+        cache: CacheRepository(persistence: MemoryCachePersistence()));
+    addTearDown(failedService.close);
+    await tester.pumpWidget(panel(failedService, range));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('position-price-plot')), findsNothing);
+    expect(find.text(rangeText(range)), findsOneWidget);
+    expect(find.text(l.positionQuotesLoadFailed), findsOneWidget);
+  });
+
   for (final width in [320.0, 390.0]) {
     testWidgets('French investment tabs and chart gestures at $width points',
         (tester) async {
@@ -847,21 +1167,33 @@ void main() {
 
       await choice('Regroupement', 'Par portefeuille');
       expect(find.text('Portefeuille démo'), findsOneWidget);
+      final walletCard = find.ancestor(
+          of: find.text('Portefeuille démo'), matching: find.byType(SureCard));
+      expect(
+          find.descendant(of: walletCard, matching: find.text('Gain sur la période')),
+          findsNothing);
+      final groupDates =
+          '${DateFormat.MMMd('fr').format(fixtures.date)} – ${DateFormat.MMMd('fr').format(fixtures.date.add(const Duration(days: 4)))}';
+      expect(find.descendant(of: walletCard, matching: find.text(groupDates)),
+          findsNothing);
       await tester.tap(find.text('Portefeuille démo'));
       await tester.pumpAndSettle();
       expect(find.text('NOVA'), findsOneWidget);
       await choice('Regroupement', 'Par titre');
       await choice('Tri', 'Rendement');
-      await choice('Période', 'Tout');
+      expect(find.byTooltip('Période'), findsNothing);
+      await _chooseExtraPeriod(tester, 'Tout');
       final unrealized = tester.widget<SureGainBadge>(totalReturn);
       expect(unrealized.amount, 70);
       expect(unrealized.percent, closeTo(70 / 1450, 1e-10));
-      await choice('Période', '1 mois');
-      await choice('Période', '3 mois');
+      await _choosePeriodShortcut(tester, '1M');
+      expect(tester.widget<SureGainBadge>(totalReturn).note, isNull);
+      await _choosePeriodShortcut(tester, '3M');
       final partialTotal = tester.widget<SureGainBadge>(totalReturn);
       expect(partialTotal.amount, 60);
       expect(partialTotal.note, contains('Jours rapprochés uniquement'));
-      await choice('Période', 'Dates libres');
+      expect(find.textContaining('Jours rapprochés uniquement'), findsNothing);
+      await _chooseExtraPeriod(tester, 'Dates libres');
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -884,10 +1216,24 @@ void main() {
       expect(monthlyChart.end!.difference(monthlyChart.start!).inDays, 29);
       tester.state<ScrollableState>(detailScroll).position.jumpTo(0);
       await tester.pumpAndSettle();
-      final positionBadge = find
-          .descendant(of: detailList, matching: find.byType(SureGainBadge))
-          .last;
+      final detailBadges =
+          find.descendant(of: detailList, matching: find.byType(SureGainBadge));
+      expect(detailBadges, findsNWidgets(2));
+      final positionBadge = detailBadges.last;
+      final detailTheme = Theme.of(tester.element(detailList)).textTheme;
+      expect(tester.widget<SureGainBadge>(detailBadges.first).style,
+          detailTheme.titleSmall);
+      expect(tester.widget<SureGainBadge>(positionBadge).style,
+          detailTheme.titleSmall);
       expect(tester.widget<SureGainBadge>(positionBadge).amount, 70);
+      expect(tester.widget<SureGainBadge>(positionBadge).note, isNull);
+      expect(find.text('Gain sur la période'), findsOneWidget);
+      expect(find.text('Plus-value sur la période'), findsNothing);
+      final periodRow = find
+          .ancestor(of: positionBadge, matching: find.byType(Wrap))
+          .first;
+      expect(find.descendant(of: periodRow, matching: find.textContaining('oct.')),
+          findsNothing);
       await tester.scrollUntilVisible(find.text('7J'), 120,
           scrollable: detailScroll);
       await tester.pumpAndSettle();
@@ -913,9 +1259,8 @@ void main() {
       expect(priceChart, findsNothing);
       await tester.tap(find.byIcon(Icons.visibility_off_outlined));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Plus bas de la période'), 150,
-          scrollable: detailScroll);
-      expect(find.text('Plus haut de la période'), findsOneWidget);
+      expect(find.text('Plus bas de la période'), findsNothing);
+      expect(find.text('Plus haut de la période'), findsNothing);
       await tester.scrollUntilVisible(find.text('Bourse démo'), 150,
           scrollable: detailScroll);
       await tester.scrollUntilVisible(find.text('Achat récent'), 140,
@@ -923,6 +1268,11 @@ void main() {
       expect(find.text('Détails avancés & opérations'), findsNothing);
       expect(find.text('Achat test'), findsNothing);
       expect(find.textContaining('Frais d’opération · 0,75'), findsOneWidget);
+      final detailPosition = tester.state<ScrollableState>(detailScroll).position;
+      detailPosition.jumpTo(detailPosition.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('PORTEFEUILLE DÉMO'), findsNothing);
+      expect(find.textContaining('RÉPARTITION ('), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.tap(tab('Répartition'));
@@ -937,6 +1287,21 @@ void main() {
         ),
         findsOneWidget,
       );
+      await tester.ensureVisible(find.text('Concentration'));
+      await tester.pumpAndSettle();
+      final concentration = find.ancestor(
+          of: find.text('Concentration'), matching: find.byType(SureCard));
+      expect(
+          find.descendant(
+              of: concentration, matching: find.textContaining('ALP représente')),
+          findsOneWidget);
+      expect(find.descendant(of: concentration, matching: find.textContaining('Top 1')),
+          findsNothing);
+      expect(
+          find.descendant(
+              of: concentration, matching: find.byIcon(Icons.warning_amber_rounded)),
+          findsOneWidget);
+      await tester.ensureVisible(find.text('Smart DCA'));
       await tester.tap(find.text('Smart DCA'));
       await tester.pumpAndSettle();
       expect(find.text('Répartition cible'), findsOneWidget);
@@ -993,6 +1358,9 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Rééquilibrage Smart DCA'), findsOneWidget);
+      expect(find.textContaining('Simule les achats ou ventes'), findsNothing);
+      expect(find.text('Achats seuls'), findsOneWidget);
+      expect(find.text('Achats et ventes'), findsOneWidget);
       final contribution = find.byType(TextFormField);
       expect(contribution, findsOneWidget);
       await tester.enterText(contribution, '100');

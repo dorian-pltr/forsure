@@ -7,7 +7,6 @@ import '../models/portfolio_history.dart';
 import '../services/security_market_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
-import 'money_text.dart';
 import 'sure_card.dart';
 import 'sure_chart_periods.dart';
 import 'sure_list_group.dart';
@@ -162,7 +161,8 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
         SureCard(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (custom != null) ...[
+            if (custom != null &&
+                (widget.hidden || quotes == null || quotes.isEmpty)) ...[
               Text(
                   '${format.format(custom.start)} – ${format.format(custom.end)}',
                   style:
@@ -188,27 +188,6 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
                     (date: quote.date, value: quote.price)
                 ],
               ),
-              if (quotes.length > 1) ...[
-                const SizedBox(height: SureSpacing.lg),
-                Wrap(
-                  spacing: SureSpacing.xl,
-                  runSpacing: SureSpacing.sm,
-                  children: [
-                    _extreme(
-                        l.positionPriceLow,
-                        quotes.reduce((a, b) => a.price <= b.price ? a : b),
-                        money,
-                        format,
-                        theme),
-                    _extreme(
-                        l.positionPriceHigh,
-                        quotes.reduce((a, b) => a.price >= b.price ? a : b),
-                        money,
-                        format,
-                        theme),
-                  ],
-                ),
-              ],
             ] else ...[
               Text(l.positionClosingPrices, style: theme.labelLarge),
               if (!_loading && !_failed) Text(l.positionNoQuotes),
@@ -285,12 +264,4 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
       ),
     );
   }
-
-  Widget _extreme(String label, SecurityQuote quote,
-          String Function(double) money, DateFormat format, TextTheme theme) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: theme.labelMedium),
-        Text(money(quote.price), style: SureMoney.tabular(theme.titleSmall)),
-        Text(format.format(quote.date), style: theme.bodySmall),
-      ]);
 }

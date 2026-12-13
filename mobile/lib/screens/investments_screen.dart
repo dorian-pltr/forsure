@@ -758,9 +758,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     final palette = SureColors.of(context).palette;
     final full = combineSeriesUnion(series);
     final exact = full.availableReturn;
-    var periodLabel = exact.hasReturn && !_coversSelectedPeriod(exact)
-        ? _returnDates(exact)
-        : l.periodGain;
+    final exactNote = exact.hasReturn && !_coversSelectedPeriod(exact)
+        ? '${l.performancePartialReturn} · ${_returnDates(exact)}'
+        : null;
     double? estimatedRate;
     String? estimateNote;
     if (!_coversSelectedPeriod(full) || !full.hasReturn) {
@@ -769,13 +769,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           (!exact.hasReturn ||
               estimate.first.day.date.isBefore(exact.days.first.date) ||
               estimate.last.day.date.isAfter(exact.days.last.date))) {
-        periodLabel =
-            _shortRange(estimate.first.day.date, estimate.last.day.date);
         estimatedRate = estimate.last.rate;
-        estimateNote = series.any((days) =>
+        final coverage = series.any((days) =>
                 days.isEmpty || days.first.date.isAfter(full.days.first.date))
             ? l.performanceObservedAccounts
             : l.performancePartialReturn;
+        estimateNote =
+            '$coverage · ${_shortRange(estimate.first.day.date, estimate.last.day.date)}';
       }
     }
 
@@ -787,19 +787,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         children: [
           Expanded(
             flex: 5,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.titleMedium),
-                const SizedBox(height: 2),
-                Text(periodLabel,
-                    style: theme.bodySmall
-                        ?.copyWith(color: palette.textSecondary)),
-              ],
-            ),
+            child: Text(title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.titleMedium),
           ),
           if (currency != null && value != null) ...[
             const SizedBox(width: SureSpacing.sm),
@@ -813,7 +804,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       style: SureMoney.tabular(theme.titleMedium)),
                   if (estimatedRate == null)
                     _returnBadge(exact, currency, hidden,
-                        style: theme.labelMedium)
+                        note: exactNote, style: theme.labelMedium)
                   else
                     SureGainBadge(
                       percent: estimatedRate,
@@ -847,58 +838,37 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       );
 
   Widget _positionControls(AppLocalizations l) {
-    final year = DateTime.now().year;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: SureSpacing.xl),
-      child: Row(
-        spacing: SureSpacing.sm,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Row(
-              spacing: SureSpacing.sm,
-              children: [
-                Flexible(child: _groupingFilter(l)),
-                Flexible(
-                  child: SureFilter<int>.menu(
-                    title: l.filterPeriod,
-                    icon: Icons.date_range_outlined,
-                    value: _period,
-                    options: {
-                      6: l.performanceRangeToday,
-                      7: l.performanceWeekShort,
-                      0: l.oneMonth,
-                      1: l.threeMonths,
-                      2: l.investmentsYearToDate,
-                      3: l.oneYear,
-                      4: l.allTime,
-                      5: l.customDates,
-                      for (var y = year - 1; y >= year - 5; y--) y: '$y',
-                    },
-                    onChanged: _selectPeriod,
-                  ),
+          Row(
+            spacing: SureSpacing.sm,
+            children: [
+              Expanded(child: _groupingFilter(l)),
+              if (_grouping == _Grouping.security)
+                PopupMenuButton<int>(
+                  tooltip: l.filterSort,
+                  icon: const Icon(Icons.sort),
+                  initialValue: _sort,
+                  onSelected: (value) => setState(() => _sort = value),
+                  itemBuilder: (_) => [
+                    for (final (value, label) in [
+                      (0, l.sortValue),
+                      (1, l.sortReturn),
+                      (2, l.sortWeight),
+                    ])
+                      CheckedPopupMenuItem(
+                        value: value,
+                        checked: value == _sort,
+                        child: Text(label),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+            ],
           ),
-          if (_grouping == _Grouping.security)
-            PopupMenuButton<int>(
-              tooltip: l.filterSort,
-              icon: const Icon(Icons.sort),
-              initialValue: _sort,
-              onSelected: (value) => setState(() => _sort = value),
-              itemBuilder: (_) => [
-                for (final (value, label) in [
-                  (0, l.sortValue),
-                  (1, l.sortReturn),
-                  (2, l.sortWeight),
-                ])
-                  CheckedPopupMenuItem(
-                    value: value,
-                    checked: value == _sort,
-                    child: Text(label),
-                  ),
-              ],
-            ),
+          _periodShortcuts(l),
         ],
       ),
     );
@@ -1288,7 +1258,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                       )
                     else
                       Text(
-                        l.returnUnavailable,
+                        '—',
                         textAlign: TextAlign.end,
                         style: SureMoney.style(context,
                             trend: MoneyTrend.neutral,
@@ -1580,25 +1550,25 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   if (result.hasReturn) ...[
                     const SizedBox(height: 8),
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 2,
+                      spacing: 8,
+                      runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
-                          _returnDates(result),
-                          style: theme.bodySmall?.copyWith(
-                            color: palette.textSecondary,
-                          ),
-                        ),
                         _returnBadge(
                           result,
                           c,
                           hidden,
-                          note: fullPeriod ? null : l.performancePartialReturn,
-                          style: theme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          note: fullPeriod
+                              ? null
+                              : '${l.performancePartialReturn} · ${_returnDates(result)}',
+                          style: theme.titleSmall,
                           textAlign: TextAlign.start,
+                        ),
+                        Text(
+                          l.periodGain,
+                          style: theme.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -1703,46 +1673,46 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 ],
               ),
             ],
-            const SizedBox(height: SureSpacing.lg),
-            SureListGroup(
-              header: g.lots.length > 1
-                  ? l.positionWalletBreakdown(g.lots.length)
-                  : g.lots.first.wallet.account.name,
-              children: [
-                for (final p in g.lots)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                p.wallet.account.name,
-                                style: theme.bodyMedium,
-                              ),
-                              Text(
-                                '${quantity(p.holding.quantity)}${symbol.isNotEmpty ? " $symbol" : ""}',
-                                style: theme.bodySmall?.copyWith(
-                                  color: palette.textSecondary,
+            if (g.lots.length > 1) ...[
+              const SizedBox(height: SureSpacing.lg),
+              SureListGroup(
+                header: l.positionWalletBreakdown(g.lots.length),
+                children: [
+                  for (final p in g.lots)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.wallet.account.name,
+                                  style: theme.bodyMedium,
                                 ),
-                              ),
-                            ],
+                                Text(
+                                  '${quantity(p.holding.quantity)}${symbol.isNotEmpty ? " $symbol" : ""}',
+                                  style: theme.bodySmall?.copyWith(
+                                    color: palette.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        Text(
-                          _apiPrice(p.holding.amount, c, hidden),
-                          style: SureMoney.tabular(theme.titleSmall),
-                        ),
-                      ],
+                          Text(
+                            _apiPrice(p.holding.amount, c, hidden),
+                            style: SureMoney.tabular(theme.titleSmall),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -2044,12 +2014,28 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             spacing: SureSpacing.lg,
             runSpacing: SureSpacing.xs,
             children: [
-              if (summary.top1Label != null)
+              if (summary.highSingleConcentration)
+                Text(
+                  l.concentrationSingleAlert(
+                    summary.top1Label ?? '',
+                    _ratio(summary.top1Weight, hidden),
+                  ),
+                  style: theme.bodySmall?.copyWith(color: palette.warning),
+                )
+              else if (summary.top1Label != null)
                 Text(
                   'Top 1 (${summary.top1Label}): ${_ratio(summary.top1Weight, hidden)}',
                   style: theme.bodySmall?.copyWith(color: palette.textSecondary),
                 ),
-              if (summary.holdingCount >= 3)
+              if (!summary.highSingleConcentration &&
+                  summary.highTop3Concentration)
+                Text(
+                  l.concentrationTop3Alert(
+                    _ratio(summary.top3Weight, hidden),
+                  ),
+                  style: theme.bodySmall?.copyWith(color: palette.warning),
+                )
+              else if (summary.holdingCount >= 3)
                 Text(
                   'Top 3: ${_ratio(summary.top3Weight, hidden)}',
                   style: theme.bodySmall?.copyWith(color: palette.textSecondary),
@@ -2061,20 +2047,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 ),
             ],
           ),
-          if (hasAlert) ...[
-            const SizedBox(height: SureSpacing.xs),
-            Text(
-              summary.highSingleConcentration
-                  ? l.concentrationSingleAlert(
-                      summary.top1Label ?? '',
-                      _ratio(summary.top1Weight, hidden),
-                    )
-                  : l.concentrationTop3Alert(
-                      _ratio(summary.top3Weight, hidden),
-                    ),
-              style: theme.bodySmall?.copyWith(color: palette.warning),
-            ),
-          ],
         ],
       ),
     );
@@ -2132,12 +2104,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(l.rebalanceTitle, style: theme.titleLarge),
-                    const SizedBox(height: SureSpacing.xs),
-                    Text(
-                      l.rebalanceSubtitle,
-                      style: theme.bodySmall
-                          ?.copyWith(color: palette.textSecondary),
-                    ),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: TextButton.icon(
@@ -2576,17 +2542,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                 style: theme.bodySmall)
                           else if (useEstimatedCurve)
                             Text(l.performancePartialReturn, style: theme.bodySmall)
-                          else if (hasPartialResult) ...[
+                          else if (hasPartialResult)
                             Text(
                               '${l.performancePartialReturn} · ${_returnDates(result)}',
                               style: theme.bodySmall,
                             ),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: _returnBadge(result, c, hidden,
-                                  textAlign: TextAlign.start),
-                            ),
-                          ],
                           if (!useEstimatedCurve &&
                               verified != null &&
                               verified.day.date != last)
@@ -2702,7 +2662,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             hidden: hidden,
                             style: theme.titleSmall,
                           )),
-                    if (_period == 4 || _period >= 1900 || _period == 2) ...[
+                    if ((_period == 4 || _period >= 1900 || _period == 2) &&
+                        years.length > 1) ...[
                       const SizedBox(height: 8),
                       Text(l.annualReturns, style: theme.titleMedium),
                       for (final year in years.toList().reversed)
@@ -2725,7 +2686,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   ]));
         }),
       if (status != null) status,
-      _performancePeriods(l),
+      _periodShortcuts(l),
     ];
   }
 
@@ -2766,7 +2727,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         ),
       );
 
-  Widget _performancePeriods(AppLocalizations l) {
+  Widget _periodShortcuts(AppLocalizations l) {
     final year = DateTime.now().year;
     final palette = SureColors.of(context).palette;
     final extraPeriods = {
