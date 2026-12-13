@@ -879,7 +879,7 @@ void main() {
     );
     double filterGap(String tooltip) =>
         tester.getRect(find.byTooltip(tooltip)).top -
-        tester.getRect(selector).bottom;
+        tester.getRect(selector.first).bottom;
 
     final positionsGap = filterGap('Regroupement');
     await tester.tap(find.text('Répartition'));
