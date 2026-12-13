@@ -11,6 +11,14 @@ This app is a mobile companion to the [Sure personal finance management system](
 
 For more detailed technical documentation, see [docs/TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md).
 
+## Design and UI conventions
+
+Read [docs/design.md](docs/design.md) before changing mobile screens, shared
+widgets, charts or UI copy. It defines the token architecture, financial
+vocabulary, minimalist information hierarchy, chart interactions, accessibility
+and review expectations. The agent-focused workflow and validation checklist
+live in [docs/llm-guides/mobile-ui.md](../docs/llm-guides/mobile-ui.md).
+
 ## Features
 
 - 🔐 Secure authentication with OAuth 2.0

@@ -25,6 +25,12 @@
 
 ## UI changes
 
+For Flutter screens, shared widgets, charts or mobile UI copy, follow the
+[canonical mobile design guide](mobile/docs/design.md) and the
+[mobile UI review workflow](docs/llm-guides/mobile-ui.md). Preserve financial
+meaning, incomplete-coverage signals, privacy and accessibility when removing
+visual duplication.
+
 When touching ERB, view components or CSS, follow the [design system guide](docs/llm-guides/design-system.md):
 
 - Use functional tokens from `app/assets/tailwind/sure-design-system.css`, such as `bg-container`, `text-primary`, `border-primary`, `bg-warning/10` and `text-destructive`. No raw Tailwind palette classes or hex literals.
