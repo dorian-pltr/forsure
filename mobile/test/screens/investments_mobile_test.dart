@@ -874,7 +874,9 @@ void main() {
     addTearDown(service.close);
     await _pumpInvestments(tester, service);
 
-    final selector = find.byType(SureSegmentedControl);
+    final selector = find.byWidgetPredicate(
+      (widget) => widget is SureSegmentedControl,
+    );
     double filterGap(String tooltip) =>
         tester.getRect(find.byTooltip(tooltip)).top -
         tester.getRect(selector).bottom;
