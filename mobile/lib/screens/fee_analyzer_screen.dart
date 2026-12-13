@@ -779,6 +779,11 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
       horizonYears: _dragHorizon,
       fireTarget: _fireTarget,
     );
+    final milestones = <({int years, double loss})>[
+      if (_dragHorizon > 10) (years: 10, loss: drag.lossAt10Years),
+      if (_dragHorizon > 20) (years: 20, loss: drag.lossAt20Years),
+      if (_dragHorizon > 30) (years: 30, loss: drag.lossAt30Years),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -817,43 +822,30 @@ class _FeeAnalyzerScreenState extends State<FeeAnalyzerScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: SureSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: _FeeKpi(
-                      label: '10 ${l.projectionsYearsUnit}',
-                      value: _mask(
-                        _formatMoney(drag.lossAt10Years,
-                            compact: true, decimals: 0),
-                        hidden,
+              if (milestones.isNotEmpty) ...[
+                const SizedBox(height: SureSpacing.md),
+                Row(
+                  children: [
+                    for (var i = 0; i < milestones.length; i++) ...[
+                      if (i > 0) const SizedBox(width: SureSpacing.xs),
+                      Expanded(
+                        child: _FeeKpi(
+                          label:
+                              '${milestones[i].years} ${l.projectionsYearsUnit}',
+                          value: _mask(
+                            _formatMoney(
+                              milestones[i].loss,
+                              compact: true,
+                              decimals: 0,
+                            ),
+                            hidden,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: SureSpacing.xs),
-                  Expanded(
-                    child: _FeeKpi(
-                      label: '20 ${l.projectionsYearsUnit}',
-                      value: _mask(
-                        _formatMoney(drag.lossAt20Years,
-                            compact: true, decimals: 0),
-                        hidden,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: SureSpacing.xs),
-                  Expanded(
-                    child: _FeeKpi(
-                      label: '30 ${l.projectionsYearsUnit}',
-                      value: _mask(
-                        _formatMoney(drag.lossAt30Years,
-                            compact: true, decimals: 0),
-                        hidden,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                    ],
+                  ],
+                ),
+              ],
               if (drag.extraFireMonths != null &&
                   drag.extraFireMonths! > 0) ...[
                 const SizedBox(height: SureSpacing.md),

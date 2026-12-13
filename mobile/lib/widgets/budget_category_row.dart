@@ -42,6 +42,8 @@ class BudgetCategoryRow extends StatelessWidget {
     final reached = bc.isLimitReached;
     final showProgress =
         bc.hasDerivedAmounts && bc.isBudgeted && !bc.inheritsParentBudget;
+    final showOverAmount =
+        over && bc.isBudgeted && !bc.inheritsParentBudget;
     final sharedEnvelope = bc.sharedBudgetCents == 0
         ? l.budgetsNoAvailableEnvelope
         : l.budgetsSharedEnvelope;
@@ -60,7 +62,7 @@ class BudgetCategoryRow extends StatelessWidget {
     } else if (!bc.isBudgeted) {
       trailing = l.budgetsNoLimit;
       if (over) trailingColor = palette.destructive;
-    } else if (over) {
+    } else if (showOverAmount) {
       trailing = l.budgetsOverBy(money(bc.availableToSpendCents?.abs(),
           bc.availableToSpend?.replaceFirst(RegExp('^[-−]'), '')));
       trailingColor = palette.destructive;
@@ -121,7 +123,9 @@ class BudgetCategoryRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (over && !bc.isUnallocatedWithSpending)
+                      if (over &&
+                          !showOverAmount &&
+                          !bc.isUnallocatedWithSpending)
                         _Badge(
                           label: l.budgetsOverBudget,
                           color: palette.destructive,

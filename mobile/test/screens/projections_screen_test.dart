@@ -10,7 +10,55 @@ import 'package:sure_mobile/providers/accounts_provider.dart';
 import 'package:sure_mobile/providers/privacy_provider.dart';
 import 'package:sure_mobile/screens/projections_screen.dart';
 import 'package:sure_mobile/services/projection_storage.dart';
+import 'package:sure_mobile/services/wealth_projection_engine.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
+import 'package:sure_mobile/widgets/projection_charts.dart';
+
+const _projectionInputs = ProjectionInputs(
+  startingCapital: 50000,
+  monthlyContribution: 1000,
+  expectedAnnualReturn: 0.07,
+  annualInflation: 0.02,
+  horizonYears: 20,
+  monthlyExpenses: 2000,
+);
+
+String _formatMoney(double value, {bool compact = false}) {
+  if (compact && value.abs() >= 100000) {
+    return NumberFormat.compactSimpleCurrency(
+      locale: 'en',
+      name: 'EUR',
+    ).format(value);
+  }
+  return NumberFormat.simpleCurrency(
+    locale: 'en',
+    name: 'EUR',
+    decimalDigits: 0,
+  ).format(value);
+}
+
+Finder _exactText(String text) => find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          (widget.data == text || widget.textSpan?.toPlainText() == text),
+    );
+
+Finder _descendantText(Finder ancestor, String text) => find.descendant(
+      of: ancestor,
+      matching: _exactText(text),
+    );
+
+Future<void> _selectLastChartPoint(WidgetTester tester, Finder chart) async {
+  await tester.ensureVisible(chart);
+  await tester.pumpAndSettle();
+  final paint = find.descendant(
+    of: chart,
+    matching: find.byType(CustomPaint),
+  );
+  final rect = tester.getRect(paint);
+  await tester.tapAt(Offset(rect.right - 1, rect.center.dy));
+  await tester.pump();
+}
 
 class _ProjectionAccounts extends AccountsProvider {
   @override
@@ -54,15 +102,7 @@ void main() {
         home: ProjectionsScreen(
           currency: 'EUR',
           storage: const ProjectionStorage('test'),
-          initialInputs: initialInputs ??
-              const ProjectionInputs(
-                startingCapital: 50000,
-                monthlyContribution: 1000,
-                expectedAnnualReturn: 0.07,
-                annualInflation: 0.02,
-                horizonYears: 20,
-                monthlyExpenses: 2000,
-              ),
+          initialInputs: initialInputs ?? _projectionInputs,
         ),
       ),
     );
@@ -82,12 +122,108 @@ void main() {
     expect(find.text('Lean FIRE'), findsOneWidget);
     expect(find.text('Coast FIRE'), findsOneWidget);
     expect(find.text('Fat FIRE'), findsOneWidget);
+    expect(find.text('100% of current expenses'), findsNothing);
+    expect(find.text('FIRE'), findsOneWidget);
+    expect(find.text('Monthly expenses'), findsOneWidget);
 
     await tester.tap(find.text('Monte Carlo'));
     await tester.pumpAndSettle();
     expect(find.text('Probability of reaching FIRE'), findsOneWidget);
     expect(find.text('Risk & volatility'), findsOneWidget);
+    expect(find.text('1000 runs'), findsNothing);
+    expect(
+      find.textContaining('Based on 1000 log-normal market trajectories'),
+      findsOneWidget,
+    );
   });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets(
+      'compound chart shows its total header only after selection at $width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 700);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(buildApp());
+        await tester.pumpAndSettle();
+
+        final result = WealthProjectionEngine.project(_projectionInputs);
+        final chart = find.byType(CompoundGrowthChart);
+        final horizonYear = '${result.points.last.calendarYear}';
+        final summaryAmount = _formatMoney(result.finalValue);
+        final chartAmount = _formatMoney(result.finalValue, compact: true);
+        final last = result.points.last;
+        final principal = _formatMoney(last.initialCapitalPart, compact: true);
+        final contributions =
+            _formatMoney(last.contributionsPart, compact: true);
+        final gains = _formatMoney(last.gainsPart, compact: true);
+
+        expect(
+          find.text('Projected wealth in $horizonYear'),
+          findsOneWidget,
+        );
+        expect(_exactText(summaryAmount), findsOneWidget);
+        expect(_descendantText(chart, chartAmount), findsNothing);
+        expect(_descendantText(chart, horizonYear), findsOneWidget);
+        expect(_exactText('Initial capital · $principal'), findsNothing);
+        expect(_exactText('Contributions · $contributions'), findsNothing);
+        expect(_exactText('Gains · $gains'), findsNothing);
+
+        await _selectLastChartPoint(tester, chart);
+
+        expect(_descendantText(chart, chartAmount), findsOneWidget);
+        expect(_descendantText(chart, horizonYear), findsNWidgets(2));
+        expect(_exactText('Initial capital · $principal'), findsOneWidget);
+        expect(_exactText('Contributions · $contributions'), findsOneWidget);
+        expect(_exactText('Gains · $gains'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Monte Carlo chart shows percentile values only after selection at $width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 700);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(buildApp());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Monte Carlo'));
+        await tester.pumpAndSettle();
+
+        final result = WealthProjectionEngine.runMonteCarlo(_projectionInputs);
+        final chart = find.byType(MonteCarloConeChart);
+        final p10 = _formatMoney(result.p10Final, compact: true);
+        final p50 = _formatMoney(result.p50Final, compact: true);
+        final p90 = _formatMoney(result.p90Final, compact: true);
+
+        expect(_exactText(p10), findsOneWidget);
+        expect(_exactText(p50), findsOneWidget);
+        expect(_exactText(p90), findsOneWidget);
+        expect(find.text('P10'), findsOneWidget);
+        expect(find.text('P50'), findsOneWidget);
+        expect(find.text('P90'), findsOneWidget);
+        expect(_exactText('P10 · $p10'), findsNothing);
+        expect(_exactText('P50 · $p50'), findsNothing);
+        expect(_exactText('P90 · $p90'), findsNothing);
+        expect(find.text('1000 runs'), findsNothing);
+
+        await _selectLastChartPoint(tester, chart);
+
+        expect(_exactText(p50), findsNWidgets(2));
+        expect(_exactText('P10 · $p10'), findsOneWidget);
+        expect(_exactText('P50 · $p50'), findsOneWidget);
+        expect(_exactText('P90 · $p90'), findsOneWidget);
+        expect(
+          find.textContaining('Based on 1000 log-normal market trajectories'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('hides amounts when privacy mode is toggled', (tester) async {
     final privacy = PrivacyProvider();

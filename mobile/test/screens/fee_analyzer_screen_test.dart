@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sure_mobile/l10n/app_localizations.dart';
 import 'package:sure_mobile/models/account.dart';
 import 'package:sure_mobile/models/account_holding.dart';
 import 'package:sure_mobile/models/fee_analysis.dart';
+import 'package:sure_mobile/services/fee_analysis_engine.dart';
 import 'package:sure_mobile/services/fee_config_storage.dart';
 import 'package:sure_mobile/providers/privacy_provider.dart';
 import 'package:sure_mobile/screens/fee_analyzer_screen.dart';
 import 'package:sure_mobile/services/investments_service.dart';
 import 'package:sure_mobile/theme/sure_theme.dart';
+import 'package:sure_mobile/widgets/fee_drag_chart.dart';
+import 'package:sure_mobile/widgets/sure_card.dart';
 
 void main() {
   setUp(() {
@@ -72,6 +76,9 @@ void main() {
 
   testWidgets('switches across the Paid, TER & fees, and Impact tabs',
       (tester) async {
+    tester.view.physicalSize = const Size(500, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
 
@@ -87,6 +94,69 @@ void main() {
     await tester.tap(find.text('Impact'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Compounded cost of fees'), findsOneWidget);
+    expect(
+      find.text('Current 0.60% vs target 0.20%'),
+      findsOneWidget,
+    );
+
+    final drag = FeeAnalysisEngine.simulateFeeDrag(
+      startingCapital: 10000,
+      monthlyContribution: 500,
+      grossAnnualReturn: 0.075,
+      currentFeeRate: 0.006,
+      targetFeeRate: 0.002,
+      horizonYears: 30,
+    );
+    final total = NumberFormat.simpleCurrency(
+      locale: 'en',
+      name: 'EUR',
+      decimalDigits: 0,
+    ).format(drag.points.last.cumulativeLoss);
+    expect(find.text(total), findsOneWidget);
+
+    final chart = find.byType(FeeDragChart);
+    expect(
+      find.descendant(of: chart, matching: find.textContaining('€')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: chart, matching: find.textContaining('%')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('shows only milestones strictly shorter than the horizon',
+      (tester) async {
+    tester.view.physicalSize = const Size(500, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(buildApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Impact'));
+    await tester.pumpAndSettle();
+
+    final summary = find.byType(SureCard).first;
+    Finder milestone(String label) =>
+        find.descendant(of: summary, matching: find.text(label));
+
+    expect(milestone('10 yrs'), findsOneWidget);
+    expect(milestone('20 yrs'), findsOneWidget);
+    expect(milestone('30 yrs'), findsNothing);
+
+    final horizonSlider = find.byType(Slider).last;
+    tester.widget<Slider>(horizonSlider).onChanged!(20);
+    await tester.pump();
+
+    expect(milestone('10 yrs'), findsOneWidget);
+    expect(milestone('20 yrs'), findsNothing);
+    expect(milestone('30 yrs'), findsNothing);
+
+    tester.widget<Slider>(horizonSlider).onChanged!(10);
+    await tester.pump();
+
+    expect(milestone('10 yrs'), findsNothing);
+    expect(milestone('20 yrs'), findsNothing);
+    expect(milestone('30 yrs'), findsNothing);
   });
 
   testWidgets('French fee tabs stay readable on a 320 pixel screen',

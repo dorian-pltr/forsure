@@ -54,8 +54,9 @@ class _CompoundGrowthChartState extends State<CompoundGrowthChart> {
     if (widget.points.isEmpty) return const SizedBox.shrink();
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
-    final index =
-        (_selectedIndex ?? widget.points.length - 1).clamp(0, widget.points.length - 1);
+    final selectedIndex = _selectedIndex;
+    final index = (selectedIndex ?? widget.points.length - 1)
+        .clamp(0, widget.points.length - 1);
     final active = widget.points[index];
 
     final principalColor = palette.textSubdued;
@@ -65,22 +66,24 @@ class _CompoundGrowthChartState extends State<CompoundGrowthChart> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '${active.calendarYear}',
-              style: theme.labelLarge?.copyWith(color: palette.textSecondary),
-            ),
-            Text(
-              widget.hidden ? '••••' : widget.formatMoney(active.totalValue),
-              style: SureMoney.tabular(
-                theme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        if (selectedIndex != null) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${active.calendarYear}',
+                style: theme.labelLarge?.copyWith(color: palette.textSecondary),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: SureSpacing.xs),
+              Text(
+                widget.hidden ? '••••' : widget.formatMoney(active.totalValue),
+                style: SureMoney.tabular(
+                  theme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: SureSpacing.xs),
+        ],
         Wrap(
           spacing: SureSpacing.md,
           runSpacing: SureSpacing.xs,
@@ -88,21 +91,29 @@ class _CompoundGrowthChartState extends State<CompoundGrowthChart> {
             _LegendValue(
               color: principalColor,
               label: widget.principalLabel,
-              value: widget.hidden
-                  ? '•••'
-                  : widget.formatMoney(active.initialCapitalPart),
+              value: selectedIndex == null
+                  ? null
+                  : widget.hidden
+                      ? '•••'
+                      : widget.formatMoney(active.initialCapitalPart),
             ),
             _LegendValue(
               color: contribColor,
               label: widget.contributionsLabel,
-              value: widget.hidden
-                  ? '•••'
-                  : widget.formatMoney(active.contributionsPart),
+              value: selectedIndex == null
+                  ? null
+                  : widget.hidden
+                      ? '•••'
+                      : widget.formatMoney(active.contributionsPart),
             ),
             _LegendValue(
               color: gainColor,
               label: widget.gainsLabel,
-              value: widget.hidden ? '•••' : widget.formatMoney(active.gainsPart),
+              value: selectedIndex == null
+                  ? null
+                  : widget.hidden
+                      ? '•••'
+                      : widget.formatMoney(active.gainsPart),
             ),
           ],
         ),
@@ -136,7 +147,7 @@ class _CompoundGrowthChartState extends State<CompoundGrowthChart> {
                   child: CustomPaint(
                     painter: _CompoundChartPainter(
                       points: widget.points,
-                      selectedIndex: _selectedIndex,
+                      selectedIndex: selectedIndex,
                       fireTarget: widget.fireTarget,
                       inflectionYearOffset: widget.inflectionYearOffset,
                       principalColor: principalColor,
@@ -405,30 +416,33 @@ class _MonteCarloConeChartState extends State<MonteCarloConeChart> {
     if (result.calendarYears.isEmpty) return const SizedBox.shrink();
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
-    final index = (_selectedIndex ?? result.calendarYears.length - 1)
+    final selectedIndex = _selectedIndex;
+    final index = (selectedIndex ?? result.calendarYears.length - 1)
         .clamp(0, result.calendarYears.length - 1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '${result.calendarYears[index]}',
-              style: theme.labelLarge?.copyWith(color: palette.textSecondary),
-            ),
-            Text(
-              widget.hidden
-                  ? '••••'
-                  : widget.formatMoney(result.p50Series[index]),
-              style: SureMoney.tabular(
-                theme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        if (selectedIndex != null) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${result.calendarYears[index]}',
+                style: theme.labelLarge?.copyWith(color: palette.textSecondary),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: SureSpacing.xs),
+              Text(
+                widget.hidden
+                    ? '••••'
+                    : widget.formatMoney(result.p50Series[index]),
+                style: SureMoney.tabular(
+                  theme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: SureSpacing.xs),
+        ],
         Wrap(
           spacing: SureSpacing.md,
           runSpacing: SureSpacing.xs,
@@ -436,23 +450,29 @@ class _MonteCarloConeChartState extends State<MonteCarloConeChart> {
             _LegendValue(
               color: palette.destructive,
               label: widget.pessimisticLabel,
-              value: widget.hidden
-                  ? '•••'
-                  : widget.formatMoney(result.p10Series[index]),
+              value: selectedIndex == null
+                  ? null
+                  : widget.hidden
+                      ? '•••'
+                      : widget.formatMoney(result.p10Series[index]),
             ),
             _LegendValue(
               color: palette.info,
               label: widget.medianLabel,
-              value: widget.hidden
-                  ? '•••'
-                  : widget.formatMoney(result.p50Series[index]),
+              value: selectedIndex == null
+                  ? null
+                  : widget.hidden
+                      ? '•••'
+                      : widget.formatMoney(result.p50Series[index]),
             ),
             _LegendValue(
               color: palette.success,
               label: widget.optimisticLabel,
-              value: widget.hidden
-                  ? '•••'
-                  : widget.formatMoney(result.p90Series[index]),
+              value: selectedIndex == null
+                  ? null
+                  : widget.hidden
+                      ? '•••'
+                      : widget.formatMoney(result.p90Series[index]),
             ),
           ],
         ),
@@ -485,7 +505,7 @@ class _MonteCarloConeChartState extends State<MonteCarloConeChart> {
                   child: CustomPaint(
                     painter: _MonteCarloPainter(
                       result: result,
-                      selectedIndex: _selectedIndex,
+                      selectedIndex: selectedIndex,
                       fireTarget: widget.fireTarget,
                       medianColor: palette.info,
                       optimisticColor: palette.success,
@@ -700,17 +720,19 @@ class _LegendValue extends StatelessWidget {
   const _LegendValue({
     required this.color,
     required this.label,
-    required this.value,
+    this.value,
   });
 
   final Color color;
   final String label;
-  final String value;
+  final String? value;
 
   @override
   Widget build(BuildContext context) {
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
+    final labelStyle = theme.labelSmall?.copyWith(color: palette.textSecondary);
+    final value = this.value;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -721,20 +743,23 @@ class _LegendValue extends StatelessWidget {
         ),
         const SizedBox(width: 5),
         Flexible(
-          child: Text.rich(
-            TextSpan(
-              text: '$label · ',
-              style: theme.labelSmall?.copyWith(color: palette.textSecondary),
-              children: [
-                TextSpan(
-                  text: value,
-                  style: SureMoney.tabular(
-                    theme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+          child: value == null
+              ? Text(label, style: labelStyle)
+              : Text.rich(
+                  TextSpan(
+                    text: '$label · ',
+                    style: labelStyle,
+                    children: [
+                      TextSpan(
+                        text: value,
+                        style: SureMoney.tabular(
+                          theme.labelSmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
         ),
       ],
     );

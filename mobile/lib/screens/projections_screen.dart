@@ -1044,28 +1044,12 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
                 ],
               ),
               const SizedBox(height: SureSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: _KpiTile(
-                      label: l.projectionsCurrentPassiveIncome,
-                      value: _maybeMask(
-                        _formatMoney(result.currentMonthlyPassiveIncome),
-                        hidden,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: SureSpacing.sm),
-                  Expanded(
-                    child: _KpiTile(
-                      label: l.projectionsMonthlyExpenses,
-                      value: _maybeMask(
-                        _formatMoney(_inputs.monthlyExpenses),
-                        hidden,
-                      ),
-                    ),
-                  ),
-                ],
+              _KpiTile(
+                label: l.projectionsCurrentPassiveIncome,
+                value: _maybeMask(
+                  _formatMoney(result.currentMonthlyPassiveIncome),
+                  hidden,
+                ),
               ),
             ],
           ),
@@ -1078,7 +1062,9 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
         SureListGroup(
           header: l.projectionsFireMilestones,
           children: [
-            for (final m in result.milestones)
+            for (final m in result.milestones.where(
+              (m) => m.kind != FireMilestoneKind.fire,
+            ))
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: SureSpacing.lg,
@@ -1257,22 +1243,10 @@ class _ProjectionsScreenState extends State<ProjectionsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.projectionsFireProbability,
-                      style: theme.labelLarge
-                          ?.copyWith(color: palette.textSecondary),
-                    ),
-                  ),
-                  Text(
-                    l.projectionsSimulationsBadge(mc.simulations),
-                    style: theme.labelSmall
-                        ?.copyWith(color: palette.textSecondary),
-                  ),
-                ],
+              Text(
+                l.projectionsFireProbability,
+                style:
+                    theme.labelLarge?.copyWith(color: palette.textSecondary),
               ),
               const SizedBox(height: SureSpacing.xs),
               Text(

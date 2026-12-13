@@ -82,6 +82,8 @@ void main() {
 
   testWidgets('shows totals, nested categories and over-budget state',
       (tester) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
     await pumpScreen(tester, buildProvider());
 
     expect(find.text('October 2026'), findsOneWidget);
@@ -94,7 +96,9 @@ void main() {
     expect(find.text('Gifts'), findsNothing);
     expect(find.text('Groceries'), findsOneWidget);
     expect(find.text(r'$120.00 over'), findsOneWidget);
-    expect(find.text('Over budget'), findsOneWidget);
+    expect(tester.getSemantics(find.text(r'$120.00 over')).label,
+        r'$120.00 over');
+    expect(find.text('Over budget'), findsNothing);
     expect(find.text('Near limit'), findsOneWidget);
     expect(find.text('Shared budget'), findsNothing);
     expect(find.text(r'+$50.00 rolled over'), findsOneWidget);
@@ -105,6 +109,14 @@ void main() {
     final progressBar = find.byType(BudgetProgressBar);
     expect(
         find.descendant(of: groceries, matching: progressBar), findsOneWidget);
+    expect(
+      tester
+          .widget<BudgetProgressBar>(
+            find.descendant(of: groceries, matching: progressBar),
+          )
+          .overBudget,
+      isTrue,
+    );
     expect(
         find.descendant(of: restaurants, matching: progressBar), findsNothing);
     expect(tester.getSize(restaurants).height, greaterThanOrEqualTo(44));

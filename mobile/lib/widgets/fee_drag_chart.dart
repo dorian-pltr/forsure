@@ -7,6 +7,10 @@ import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import 'money_text.dart';
 
+// The summary owns rate readouts; the legend only needs the curve names.
+String _labelWithoutRate(String label) =>
+    label.replaceFirst(RegExp(r'\s*\([^()]*\)$'), '');
+
 /// Interactive dual-curve chart comparing wealth growth at current fees vs
 /// optimized target fees, shading the compounded fee drag gap.
 class FeeDragChart extends StatefulWidget {
@@ -46,9 +50,8 @@ class _FeeDragChartState extends State<FeeDragChart> {
     if (widget.points.isEmpty) return const SizedBox.shrink();
     final palette = SureColors.of(context).palette;
     final theme = Theme.of(context).textTheme;
-    final index = (_selectedIndex ?? widget.points.length - 1)
-        .clamp(0, widget.points.length - 1);
-    final active = widget.points[index];
+    final selectedIndex = _selectedIndex?.clamp(0, widget.points.length - 1);
+    final active = selectedIndex == null ? null : widget.points[selectedIndex];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,22 +60,23 @@ class _FeeDragChartState extends State<FeeDragChart> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              '${active.calendarYear}',
+              active == null ? widget.dragLabel : '${active.calendarYear}',
               style: theme.labelLarge?.copyWith(color: palette.textSecondary),
             ),
-            Text(
-              widget.hidden
-                  ? '••••'
-                  : '${widget.dragLabel}: ${widget.formatMoney(active.cumulativeLoss)}',
-              style: SureMoney.tabular(
-                theme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: active.cumulativeLoss > 0
-                      ? palette.destructive
-                      : palette.success,
+            if (active != null)
+              Text(
+                widget.hidden
+                    ? '••••'
+                    : '${widget.dragLabel}: ${widget.formatMoney(active.cumulativeLoss)}',
+                style: SureMoney.tabular(
+                  theme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: active.cumulativeLoss > 0
+                        ? palette.destructive
+                        : palette.success,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: SureSpacing.xs),
@@ -82,17 +86,21 @@ class _FeeDragChartState extends State<FeeDragChart> {
           children: [
             _LegendDot(
               color: palette.success,
-              label: widget.targetLabel,
-              value: widget.hidden
-                  ? '•••'
-                  : widget.formatMoney(active.targetFeeValue),
+              label: _labelWithoutRate(widget.targetLabel),
+              value: active == null
+                  ? null
+                  : widget.hidden
+                      ? '•••'
+                      : widget.formatMoney(active.targetFeeValue),
             ),
             _LegendDot(
               color: palette.info,
-              label: widget.currentLabel,
-              value: widget.hidden
-                  ? '•••'
-                  : widget.formatMoney(active.currentFeeValue),
+              label: _labelWithoutRate(widget.currentLabel),
+              value: active == null
+                  ? null
+                  : widget.hidden
+                      ? '•••'
+                      : widget.formatMoney(active.currentFeeValue),
             ),
           ],
         ),
@@ -274,7 +282,7 @@ class _LegendDot extends StatelessWidget {
 
   final Color color;
   final String label;
-  final String value;
+  final String? value;
 
   @override
   Widget build(BuildContext context) {
@@ -290,15 +298,16 @@ class _LegendDot extends StatelessWidget {
         ),
         const SizedBox(width: 5),
         Text(
-          '$label: ',
+          value == null ? label : '$label: ',
           style: theme.labelSmall?.copyWith(color: palette.textSecondary),
         ),
-        Text(
-          value,
-          style: SureMoney.tabular(
-            theme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+        if (value != null)
+          Text(
+            value!,
+            style: SureMoney.tabular(
+              theme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
-        ),
       ],
     );
   }
