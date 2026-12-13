@@ -1,0 +1,1 @@
+Unified spacing around top tab selectors across Investments, Projections/FIRE, Fees, and Cash Flow, removing the extra gap above Investment filters.
