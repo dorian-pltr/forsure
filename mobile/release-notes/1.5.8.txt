@@ -1,0 +1,1 @@
+Position values and return badges are now truly right-aligned in grouped rows. Positions, Allocation and Performance also use the same top spacing above their filters.
