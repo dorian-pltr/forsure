@@ -12,7 +12,7 @@ class PortfolioCurve extends StatelessWidget {
     this.valueLabel,
     this.estimatedRange,
     this.headerAction,
-    this.dateAction,
+    this.change,
     this.headline,
     this.hideDefaultDate = false,
     this.partialDateLabels = const {},
@@ -26,7 +26,7 @@ class PortfolioCurve extends StatelessWidget {
   final String? valueLabel;
   final (DateTime?, DateTime)? estimatedRange;
   final Widget? headerAction;
-  final Widget? dateAction;
+  final Widget? change;
   final ChartHeadline? headline;
   final bool hideDefaultDate;
   final Map<DateTime, String> partialDateLabels;
@@ -43,7 +43,7 @@ class PortfolioCurve extends StatelessWidget {
     if (verified.isEmpty) {
       final unavailable = Text(l.returnUnavailable,
           style: Theme.of(context).textTheme.titleMedium);
-      if (dateAction case final Widget action) {
+      if (headerAction case final Widget action) {
         return Row(
           spacing: SureSpacing.sm,
           children: [Expanded(child: unavailable), action],
@@ -76,7 +76,8 @@ class PortfolioCurve extends StatelessWidget {
           ? requestedEnd
           : lastPoint,
       headerAction: headerAction,
-      dateAction: dateAction,
+      performanceHeader: headerAction != null,
+      change: change,
       headline: headline,
       hideDefaultDate: hideDefaultDate,
       partialDateLabels: {

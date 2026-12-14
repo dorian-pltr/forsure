@@ -13,6 +13,7 @@ import '../models/scenario_set.dart';
 import '../services/portfolio_report.dart';
 import '../widgets/cash_flow_donut_chart.dart';
 import '../widgets/portfolio_curve.dart';
+import '../widgets/portfolio_history_sheet.dart';
 import '../widgets/position_market_panel.dart';
 import '../widgets/sure_time_series_chart.dart';
 import '../providers/auth_provider.dart';
@@ -877,14 +878,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     );
   }
 
-  Widget _accountTypeFilter(
-    AppLocalizations l,
-    Set<String> types,
-    String? selected,
-    ValueChanged<String?> onChanged,
-  ) =>
+  Widget _accountTypeFilter(AppLocalizations l, Set<String> types,
+          String? selected, ValueChanged<String?> onChanged,
+          {bool compact = false}) =>
       SureFilter<String>.menu(
         title: l.filterAccountType,
+        compact: compact,
+        label: compact && selected == null ? l.transactionFormTypeLabel : null,
         icon: Icons.category_outlined,
         value: selected ?? '',
         options: {
@@ -2313,6 +2313,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       }
       return report.wallets[key] ?? <ReturnDay>[];
     }
+
     final range = _range();
     final showCurrent = !_rateCurve && range.$2 == dayOf(DateTime.now());
     final selectedWallets = scope == null ? visible : [scope];
@@ -2324,41 +2325,44 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       for (final key in currentGroups.keys) key.currency,
     };
     final valueLabel = investedOnly ? l.positionValue : l.portfolioTotalValue;
-    final allPortfoliosLabel = MediaQuery.sizeOf(context).width <= 335
-        ? l.performanceAccounts
-        : l.performancePortfolios;
     final palette = SureColors.of(context).palette;
     return [
       Row(
         spacing: SureSpacing.sm,
         children: [
-          Flexible(
-            flex: 3,
-            child: SureFilter<String>.menu(
-              title: l.filterPortfolio,
-              icon: Icons.account_balance_wallet_outlined,
-              label: scope == null ? allPortfoliosLabel : null,
-              value: scope?.account.id ?? '',
-              options: {
-                '': l.performanceScope,
-                for (final wallet in visible)
-                  wallet.account.id: wallet.account.name,
-              },
-              onChanged: (id) => setState(() {
-                _performanceWallet = id.isEmpty ? null : id;
-              }),
-            ),
+          Expanded(
+            child: Row(spacing: SureSpacing.sm, children: [
+              Flexible(
+                flex: scope == null ? 4 : 5,
+                child: SureFilter<String>.menu(
+                  title: l.filterPortfolio,
+                  compact: true,
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: scope == null ? l.chartWalletsAll : null,
+                  value: scope?.account.id ?? '',
+                  options: {
+                    '': l.performanceScope,
+                    for (final wallet in visible)
+                      wallet.account.id: wallet.account.name,
+                  },
+                  onChanged: (id) => setState(() {
+                    _performanceWallet = id.isEmpty ? null : id;
+                  }),
+                ),
+              ),
+              Flexible(
+                flex: 5,
+                child: _accountTypeFilter(l, types, type, (value) {
+                  if (value == type) return;
+                  setState(() {
+                    _performanceType = value;
+                    _performanceWallet = null;
+                  });
+                }, compact: true),
+              ),
+            ]),
           ),
-          Flexible(
-            flex: 2,
-            child: _accountTypeFilter(l, types, type, (value) {
-              if (value == type) return;
-              setState(() {
-                _performanceType = value;
-                _performanceWallet = null;
-              });
-            }),
-          ),
+          _performanceCashToggle(l),
         ],
       ),
       if (_overlappingReports.contains(range))
@@ -2370,7 +2374,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       for (final c in currencies)
         Builder(builder: (context) {
           final firstCurrency = c == currencies.first;
-          final cashToggle = firstCurrency ? _performanceCashToggle(l) : null;
           final accounts =
               selectedWallets.where((w) => w.account.currency == c).toList();
           final groups = currentGroups.entries
@@ -2385,8 +2388,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               walletSeries((account: w.account.id, currency: c)),
           ];
           final missingHistory = series.any((days) => days.isEmpty);
-          final window = portfolioReturnWindow(
-              series, range.$1, range.$2, investedOnly: investedOnly);
+          final window = portfolioReturnWindow(series, range.$1, range.$2,
+              investedOnly: investedOnly);
           final r = window.full;
           if (r.days.isEmpty) {
             if (current != null) {
@@ -2411,7 +2414,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                                 ?.copyWith(color: palette.textSecondary),
                           ),
                         ),
-                        if (cashToggle != null) cashToggle,
                       ],
                     ),
                     if (report != null && accounts.isNotEmpty) ...[
@@ -2428,11 +2430,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
             }
             return Column(children: [
               if (firstCurrency) _performanceMetric(l),
-              if (cashToggle != null)
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: cashToggle,
-                ),
               if (report != null)
                 ListTile(
                   title: Text(c),
@@ -2451,13 +2448,14 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final partialDateLabels = valueCoverage.map((date, coverage) {
             final oldest = coverage.oldestCarriedClose;
             if (oldest == null) {
-              return MapEntry(date, '${_date(date)} · ${l.portfolioPartialValue}');
+              return MapEntry(
+                  date, '${_date(date)} · ${l.portfolioPartialValue}');
             }
             final format = oldest.year == date.year
                 ? DateFormat.MMMd(_locale)
                 : DateFormat.yMMMd(_locale);
-            final dates =
-                l.portfolioMixedDates(format.format(oldest), format.format(date));
+            final dates = l.portfolioMixedDates(
+                format.format(oldest), format.format(date));
             return MapEntry(
                 date,
                 coverage.missingAccount
@@ -2465,7 +2463,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     : dates);
           });
           int? cashAtClose;
-          if (_includeCash && !_rateCurve && current == null && report != null) {
+          if (_includeCash &&
+              !_rateCurve &&
+              current == null &&
+              report != null) {
             final investedCloses = accounts
                 .where((w) => w.account.currency == c)
                 .map((w) => report
@@ -2480,11 +2481,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               if (diff != 0) cashAtClose = diff;
             }
           }
-          final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
-          final partial = r.gain == null || r.twr == null;
           final coversPeriod = r.coversPeriod(range.$1, range.$2);
-          final incomplete = missingHistory || !coversPeriod || partial ||
-              valueCoverage.isNotEmpty;
+          final partial = r.gain == null || r.twr == null;
           final estimate = window.estimate;
           final useEstimatedCurve = _rateCurve && window.useEstimate;
           final chartPoints = useEstimatedCurve
@@ -2514,7 +2512,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           }
           final affected = <(String, DateTime)>[];
           for (var index = 0; index < accounts.length; index++) {
-            final unchecked = series[index].where((day) => !day.verified).firstOrNull;
+            final unchecked =
+                series[index].where((day) => !day.verified).firstOrNull;
             if (unchecked != null) {
               affected.add((accounts[index].account.name, unchecked.date));
             }
@@ -2533,7 +2532,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               final days = series[i];
               final present = days.map((d) => d.date).toSet();
               final missing = valueCoverage.keys
-                  .where((date) => !present.contains(date)).toList();
+                  .where((date) => !present.contains(date))
+                  .toList();
               if (missing.isEmpty) continue;
               final spans = <String>[];
               var from = missing.first;
@@ -2541,13 +2541,15 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                 final to = missing[j];
                 if (j + 1 < missing.length &&
                     missing[j + 1].difference(to).inDays == 1) continue;
-                spans.add(from == to ? _date(to) : '${_date(from)} – ${_date(to)}');
+                spans.add(
+                    from == to ? _date(to) : '${_date(from)} – ${_date(to)}');
                 if (j + 1 < missing.length) from = missing[j + 1];
               }
               yield Padding(
                 padding: const EdgeInsets.only(top: SureSpacing.sm),
-                child: Text(l.chartMissingRecords(
-                    accounts[i].account.name, spans.join(', ')),
+                child: Text(
+                    l.chartMissingRecords(
+                        accounts[i].account.name, spans.join(', ')),
                     style: theme.bodySmall),
               );
               if (days.isNotEmpty && days.last.date.isBefore(last)) {
@@ -2556,71 +2558,84 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               }
             }
           }
-          final historyDetails = incomplete
-              ? IconButton(
-                  key: const ValueKey('portfolio-history-details'),
-                  icon: Icon(Icons.info_outline, color: palette.textSecondary),
-                  tooltip: l.performanceHistoryDetails,
-                  onPressed: () => showModalBottomSheet<void>(
-                    context: context,
-                    useSafeArea: true,
-                    showDragHandle: true,
-                    builder: (context) => SafeArea(
-                      top: false,
-                      child: ListView(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                        children: [
-                          Text(l.performanceHistoryDetails, style: theme.titleMedium),
-                          const SizedBox(height: SureSpacing.sm),
-                          if (partialDateLabels.isNotEmpty)
-                            Text(l.chartDashes, style: theme.bodySmall),
-                          if (useEstimatedCurve)
-                            Text('${l.chartReturn} · ${l.chartEstimate}',
-                                style: theme.bodySmall),
-                          if (missingHistory)
-                            Text(
-                              investedOnly
-                                  ? l.performanceMissingHoldingsHistory
-                                  : l.performanceMissingPortfolioHistory,
-                            ),
-                          if (useEstimatedCurve)
-                            Text(l.performanceCoverage(
-                                estimate.length, expected))
-                          else if (r.days.length < expected)
-                            Text(l.performanceCoverage(r.days.length, expected)),
-                          Text(
-                            '${_date(coveredFrom)} – ${_date(coveredThrough)} · $c',
-                            style: theme.bodySmall,
-                          ),
-                          if (useEstimatedCurve && window.changingScope)
-                            Text(l.performanceObservedAccounts,
-                                style: theme.bodySmall)
-                          else if (useEstimatedCurve)
-                            Text(l.performancePartialReturn, style: theme.bodySmall)
-                          else if (hasPartialResult)
-                            Text(
-                              '${l.performancePartialReturn} · ${_returnDates(result)}',
-                              style: theme.bodySmall,
-                            ),
-                          if (!useEstimatedCurve &&
-                              verified != null &&
-                              verified.day.date != last)
-                            Text(
-                              l.performanceLastVerified(_date(verified.day.date)),
-                              style: theme.bodySmall,
-                            ),
-                          ...missingRecords(),
-                          for (final (name, day) in affected)
-                            Text(
-                              l.performanceCheckAccount(name, _date(day)),
-                              style: theme.bodySmall,
-                            ),
-                        ],
+
+          final historyDetails = IconButton(
+            key: const ValueKey('portfolio-history-details'),
+            icon: Icon(Icons.info_outline, color: palette.textSecondary),
+            tooltip: l.performanceHistoryDetails,
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              showDragHandle: true,
+              builder: (context) => ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * .8),
+                child: PortfolioHistorySheet(
+                  start: range.$1 ?? first,
+                  end: range.$2,
+                  currency: c,
+                  metric: _rateCurve ? l.chartReturn : valueLabel,
+                  includeCash: _includeCash,
+                  wallets: [
+                    for (var i = 0; i < accounts.length; i++)
+                      (name: accounts[i].account.name, days: series[i]),
+                  ],
+                  plotted: {
+                    for (final p in chartPoints)
+                      if (!_rateCurve || p.rate != null) p.day.date,
+                  },
+                  partial: partialDateLabels.keys.toSet(),
+                  details: [
+                    if (useEstimatedCurve)
+                      Text('${l.chartReturn} · ${l.chartEstimate}',
+                          style: theme.bodySmall),
+                    if (missingHistory)
+                      Text(
+                        investedOnly
+                            ? l.performanceMissingHoldingsHistory
+                            : l.performanceMissingPortfolioHistory,
                       ),
-                    ),
-                  ),
-                )
+                    if (coveredFrom != (range.$1 ?? first) ||
+                        coveredThrough != range.$2)
+                      Text('${_date(coveredFrom)} – ${_date(coveredThrough)}',
+                          style: theme.bodySmall),
+                    if (useEstimatedCurve && window.changingScope)
+                      Text(l.performanceObservedAccounts,
+                          style: theme.bodySmall)
+                    else if (useEstimatedCurve)
+                      Text(l.performancePartialReturn, style: theme.bodySmall)
+                    else if (hasPartialResult)
+                      Text(
+                        '${l.performancePartialReturn} · ${_returnDates(result)}',
+                        style: theme.bodySmall,
+                      ),
+                    if (!useEstimatedCurve &&
+                        verified != null &&
+                        verified.day.date != last)
+                      Text(
+                        l.performanceLastVerified(_date(verified.day.date)),
+                        style: theme.bodySmall,
+                      ),
+                    ...missingRecords(),
+                    for (final (name, day) in affected)
+                      Text(
+                        l.performanceCheckAccount(name, _date(day)),
+                        style: theme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          final change = hasFullResult
+              ? r
+              : hasPartialResult
+                  ? result
+                  : null;
+          final gain = change?.gain;
+          final note = hasPartialResult
+              ? '${l.performancePartialReturn} · ${_returnDates(result)}'
               : null;
           return SureCard(
               margin: const EdgeInsets.only(top: SureSpacing.md),
@@ -2628,35 +2643,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (firstCurrency) _performanceMetric(l),
-                    if (hasFullResult ||
-                        (incomplete && (!useEstimatedCurve || hidden))) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: _returnBadge(
-                                hasFullResult
-                                    ? r
-                                    : (hasPartialResult ? result : null),
-                                c,
-                                hidden,
-                                note: !hasFullResult && hasPartialResult
-                                    ? '${l.performancePartialReturn} · ${_returnDates(result)}'
-                                    : null,
-                                style: (hasFullResult || hasPartialResult)
-                                    ? theme.titleSmall
-                                    : null,
-                                textAlign: TextAlign.start,
-                                emptyText: l.returnUnavailable,
-                              ),
-                            ),
-                          ),
-                          if (historyDetails != null) historyDetails,
-                        ],
-                      ),
-                      const SizedBox(height: SureSpacing.sm),
-                    ],
                     if (!hidden)
                       PortfolioCurve(
                           key: ValueKey((
@@ -2670,10 +2656,21 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           )),
                           points: chartPoints,
                           estimatedRange: useEstimatedCurve ? range : null,
-                          headerAction:
-                              useEstimatedCurve ? historyDetails : null,
+                          headerAction: historyDetails,
                           valueLabel: valueLabel,
-                          dateAction: cashToggle,
+                          change: _rateCurve
+                              ? useEstimatedCurve || gain == null
+                                  ? null
+                                  : SureGainBadge(
+                                      amount: gain / minorScale(c),
+                                      currency: c,
+                                      note: note,
+                                      style: theme.titleSmall)
+                              : _returnBadge(change, c, hidden,
+                                  note: note,
+                                  style: theme.titleSmall,
+                                  textAlign: TextAlign.start,
+                                  emptyText: l.returnUnavailable),
                           headline: current,
                           hideDefaultDate: useEstimatedCurve,
                           partialDateLabels: partialDateLabels,
@@ -2682,15 +2679,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           scale: minorScale(c),
                           locale: _locale)
                     else
-                      Row(
-                        spacing: SureSpacing.sm,
-                        children: [
-                          Expanded(
-                            child: Text('••••', style: theme.headlineMedium),
-                          ),
-                          if (cashToggle != null) cashToggle,
-                        ],
-                      ),
+                      const Text('••••'),
                     const SizedBox(height: 10),
                     if (cashAtClose != null) ...[
                       const SizedBox(height: 8),
@@ -2726,11 +2715,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               contentPadding: EdgeInsets.zero,
                               title: Text(
                                   '${_date(y.days.first.date)} – ${_date(y.days.last.date)}'),
-                              subtitle: Text(y.gain == null && y.hasEstimatedReturn
+                              subtitle: Text(y.gain == null &&
+                                      y.hasEstimatedReturn
                                   ? _shortRange(y.partialReturn.days.first.date,
                                       y.partialReturn.days.last.date)
                                   : '${l.netContributions}: ${cash(y.deposits)}'),
-                              trailing: _returnBadge(y.availableReturn, c, hidden,
+                              trailing: _returnBadge(
+                                  y.availableReturn, c, hidden,
                                   style: theme.titleSmall));
                         }),
                     ],
@@ -2753,28 +2744,37 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         ),
       );
 
-  Widget _performanceCashToggle(AppLocalizations l) => ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 170),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                _includeCash ? l.performanceWithCash : l.investmentsWeightBasis,
-                textAlign: TextAlign.end,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: SureColors.of(context).palette.textSecondary,
+  Widget _performanceCashToggle(AppLocalizations l) => Semantics(
+        label: l.includeCash,
+        toggled: _includeCash,
+        onTap: () => _setIncludeCash(!_includeCash),
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: () => _setIncludeCash(!_includeCash),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: 44,
+              maxWidth: MediaQuery.sizeOf(context).width * .34,
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(
+                  child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(l.liquidAccounts,
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.labelMedium),
+              )),
+              SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: FittedBox(
+                    child: Switch.adaptive(
+                      value: _includeCash,
+                      onChanged: _setIncludeCash,
                     ),
-              ),
-            ),
-            Semantics(
-              label: l.includeCash,
-              child: Switch.adaptive(
-                value: _includeCash,
-                onChanged: _setIncludeCash,
-              ),
-            ),
-          ],
+                  )),
+            ]),
+          ),
         ),
       );
 

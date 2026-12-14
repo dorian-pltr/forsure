@@ -170,6 +170,46 @@ void main() {
     expect(row['time_weighted_return'], closeTo(0.08, 1e-10));
   });
 
+  test('the CLI and app carry zero with and without cash and retain the actual date', () async {
+    Map<String, dynamic> wallet(int open, int close) => {
+      'balances': [{
+        'date': '2026-12-12', 'currency': 'EUR',
+        'start_balance_cents': open, 'end_balance_cents': close,
+        'start_cash_balance_cents': 0, 'end_cash_balance_cents': 0,
+        'start_non_cash_balance_cents': open, 'end_non_cash_balance_cents': close,
+        'net_market_flows_cents': close-open,
+      }],
+      'transactions': [], 'trades': [], 'holdings': [],
+    };
+    final active = wallet(10000, 11000);
+    active['balances'].add(<String,Object>{...active['balances'].first as Map<String,Object>,
+      'date':'2026-12-13','start_balance_cents':11000,'start_non_cash_balance_cents':11000,
+      'net_market_flows_cents':0});
+    active['holdings'] = [
+      for (final d in [11,12,13]) {
+        'id':'$d','security':{'id':'abc','ticker':'ABC'},'date':'2026-12-$d',
+        'currency':'EUR','qty':'1','price':d==11?'100':'110','amount':d==11?'100':'110',
+      },
+    ];
+    for (final cash in [true,false]) {
+      final result = await calculate('performance', {
+        'contract_version':1,'include_cash':cash,'start':'2026-12-12','end':'2026-12-13',
+        'accounts':[for (final id in ['active','closed']) {
+          'id':id,'name':id,'balance':id=='closed'?'0':'110',
+          'account_type':id=='closed'?'crypto':'investment','currency':'EUR',
+        }],
+        'wallets':{'active':active,'closed':wallet(0,0)},'transfers':[],
+      });
+      final row = (result['currencies'] as List).single;
+      expect(row['status'], 'full');
+      expect(row['value_cents'],11000);
+      expect(row['time_weighted_return'],closeTo(.1,1e-10));
+      expect(row['covered_through'],'2026-12-13');
+      expect(row['zero_carry_days'],1);
+      expect(row['zero_carries'].single['last_statement'],'2026-12-12');
+    }
+  });
+
   test('rejects different contracts without falling back', () async {
     await expectLater(
         calculate('smart-dca', {'contract_version': 2}), throwsFormatException);

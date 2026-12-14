@@ -21,6 +21,55 @@ void main() {
     expect(coverage[next], (missingAccount: true, oldestCarriedClose: null));
   });
 
+  test('only an empty reconciled wallet can bridge missing statements', () async {
+    final second = DateTime.utc(2026, 1, 2);
+    final third = DateTime.utc(2026, 1, 3);
+    const key = (account: 'test', currency: 'EUR');
+    Future<PortfolioReport> load({String type = 'crypto', String balance = '0',
+        JsonRow? patch, String? activity, DateTime? start, bool duplicate = false}) {
+      final anchor = {..._balance(1, 0, 0), 'end_cash_balance_cents': 0, ...?patch};
+      return PortfolioReport.load(_BookReader((path, filters) {
+        if (path == 'balances') {
+          expect(filters['start_date'], isoDay(date));
+          return [anchor, if (duplicate) anchor];
+        }
+        if (path == activity) {
+          if (path == 'holdings') return [_holding(2, 0, qty: '0.00000001')];
+          return [{'date': isoDay(second), 'currency':'EUR', 'qty':'1'}];
+        }
+        return [];
+      }), [InvestmentAccount(Account(id: 'test', name: 'Wallet', balance: balance,
+          currency: 'EUR', accountType: type, balanceDate: date), [])],
+          start ?? date, third);
+    }
+    for (final type in ['crypto', 'investment']) {
+      final report = await load(type: type);
+      for (final rows in [report.wallets, report.cryptoInvested]) {
+        final series = rows[key]!;
+        expect(series.map((day) => day.date), [date, second, third]);
+        expect(zeroReports(series), {date: [second, third]});
+        expect(PeriodReturn(series).twr, isNull);
+      }
+      final short = await load(type: type, start: third);
+      expect(short.wallets[key]!.single.date, third);
+      expect(short.cryptoInvested[key]!.single.zeroFrom, date);
+    }
+    for (final report in [
+      await load(balance:'1'),
+      await load(duplicate: true),
+      await load(patch: {'end_cash_balance_cents': 1}),
+      await load(patch: {'end_non_cash_balance_cents': 1}),
+      await load(patch: {'net_market_flows_cents': 100}),
+      await load(patch: {'provisional': true}),
+      for (final kind in ['trades','transactions','holdings']) await load(activity: kind),
+      await load(activity: 'transactions', start: third),
+    ]) {
+      for (final rows in [report.wallets, report.cryptoInvested]) {
+        expect(zeroReports(rows[key]!), isEmpty);
+      }
+    }
+  });
+
   test('a proven empty opening extends an aggregate without hiding a gap',
       () async {
     final end = DateTime.utc(2026, 1, 4);

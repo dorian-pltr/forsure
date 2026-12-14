@@ -15,6 +15,7 @@ class SureFilter<T> extends StatelessWidget {
     this.selected = false,
     this.onSelected,
   })  : value = null,
+        compact = false,
         options = null,
         onChanged = null,
         useSheet = false;
@@ -26,6 +27,7 @@ class SureFilter<T> extends StatelessWidget {
     required this.value,
     required this.options,
     required this.onChanged,
+    this.compact = false,
     this.label,
     this.selected = false,
   })  : onSelected = null,
@@ -40,6 +42,7 @@ class SureFilter<T> extends StatelessWidget {
     required this.onChanged,
     this.label,
   })  : selected = false,
+        compact = false,
         onSelected = null,
         useSheet = true;
 
@@ -52,11 +55,14 @@ class SureFilter<T> extends StatelessWidget {
   final Map<T, String>? options;
   final ValueChanged<T>? onChanged;
   final bool useSheet;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final palette = SureColors.of(context).palette;
     final choices = options;
+    final theme = Theme.of(context).textTheme;
+    final labelStyle = compact ? theme.labelMedium : theme.labelLarge;
     final radius = BorderRadius.circular(SureTokens.radiusMd);
     final foreground = selected ? palette.textInverse : palette.textPrimary;
     Widget trigger(VoidCallback? onTap) {
@@ -79,26 +85,28 @@ class SureFilter<T> extends StatelessWidget {
                 borderRadius: radius,
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: SureSpacing.sm, vertical: SureSpacing.xs),
+                padding: EdgeInsets.symmetric(
+                    horizontal: compact ? SureSpacing.xs : SureSpacing.sm,
+                    vertical: SureSpacing.xs),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 15, color: foreground),
+                    Icon(icon, size: compact ? 13 : 15, color: foreground),
                     const SizedBox(width: SureSpacing.xs),
                     Flexible(
                       child: Text(
                         label ?? choices?[value] ?? title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: foreground,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        style: labelStyle?.copyWith(
+                          color: foreground,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     if (choices != null)
-                      Icon(Icons.expand_more, size: 15, color: foreground),
+                      Icon(Icons.expand_more,
+                          size: compact ? 13 : 15, color: foreground),
                   ],
                 ),
               ),

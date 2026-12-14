@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:sure_mobile/widgets/sure_status.dart';
+import 'package:sure_mobile/widgets/portfolio_history_sheet.dart';
 import 'dart:io';
 import '../support/mobile_preview.dart';
 import 'package:flutter/gestures.dart';
@@ -469,6 +470,40 @@ void main() {
             .where((s) => !s.startsWith('@'))
             .toSet();
     expect(keys('en').difference(keys('fr')), isEmpty);
+  });
+
+  testWidgets('empty balance days remain identifiable in the details sheet',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await loadPreviewFonts(tester);
+    final first = DateTime.utc(2026, 11, 15);
+    final origin = DateTime.utc(2026, 12, 12);
+    final dates = List.generate(30, (i) => first.add(Duration(days: i)));
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('fr'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      theme: SureTheme.light,
+      builder: (context, child) =>
+          RepaintBoundary(key: const Key('frame'), child: child!),
+      home: Scaffold(body: Align(alignment: Alignment.bottomCenter,
+        child: PortfolioHistorySheet(
+          start: first, end: dates.last, plotted: dates.toSet(), partial: const {},
+          wallets: [(name:'Portefeuille démo',days:[
+            for (final day in dates)
+              ReturnDay(day,0,0,zeroFrom:day.isAfter(origin)?origin:null),
+          ])],
+          currency:'EUR',metric:'Rendement',includeCash:false,details:const [],
+        ),
+      )),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('28 j complets'), findsOneWidget);
+    expect(find.text('2 j avec report'), findsOneWidget);
+    expect(find.textContaining('Dernier relevé le 12 déc.'), findsOneWidget);
+    await capture(tester, 'details-390');
   });
 
   testWidgets(
@@ -1029,7 +1064,7 @@ void main() {
         find.descendant(of: find.byType(BottomSheet),
             matching: find.byType(SureGainBadge)),
         findsNothing);
-    expect(find.byType(SureGainBadge), findsOneWidget);
+    expect(find.byType(SureGainBadge), findsNothing);
     Navigator.of(tester.element(details)).pop();
     await tester.pumpAndSettle();
 
@@ -1509,7 +1544,8 @@ void main() {
       final portfolioFilter = find.byTooltip('Portefeuille');
       final typeFilter = find.byTooltip('Type de compte');
       expect(portfolioFilter.hitTestable(), findsOneWidget);
-      expect(find.text(dark ? 'Comptes' : 'Portefeuilles'), findsOneWidget);
+      expect(find.text('Tous'), findsOneWidget);
+      expect(tester.getCenter(portfolioFilter).dy, tester.getCenter(find.byType(Switch)).dy);
       expect(typeFilter.hitTestable(), findsOneWidget);
       expect(tester.getCenter(portfolioFilter).dy,
           tester.getCenter(typeFilter).dy);

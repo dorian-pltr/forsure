@@ -1813,7 +1813,41 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get performanceHistoryDetails => 'Données du graphique';
+  String get performanceHistoryDetails => 'Détail du calcul';
+
+  @override
+  String get chartWalletsAll => 'Tous';
+
+  @override
+  String get chartZeroExplain =>
+      'Aucune nouvelle opération connue. Le calcul conserve ce solde en attendant le prochain relevé.';
+
+  @override
+  String chartConfirmedDays(int count) {
+    return '$count j complets';
+  }
+
+  @override
+  String chartZeroDays(int count) {
+    return '$count j avec report';
+  }
+
+  @override
+  String chartUncertainDays(int count) {
+    return '$count j incomplets';
+  }
+
+  @override
+  String get chartKey => 'Lecture de la courbe';
+
+  @override
+  String get chartSolid => 'Relevé complet ou solde nul reconduit';
+
+  @override
+  String get chartDashLabel => 'Valeur partielle ou estimée';
+
+  @override
+  String get chartGap => 'Calcul impossible ce jour-là';
 
   @override
   String get performanceObservedAccounts =>

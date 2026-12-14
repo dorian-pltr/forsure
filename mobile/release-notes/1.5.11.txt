@@ -1,0 +1,1 @@
+Performance charts have more room, with the cash switch next to the filters. Tap the info button to see daily coverage, statement dates and the chart legend. Confirmed empty portfolios carry zero forward in both value and return calculations until new activity appears.

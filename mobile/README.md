@@ -265,6 +265,14 @@ calculation through the command-line adapter. Put network calls, sync, local
 storage and formatting at the edges. Reuse typed models and existing Sure
 reads. Cover new inputs and gaps in coverage with synthetic parity fixtures.
 
+Portfolio performance carries a reconciled zero only when cash, total and
+positions agree, and no new trade, transaction or nonzero holding intervenes.
+For a filter after the last statement, include the statement and intervening
+activity as context with the account's `balance_date`. The output stays within
+the requested range. `zero_carries` identifies the original statement and
+affected interval per account. `zero_carry_days` counts distinct calendar
+days. These calculated rows never replace raw statements in sync checks.
+
 Sure owns the synchronized preferences for allocation, FIRE and fees. The
 allocation and FIRE editors share scenario selection, draft handling and
 explicit saves. Their revisioned sections contain the saved scenarios and the

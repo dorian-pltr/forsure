@@ -3265,8 +3265,62 @@ abstract class AppLocalizations {
   /// No description provided for @performanceHistoryDetails.
   ///
   /// In en, this message translates to:
-  /// **'Chart data'**
+  /// **'Calculation details'**
   String get performanceHistoryDetails;
+
+  /// No description provided for @chartWalletsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get chartWalletsAll;
+
+  /// No description provided for @chartZeroExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'No new activity reported. The last zero balance is carried forward pending a new statement.'**
+  String get chartZeroExplain;
+
+  /// No description provided for @chartConfirmedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} complete'**
+  String chartConfirmedDays(int count);
+
+  /// No description provided for @chartZeroDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} carried at zero'**
+  String chartZeroDays(int count);
+
+  /// No description provided for @chartUncertainDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} incomplete'**
+  String chartUncertainDays(int count);
+
+  /// No description provided for @chartKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the chart'**
+  String get chartKey;
+
+  /// No description provided for @chartSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete or zero carried forward'**
+  String get chartSolid;
+
+  /// No description provided for @chartDashLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial or estimated'**
+  String get chartDashLabel;
+
+  /// No description provided for @chartGap.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable data'**
+  String get chartGap;
 
   /// No description provided for @performanceObservedAccounts.
   ///

@@ -366,6 +366,18 @@ JsonRow _performanceSummary(
     'estimated_through': estimated ? date(estimate.last.day) : null,
     'days_available': full.days.length,
     'days_requested': end.difference(start).inDays + 1,
+    'zero_carry_days': series.expand((days) => days)
+        .where((d) => d.zeroFrom != null).map((d) => d.date).toSet().length,
+    'zero_carries': [
+      for (var i = 0; i < scoped.length; i++)
+        for (final entry in zeroReports(series[i]).entries)
+          {
+            'account': scoped[i].name,
+            'last_statement': isoDay(entry.key),
+            'from': isoDay(entry.value.first),
+            'through': isoDay(entry.value.last),
+          },
+    ],
     'missing_accounts': [
       for (var i = 0; i < scoped.length; i++)
         if (series[i].isEmpty) scoped[i].name,

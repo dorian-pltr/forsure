@@ -1807,7 +1807,41 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get performanceHistoryDetails => 'Diagramdata';
+  String get performanceHistoryDetails => 'Beräkningsdetaljer';
+
+  @override
+  String get chartWalletsAll => 'Alla';
+
+  @override
+  String get chartZeroExplain =>
+      'Ingen ny aktivitet har rapporterats. Nollsaldot förs vidare tills nästa kontoutdrag kommer.';
+
+  @override
+  String chartConfirmedDays(int count) {
+    return '$count fullständiga';
+  }
+
+  @override
+  String chartZeroDays(int count) {
+    return '$count med nollsaldo';
+  }
+
+  @override
+  String chartUncertainDays(int count) {
+    return '$count ofullständiga';
+  }
+
+  @override
+  String get chartKey => 'Läs diagrammet';
+
+  @override
+  String get chartSolid => 'Fullständigt eller överfört nollsaldo';
+
+  @override
+  String get chartDashLabel => 'Delvis eller uppskattat';
+
+  @override
+  String get chartGap => 'Underlag saknas';
 
   @override
   String get performanceObservedAccounts =>

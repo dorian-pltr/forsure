@@ -26,7 +26,8 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.compact = false,
     this.headerNote,
     this.headerAction,
-    this.dateAction,
+    this.performanceHeader = false,
+    this.change,
     this.summary,
     this.openingLabel,
     this.headline,
@@ -47,7 +48,8 @@ class SureTimeSeriesChart extends StatefulWidget {
   final bool compact;
   final String? headerNote;
   final Widget? headerAction;
-  final Widget? dateAction;
+  final bool performanceHeader;
+  final Widget? change;
 
   /// A short note for a series that represents one observation.
   final String? summary;
@@ -57,6 +59,7 @@ class SureTimeSeriesChart extends StatefulWidget {
   /// Omits the default last-point date when no point is selected. Use this when
   /// that point is a stale observation but the requested period extends past it.
   final bool hideDefaultDate;
+
   /// One source for the dashed trace, hollow cursor and spoken qualification.
   /// The visible caption always uses the selected observation's date.
   final Map<DateTime, String> partialDateLabels;
@@ -123,10 +126,9 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
       if (_selectedDate != next) setState(() => _selectedDate = next);
     }
 
-    String dateAt(int index) =>
-        index == 0 && widget.openingLabel != null
-            ? widget.openingLabel!
-            : stamp.format(points[index].date);
+    String dateAt(int index) => index == 0 && widget.openingLabel != null
+        ? widget.openingLabel!
+        : stamp.format(points[index].date);
     String spoken(int index) =>
         '${widget.partialDateLabels[points[index].date] ?? dateAt(index)} · ${widget.formatValue(points[index].value)}';
 
@@ -142,29 +144,25 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
               Text(dateAt(active), style: dateStyle),
             ],
           )
-        else ...[
-          if (widget.headerAction case final Widget action)
-            Row(children: [
-              Expanded(child: header),
-              action,
-            ])
-          else
-            header,
-          valueText,
-          if (widget.dateAction case final Widget action)
-            Row(
-              spacing: SureSpacing.sm,
+        else if (widget.performanceHeader)
+          Row(children: [
+            Expanded(
+                child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: showDefaultDate
-                      ? Text(defaultHeadline?.caption ?? dateAt(active),
-                          style: dateStyle)
-                      : const SizedBox.shrink(),
-                ),
-                action,
+                Semantics(label: widget.label, child: valueText),
+                if (selected >= 0)
+                  Text(dateAt(active), style: dateStyle)
+                else if (widget.change case final Widget badge)
+                  badge,
               ],
-            )
-          else if (showDefaultDate)
+            )),
+            if (widget.headerAction case final Widget action) action,
+          ])
+        else ...[
+          header,
+          valueText,
+          if (showDefaultDate)
             Text(defaultHeadline?.caption ?? dateAt(active), style: dateStyle),
         ],
         if (widget.summary case final String note) ...[
@@ -227,7 +225,11 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
                     ),
                     child: SizedBox(
                       width: double.infinity,
-                      height: widget.compact ? 86 : 160,
+                      height: widget.compact
+                          ? 86
+                          : widget.performanceHeader
+                              ? 208
+                              : 160,
                     ),
                   ),
                 ),

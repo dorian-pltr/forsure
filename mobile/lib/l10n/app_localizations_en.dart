@@ -1790,7 +1790,41 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get performanceHistoryDetails => 'Chart data';
+  String get performanceHistoryDetails => 'Calculation details';
+
+  @override
+  String get chartWalletsAll => 'All';
+
+  @override
+  String get chartZeroExplain =>
+      'No new activity reported. The last zero balance is carried forward pending a new statement.';
+
+  @override
+  String chartConfirmedDays(int count) {
+    return '$count complete';
+  }
+
+  @override
+  String chartZeroDays(int count) {
+    return '$count carried at zero';
+  }
+
+  @override
+  String chartUncertainDays(int count) {
+    return '$count incomplete';
+  }
+
+  @override
+  String get chartKey => 'Reading the chart';
+
+  @override
+  String get chartSolid => 'Complete or zero carried forward';
+
+  @override
+  String get chartDashLabel => 'Partial or estimated';
+
+  @override
+  String get chartGap => 'No usable data';
 
   @override
   String get performanceObservedAccounts =>

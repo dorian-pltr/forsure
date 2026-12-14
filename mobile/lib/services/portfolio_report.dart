@@ -76,8 +76,7 @@ Map<PositionKey, PositionGroup> groupHoldingLots(Iterable<HoldingLot> lots) {
       currency: h.currency,
     );
     groups
-        .putIfAbsent(
-            key,
+        .putIfAbsent(key,
             () => PositionGroup(h.securityName ?? h.ticker ?? '—', h.currency))
         .lots
         .add(lot);
@@ -106,6 +105,18 @@ class PortfolioReport {
   static String _listKey(String path, Map<String, String> filters) =>
       jsonEncode([path, filters]);
 
+  // A short filter may start after the last statement of an inactive wallet.
+  // Read movements from that statement too, never just the current balance.
+  static DateTime? _historyStart(InvestmentAccount wallet, DateTime? start) {
+    final last = wallet.account.balanceDate;
+    return start != null &&
+            last != null &&
+            dayOf(last).isBefore(start) &&
+            wallet.account.balanceAmount == 0
+        ? dayOf(last)
+        : start;
+  }
+
   static Future<PortfolioReport> load(PortfolioDataReader api,
       List<InvestmentAccount> accounts, DateTime? start, DateTime end,
       {Map<String, Object?>? snapshot}) {
@@ -116,9 +127,8 @@ class PortfolioReport {
     });
   }
 
-  static Future<PortfolioReport> fromSnapshot(
-      List<InvestmentAccount> accounts, DateTime? start, DateTime end,
-      Map<String, dynamic> snapshot) {
+  static Future<PortfolioReport> fromSnapshot(List<InvestmentAccount> accounts,
+      DateTime? start, DateTime end, Map<String, dynamic> snapshot) {
     return _build(accounts, start, end, (path, filters) async {
       final rows = snapshot[_listKey(path, filters)] as List;
       return rows.cast<JsonRow>().toList();
@@ -135,14 +145,19 @@ class PortfolioReport {
       DateTime cachedEnd,
       Map<String, dynamic> snapshot) {
     return _build(accounts, start, end, (path, filters) async {
+      final wallet = accounts
+          .where((w) => w.account.id == filters['account_id'])
+          .firstOrNull;
+      final since =
+          wallet == null ? cachedStart : _historyStart(wallet, cachedStart);
       final source = {
         if (filters['portfolio_view'] case final view?) 'portfolio_view': view,
         if (filters['account_id'] case final account?) 'account_id': account,
         if (filters['status'] case final status?) 'status': status,
-        if (cachedStart != null)
+        if (since != null)
           'start_date': isoDay(path == 'holdings'
-              ? cachedStart.subtract(const Duration(days: 1))
-              : cachedStart),
+              ? since.subtract(const Duration(days: 1))
+              : since),
         'end_date': isoDay(cachedEnd),
       };
       final rows = (snapshot[_listKey(path, source)] as List).cast<JsonRow>();
@@ -169,9 +184,10 @@ class PortfolioReport {
     final emptyOpenings = <WalletKey>{};
     Set<String>? confirmedTransfers;
     for (final w in accounts) {
+      final since = _historyStart(w, start);
       final filters = {
         'account_id': w.account.id,
-        if (start != null) 'start_date': isoDay(start),
+        if (since != null) 'start_date': isoDay(since),
         'end_date': isoDay(end)
       };
       final values = await Future.wait([
@@ -181,10 +197,24 @@ class PortfolioReport {
         list('holdings', {
           'portfolio_view': 'history',
           ...filters,
-          if (start != null)
-            'start_date': isoDay(start.subtract(const Duration(days: 1)))
+          if (since != null)
+            'start_date': isoDay(since.subtract(const Duration(days: 1)))
         }),
       ]);
+      // The account list can lag a refresh. Prefer new statements in the
+      // requested window and discard the earlier context in that case.
+      if (start != null &&
+          since != start &&
+          values[0].any(
+              (b) => (b['date'] as String).compareTo(isoDay(start)) >= 0)) {
+        for (var i = 0; i < values.length; i++) {
+          final cutoff =
+              isoDay(i == 3 ? start.subtract(const Duration(days: 1)) : start);
+          values[i] = values[i]
+              .where((r) => (r['date'] as String).compareTo(cutoff) >= 0)
+              .toList();
+        }
+      }
       final balances = values[0]
         ..sort((a, b) => a['date'].compareTo(b['date']) as int);
       final transactions = values[1], trades = values[2], holdings = values[3];
@@ -200,7 +230,11 @@ class PortfolioReport {
             .toSet();
       }
       final currency = w.account.currency;
-      if (w.account.accountType == 'crypto') {
+      final contextOnly = start != null &&
+          since != start &&
+          balances
+              .every((b) => (b['date'] as String).compareTo(isoDay(start)) < 0);
+      if (!contextOnly && w.account.accountType == 'crypto') {
         report._readQuotes(w.account.id, holdings);
       }
       if (balances.isEmpty || balances.any((r) => r['currency'] != currency)) {
@@ -226,12 +260,24 @@ class PortfolioReport {
             tradeByDay[date] ?? [], selected, confirmedTransfers ?? {}));
       }
       report.wallets[(account: w.account.id, currency: currency)] = walletDays;
-      report._addSecurities(
+      // Prior-window lots must never enter the selected security history.
+      final book = contextOnly ? PortfolioReport() : report;
+      book._addSecurities(
           w.account.id, holdings, trades, transactions, walletDays,
           spot: w.account.accountType == 'crypto');
-      report._readInvested(w.account.id, currency, balances, trades,
+      book._readInvested(w.account.id, currency, balances, trades,
           spot: w.account.accountType == 'crypto');
       final walletKey = (account: w.account.id, currency: currency);
+      final invested = book.cryptoInvested[walletKey]!;
+      report.cryptoInvested[walletKey] = invested;
+      _carryEmptyClosings(w, balances, holdings, transactions, trades,
+          walletDays, invested, start, end);
+      if (contextOnly) {
+        walletDays.removeWhere((d) => d.date.isBefore(start));
+        invested.removeWhere((d) => d.date.isBefore(start));
+        if (walletDays.isEmpty) report.missingCurrencies.add(currency);
+        continue;
+      }
       final firstDate = balances.first['date'] as String;
       final opening = walletDays.firstOrNull;
       final positionOpening = report.cryptoInvested[walletKey]?.firstOrNull;
@@ -254,6 +300,77 @@ class PortfolioReport {
     }
     report._extendEmptyOpenings(emptyOpenings, start, coverageStart);
     return report;
+  }
+
+  /// Only real statements can anchor a zero. Stop at the first sign of
+  /// activity, including a position whose market value rounds down to zero.
+  static void _carryEmptyClosings(
+      InvestmentAccount wallet,
+      List<JsonRow> balances,
+      List<JsonRow> holdings,
+      List<JsonRow> transactions,
+      List<JsonRow> trades,
+      List<ReturnDay> days,
+      List<ReturnDay> invested,
+      DateTime? start,
+      DateTime end) {
+    if (days.isEmpty) return;
+    final occupied = <String>{};
+    for (final h in holdings) {
+      if (h['date'] is! String) return;
+      if (h['currency'] != wallet.account.currency ||
+          double.tryParse('${h['qty']}') != 0 ||
+          moneyValue(h['amount']) != 0) {
+        occupied.add(h['date'] as String);
+      }
+    }
+    final blocked = {...occupied};
+    for (final row in transactions.followedBy(trades)) {
+      if (row['date'] is! String) return;
+      blocked.add(row['date'] as String);
+    }
+    final investedByDate = {for (final d in invested) d.date: d};
+    final cashByDate = {for (final d in days) d.date: d};
+    final carried = <ReturnDay>[];
+    final latestEmpty = wallet.account.balanceAmount == 0 &&
+        !(wallet.positions?.any((p) => double.tryParse(p.quantity) != 0) ??
+            false);
+    for (var i = 0; i < balances.length; i++) {
+      final row = balances[i];
+      final key = row['date'] as String;
+      final date = dayOf(DateTime.parse(key));
+      final next = i + 1 < balances.length ? balances[i + 1] : null;
+      final until = next == null
+          ? end.add(const Duration(days: 1))
+          : dayOf(DateTime.parse(next['date'] as String));
+      if (until.difference(date).inDays <= 1 ||
+          (i > 0 && balances[i - 1]['date'] == key) ||
+          row['provisional'] == true ||
+          row['carried_forward'] == true ||
+          row['end_balance_cents'] != 0 ||
+          row['end_cash_balance_cents'] != 0 ||
+          row['end_non_cash_balance_cents'] != 0 ||
+          cashByDate[date]?.verified != true ||
+          investedByDate[date]?.verified != true ||
+          occupied.contains(key) ||
+          (next == null
+              ? !latestEmpty
+              : next['start_balance_cents'] != 0 ||
+                  next['start_non_cash_balance_cents'] != 0)) continue;
+      for (var d = date.add(const Duration(days: 1));
+          d.isBefore(until);
+          d = d.add(const Duration(days: 1))) {
+        if (blocked.contains(isoDay(d))) break;
+        if (start == null || !d.isBefore(start)) {
+          carried.add(ReturnDay(d, 0, 0, zeroFrom: date));
+        }
+      }
+    }
+    if (carried.isEmpty) return;
+    for (final series in [days, invested]) {
+      series.addAll(carried);
+      series.sort((a, b) => a.date.compareTo(b.date));
+    }
   }
 
   static bool _emptyBefore(
@@ -421,10 +538,11 @@ class PortfolioReport {
         opening = previous.close;
       }
       final verified = !unmatched.contains(isoDay(date)) &&
-          assets != null &&
-          assets.verified &&
-          (assets.open - opening).abs() <= tolerance &&
-          (assets.close - close).abs() <= tolerance;
+          (assets == null
+              ? opening == 0 && close == 0
+              : assets.verified &&
+                  (assets.open - opening).abs() <= tolerance &&
+                  (assets.close - close).abs() <= tolerance);
       days.add(ReturnDay(date, opening, close,
           inflow: assets?.inflow ?? 0,
           outflow: assets?.outflow ?? 0,
@@ -558,7 +676,10 @@ class PortfolioReport {
         // precision. Accept up to two units at eight decimal places only if
         // both quotes put the residual below half a currency minor unit.
         bool roundsAway(double quantity) {
-          if (!spot || before == null || after == null || quantity.abs() > 2e-8) {
+          if (!spot ||
+              before == null ||
+              after == null ||
+              quantity.abs() > 2e-8) {
             return false;
           }
           final p0 = moneyValue(before.price), p1 = moneyValue(after.price);

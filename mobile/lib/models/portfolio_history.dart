@@ -47,7 +47,10 @@ class ReturnDay {
       {this.inflow = 0,
       this.outflow = 0,
       this.internal = 0,
+      this.zeroFrom,
       this.verified = true});
+  /// Actual zero close supporting a gap in this wallet, never a new statement.
+  final DateTime? zeroFrom;
   final DateTime date;
   final int open, close, inflow, outflow, internal;
   final bool verified;
@@ -60,6 +63,17 @@ class ReturnDay {
       outflow: outflow + b.outflow,
       internal: internal + b.internal,
       verified: verified && b.verified);
+}
+
+/// Group reports by the original statement, including after date filtering.
+Map<DateTime, List<DateTime>> zeroReports(Iterable<ReturnDay> days) {
+  final groups = <DateTime, List<DateTime>>{};
+  for (final day in days) {
+    if (day.zeroFrom case final source?) {
+      (groups[source] ??= []).add(day.date);
+    }
+  }
+  return groups;
 }
 
 class ReturnPoint {
