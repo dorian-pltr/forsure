@@ -662,7 +662,8 @@ void main() {
     final valueChart = tester.widget<SureTimeSeriesChart>(
         find.byType(SureTimeSeriesChart));
     expect(valueChart.partialDateLabels, isNotEmpty);
-    expect(valueChart.carriedDates, isEmpty);
+    expect(valueChart.partialDateLabels, contains(service.date));
+    expect(find.textContaining('Données partielles'), findsNothing);
     final details = find.byKey(const ValueKey('portfolio-history-details'));
     final coverage = find.textContaining('Historique · 5/');
     expect(coverage, findsNothing);
@@ -682,6 +683,7 @@ void main() {
 
     await openDetails();
     expect(coverage, findsOneWidget);
+    expect(find.textContaining('Compte récent · Relevé manquant'), findsOneWidget);
     expect(find.textContaining('Compte récent · Mouvements à vérifier'),
         findsOneWidget);
     await closeDetails();
@@ -699,6 +701,8 @@ void main() {
         find.descendant(of: chart, matching: find.text('Estimé')), findsNothing);
     expect(estimated.hideDefaultDate, isTrue);
     expect(estimated.showEstimatedGaps, isFalse);
+    expect(estimated.partialDateLabels, contains(service.date));
+    expect(estimated.partialDateLabels, contains(service.date.add(const Duration(days: 4))));
     expect(estimated.points.skip(1).map((point) => point.date), [
       service.date,
       service.date.add(const Duration(days: 1)),
@@ -996,7 +1000,6 @@ void main() {
     expect(series().headline?.value, 1520);
     expect(series().points.last.value, 1480);
     expect(series().partialDateLabels.keys, [service.date]);
-    expect(series().carriedDates, {service.date});
     final perfBadge = tester.widget<SureGainBadge>(find.byType(SureGainBadge));
     expect(perfBadge.amount, 30);
     expect(perfBadge.note, contains('Jours rapprochés uniquement'));
@@ -1013,11 +1016,14 @@ void main() {
     await tester.tapAt(plot.centerRight - const Offset(2, 0));
     await tester.pumpAndSettle();
     expect(find.textContaining('Valeur actuelle'), findsNothing);
-    expect(find.textContaining('Données du '), findsOneWidget);
+    expect(find.textContaining('Données du '), findsNothing);
+    expect(find.textContaining('Données partielles'), findsNothing);
+    expect(series().partialDateLabels[service.date], contains('Données du '));
 
     final details = find.byKey(const ValueKey('portfolio-history-details'));
     await tester.tap(details);
     await tester.pumpAndSettle();
+    expect(find.textContaining('Dernier relevé le'), findsOneWidget);
     expect(find.textContaining('Jours rapprochés uniquement'), findsOneWidget);
     expect(
         find.descendant(of: find.byType(BottomSheet),

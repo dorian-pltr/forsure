@@ -10,6 +10,8 @@ class AccountBalance {
   final int? netMarketFlowsCents;
   final String? cashBalance;
   final int? cashBalanceCents;
+  final bool provisional;
+  final bool carriedForward;
 
   AccountBalance({
     required this.id,
@@ -21,6 +23,8 @@ class AccountBalance {
     this.netMarketFlowsCents,
     this.cashBalance,
     this.cashBalanceCents,
+    this.provisional = false,
+    this.carriedForward = false,
   });
 
   factory AccountBalance.fromJson(Map<String, dynamic> json) {
@@ -40,6 +44,8 @@ class AccountBalance {
       netMarketFlowsCents: JsonParsing.parseInt(json['net_market_flows_cents']),
       cashBalance: JsonParsing.parseString(json['cash_balance']),
       cashBalanceCents: JsonParsing.parseInt(json['cash_balance_cents']),
+      provisional: json['provisional'] == true,
+      carriedForward: json['carried_forward'] == true,
     );
   }
 
@@ -53,5 +59,7 @@ class AccountBalance {
     'net_market_flows_cents': netMarketFlowsCents,
     'cash_balance': cashBalance,
     'cash_balance_cents': cashBalanceCents,
+    if (provisional) 'provisional': true,
+    if (carriedForward) 'carried_forward': true,
   };
 }

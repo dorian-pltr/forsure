@@ -1871,6 +1871,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String get portfolioPartialValue => 'Ofullständiga uppgifter';
 
   @override
+  String get chartDashes =>
+      'Streckade linjer visar ofullständiga eller uppskattade värden. Ett avbrott betyder att användbara uppgifter saknas.';
+
+  @override
+  String chartMissingRecords(String account, String dates) {
+    return '$account · Uppgifter saknas för $dates';
+  }
+
+  @override
+  String chartLastRecord(String date) {
+    return 'Senaste uppgift den $date';
+  }
+
+  @override
   String portfolioMixedDates(String first, String last) {
     return 'Uppgifter från $first till $last';
   }

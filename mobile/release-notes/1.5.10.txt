@@ -1,0 +1,1 @@
+Investment charts now use dashed lines and hollow markers for partial data. Tap the info button for missing dates and affected portfolios, or inspect a point to see its date and value. Missing returns stay disconnected.

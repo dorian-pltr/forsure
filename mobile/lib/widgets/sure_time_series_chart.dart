@@ -32,7 +32,6 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.headline,
     this.hideDefaultDate = false,
     this.partialDateLabels = const {},
-    this.carriedDates = const {},
     this.valueBuilder,
   }) : assert(points.length > 0);
 
@@ -58,8 +57,9 @@ class SureTimeSeriesChart extends StatefulWidget {
   /// Omits the default last-point date when no point is selected. Use this when
   /// that point is a stale observation but the requested period extends past it.
   final bool hideDefaultDate;
+  /// One source for the dashed trace, hollow cursor and spoken qualification.
+  /// The visible caption always uses the selected observation's date.
   final Map<DateTime, String> partialDateLabels;
-  final Set<DateTime> carriedDates;
   final Widget Function(double value)? valueBuilder;
 
   @override
@@ -124,12 +124,11 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
     }
 
     String dateAt(int index) =>
-        widget.partialDateLabels[points[index].date] ??
-        (index == 0 && widget.openingLabel != null
+        index == 0 && widget.openingLabel != null
             ? widget.openingLabel!
-            : stamp.format(points[index].date));
+            : stamp.format(points[index].date);
     String spoken(int index) =>
-        '${dateAt(index)} · ${widget.formatValue(points[index].value)}';
+        '${widget.partialDateLabels[points[index].date] ?? dateAt(index)} · ${widget.formatValue(points[index].value)}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +222,8 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
                       active: defaultHeadline == null ? active : null,
                       grid: palette.borderSecondary,
                       showEstimatedGaps: widget.showEstimatedGaps,
-                      carriedDates: widget.carriedDates,
+                      partialDates: widget.partialDateLabels.keys.toSet(),
+                      surface: Theme.of(context).colorScheme.surface,
                     ),
                     child: SizedBox(
                       width: double.infinity,
@@ -263,7 +263,8 @@ class _TimeSeriesPainter extends CustomPainter {
     required this.active,
     required this.grid,
     required this.showEstimatedGaps,
-    required this.carriedDates,
+    required this.partialDates,
+    required this.surface,
   });
 
   final List<ChartPoint> points;
@@ -272,7 +273,8 @@ class _TimeSeriesPainter extends CustomPainter {
   final double low, high;
   final Color color, grid;
   final bool showEstimatedGaps;
-  final Set<DateTime> carriedDates;
+  final Set<DateTime> partialDates;
+  final Color surface;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -306,20 +308,48 @@ class _TimeSeriesPainter extends CustomPainter {
         colors: [color.withValues(alpha: .18), color.withValues(alpha: 0)],
       ).createShader(Offset.zero & size);
 
+    // Keep the dash phase across short edges on dense (e.g. 1Y) plots.
+    var phase = 0.0;
+    void dashed(Offset from, Offset to) {
+      final distance = (to - from).distance;
+      if (distance == 0) return;
+      for (var offset = -phase; offset < distance; offset += 10) {
+        if (offset + 4 <= 0) continue;
+        canvas.drawLine(
+          Offset.lerp(from, to, math.max(0.0, offset) / distance)!,
+          Offset.lerp(from, to, math.min(offset + 4, distance) / distance)!,
+          stroke,
+        );
+      }
+      phase = (phase + distance) % 10;
+    }
+
+    void hollow(Offset center, double radius) {
+      canvas.drawCircle(center, radius, Paint()..color = surface);
+      canvas.drawCircle(center, radius, stroke);
+    }
+
     var segmentStart = 0;
+    var connectedBefore = false;
     for (var i = 1; i <= points.length; i++) {
       final hasNext = i < points.length;
       final adjacent =
           hasNext && _day(points[i].date) - _day(points[i - 1].date) == 1;
       final partial = hasNext &&
-          (carriedDates.contains(points[i - 1].date) ||
-              carriedDates.contains(points[i].date));
-      if (adjacent && !partial) continue;
+          (partialDates.contains(points[i - 1].date) ||
+              partialDates.contains(points[i].date));
+      if (adjacent && !partial) {
+        phase = 0;
+        continue;
+      }
+      final connect = hasNext && (adjacent || showEstimatedGaps);
 
       final first = position(points[segmentStart]);
       if (i - segmentStart == 1) {
-        if (!carriedDates.contains(points[segmentStart].date)) {
+        if (!partialDates.contains(points[segmentStart].date)) {
           canvas.drawCircle(first, 2, Paint()..color = color);
+        } else if (!connectedBefore && !connect) {
+          hollow(first, 2.5);
         }
       } else {
         final path = Path()..moveTo(first.dx, first.dy);
@@ -334,24 +364,22 @@ class _TimeSeriesPainter extends CustomPainter {
         canvas.drawPath(area, fill);
         canvas.drawPath(path, stroke);
       }
-      if (hasNext && (showEstimatedGaps || (adjacent && partial))) {
-        final from = position(points[i - 1]);
-        final to = position(points[i]);
-        final distance = (to - from).distance;
-        for (var offset = 0.0; offset < distance; offset += 8) {
-          canvas.drawLine(
-            Offset.lerp(from, to, offset / distance)!,
-            Offset.lerp(from, to, math.min(offset + 4, distance) / distance)!,
-            stroke,
-          );
-        }
+      if (connect) {
+        dashed(position(points[i - 1]), position(points[i]));
+      } else {
+        phase = 0;
       }
+      connectedBefore = connect;
       segmentStart = i;
     }
     if (marker != null) {
       canvas.drawCircle(
           marker, 7, Paint()..color = color.withValues(alpha: .15));
-      canvas.drawCircle(marker, 3.8, Paint()..color = color);
+      if (partialDates.contains(points[active!].date)) {
+        hollow(marker, 3.8);
+      } else {
+        canvas.drawCircle(marker, 3.8, Paint()..color = color);
+      }
     }
   }
 
@@ -365,6 +393,7 @@ class _TimeSeriesPainter extends CustomPainter {
       old.color != color ||
       old.grid != grid ||
       old.showEstimatedGaps != showEstimatedGaps ||
-      !setEquals(old.carriedDates, carriedDates) ||
+      old.surface != surface ||
+      !setEquals(old.partialDates, partialDates) ||
       !listEquals(old.points, points);
 }

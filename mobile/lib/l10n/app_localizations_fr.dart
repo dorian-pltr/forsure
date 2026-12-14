@@ -1877,6 +1877,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get portfolioPartialValue => 'Données partielles';
 
   @override
+  String get chartDashes =>
+      'Les pointillés indiquent une valeur incomplète ou estimée. Une interruption indique une absence de données exploitables.';
+
+  @override
+  String chartMissingRecords(String account, String dates) {
+    return '$account · Relevé manquant · $dates';
+  }
+
+  @override
+  String chartLastRecord(String date) {
+    return 'Dernier relevé le $date';
+  }
+
+  @override
   String portfolioMixedDates(String first, String last) {
     return 'Données du $first au $last';
   }

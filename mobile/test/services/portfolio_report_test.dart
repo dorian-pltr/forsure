@@ -11,6 +11,16 @@ import 'package:sure_mobile/services/api_config.dart';
 
 void main() {
   final date = DateTime.utc(2026, 1, 1);
+  test('an observed zero is complete but cannot prove the next balance', () {
+    final next = date.add(const Duration(days: 1));
+    final coverage = partialPortfolioValueDates([date, next], [
+      [ReturnDay(date, 100, 100), ReturnDay(next, 100, 100)],
+      [ReturnDay(date, 0, 0)],
+    ]);
+    expect(coverage.keys, [next]);
+    expect(coverage[next], (missingAccount: true, oldestCarriedClose: null));
+  });
+
   test('a proven empty opening extends an aggregate without hiding a gap',
       () async {
     final end = DateTime.utc(2026, 1, 4);

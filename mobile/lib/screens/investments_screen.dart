@@ -2446,9 +2446,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               _money(n == null ? null : n / minorScale(c), c, hidden);
           final years = r.days.map((d) => d.date.year).toSet();
           final first = r.days.first.date, last = r.days.last.date;
-          final valueCoverage = _rateCurve
-              ? const <DateTime, PortfolioValueCoverage>{}
-              : partialPortfolioValueDates(r.days.map((d) => d.date), series);
+          final valueCoverage =
+              partialPortfolioValueDates(r.days.map((d) => d.date), series);
           final partialDateLabels = valueCoverage.map((date, coverage) {
             final oldest = coverage.oldestCarriedClose;
             if (oldest == null) {
@@ -2484,7 +2483,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final expected = range.$2.difference(range.$1 ?? first).inDays + 1;
           final partial = r.gain == null || r.twr == null;
           final coversPeriod = r.coversPeriod(range.$1, range.$2);
-          final incomplete = missingHistory || !coversPeriod || partial;
+          final incomplete = missingHistory || !coversPeriod || partial ||
+              valueCoverage.isNotEmpty;
           final estimate = window.estimate;
           final useEstimatedCurve = _rateCurve && window.useEstimate;
           final chartPoints = useEstimatedCurve
@@ -2493,6 +2493,25 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   ? r.partialReturn.points
                   : r.points;
           final verified = chartPoints.where((p) => p.rate != null).lastOrNull;
+          // A cumulative estimate can omit a daily factor even if the following
+          // day has all of its own quotes. Never bridge the missing interval.
+          if (useEstimatedCurve) {
+            ReturnDay? previous;
+            var omittedFactor = false;
+            for (final point in chartPoints) {
+              final day = point.day;
+              if (previous != null &&
+                  (day.date.difference(previous.date).inDays != 1 ||
+                      day.open != previous.close)) {
+                omittedFactor = true;
+              }
+              if (omittedFactor) {
+                partialDateLabels.putIfAbsent(
+                    day.date, () => '${_date(day.date)} · ${l.chartEstimate}');
+              }
+              previous = day;
+            }
+          }
           final affected = <(String, DateTime)>[];
           for (var index = 0; index < accounts.length; index++) {
             final unchecked = series[index].where((day) => !day.verified).firstOrNull;
@@ -2508,6 +2527,35 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           final result = r.availableReturn;
           final hasFullResult = coversPeriod && r.hasReturn;
           final hasPartialResult = !hasFullResult && result.hasReturn;
+          Iterable<Widget> missingRecords() sync* {
+            if (valueCoverage.isEmpty) return;
+            for (var i = 0; i < accounts.length; i++) {
+              final days = series[i];
+              final present = days.map((d) => d.date).toSet();
+              final missing = valueCoverage.keys
+                  .where((date) => !present.contains(date)).toList();
+              if (missing.isEmpty) continue;
+              final spans = <String>[];
+              var from = missing.first;
+              for (var j = 0; j < missing.length; j++) {
+                final to = missing[j];
+                if (j + 1 < missing.length &&
+                    missing[j + 1].difference(to).inDays == 1) continue;
+                spans.add(from == to ? _date(to) : '${_date(from)} – ${_date(to)}');
+                if (j + 1 < missing.length) from = missing[j + 1];
+              }
+              yield Padding(
+                padding: const EdgeInsets.only(top: SureSpacing.sm),
+                child: Text(l.chartMissingRecords(
+                    accounts[i].account.name, spans.join(', ')),
+                    style: theme.bodySmall),
+              );
+              if (days.isNotEmpty && days.last.date.isBefore(last)) {
+                yield Text(l.chartLastRecord(_date(days.last.date)),
+                    style: theme.bodySmall);
+              }
+            }
+          }
           final historyDetails = incomplete
               ? IconButton(
                   key: const ValueKey('portfolio-history-details'),
@@ -2525,6 +2573,11 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         children: [
                           Text(l.performanceHistoryDetails, style: theme.titleMedium),
                           const SizedBox(height: SureSpacing.sm),
+                          if (partialDateLabels.isNotEmpty)
+                            Text(l.chartDashes, style: theme.bodySmall),
+                          if (useEstimatedCurve)
+                            Text('${l.chartReturn} · ${l.chartEstimate}',
+                                style: theme.bodySmall),
                           if (missingHistory)
                             Text(
                               investedOnly
@@ -2557,6 +2610,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                               l.performanceLastVerified(_date(verified.day.date)),
                               style: theme.bodySmall,
                             ),
+                          ...missingRecords(),
                           for (final (name, day) in affected)
                             Text(
                               l.performanceCheckAccount(name, _date(day)),
@@ -2616,7 +2670,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           )),
                           points: chartPoints,
                           estimatedRange: useEstimatedCurve ? range : null,
-                          connectEstimatedGaps: !_rateCurve || !window.observed,
                           headerAction:
                               useEstimatedCurve ? historyDetails : null,
                           valueLabel: valueLabel,
@@ -2624,11 +2677,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                           headline: current,
                           hideDefaultDate: useEstimatedCurve,
                           partialDateLabels: partialDateLabels,
-                          carriedDates: {
-                            for (final entry in valueCoverage.entries)
-                              if (entry.value.oldestCarriedClose != null)
-                                entry.key,
-                          },
                           rate: _rateCurve,
                           currency: c,
                           scale: minorScale(c),

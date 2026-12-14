@@ -183,6 +183,10 @@ class _PositionMarketPanelState extends State<PositionMarketPanel>
                     quoteCurrency == widget.currency ? null : quoteCurrency,
                 formatValue: money,
                 showEstimatedGaps: true,
+                partialDateLabels: {
+                  for (final day in _quotes!.estimatedDates)
+                    day: '${format.format(day)} · ${l.chartEstimate}',
+                },
                 points: [
                   for (final quote in quotes)
                     (date: quote.date, value: quote.price)

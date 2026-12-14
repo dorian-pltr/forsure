@@ -3376,6 +3376,24 @@ abstract class AppLocalizations {
   /// **'Partial data'**
   String get portfolioPartialValue;
 
+  /// No description provided for @chartDashes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashes indicate an incomplete or estimated value. A break indicates that no usable data is available.'**
+  String get chartDashes;
+
+  /// No description provided for @chartMissingRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} · Missing records for {dates}'**
+  String chartMissingRecords(String account, String dates);
+
+  /// No description provided for @chartLastRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Last record on {date}'**
+  String chartLastRecord(String date);
+
   /// No description provided for @portfolioMixedDates.
   ///
   /// In en, this message translates to:

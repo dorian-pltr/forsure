@@ -11,13 +11,11 @@ class PortfolioCurve extends StatelessWidget {
     super.key,
     this.valueLabel,
     this.estimatedRange,
-    this.connectEstimatedGaps = true,
     this.headerAction,
     this.dateAction,
     this.headline,
     this.hideDefaultDate = false,
     this.partialDateLabels = const {},
-    this.carriedDates = const {},
     required this.points,
     required this.rate,
     required this.currency,
@@ -27,13 +25,11 @@ class PortfolioCurve extends StatelessWidget {
 
   final String? valueLabel;
   final (DateTime?, DateTime)? estimatedRange;
-  final bool connectEstimatedGaps;
   final Widget? headerAction;
   final Widget? dateAction;
   final ChartHeadline? headline;
   final bool hideDefaultDate;
   final Map<DateTime, String> partialDateLabels;
-  final Set<DateTime> carriedDates;
   final List<ReturnPoint> points;
   final bool rate;
   final String currency, locale;
@@ -88,11 +84,6 @@ class PortfolioCurve extends StatelessWidget {
         if (openingLabel != null && partialDateLabels.containsKey(first.date))
           openingDate: '$openingLabel · ${l.portfolioPartialValue}',
       },
-      carriedDates: {
-        ...carriedDates,
-        if (includeOpening && carriedDates.contains(first.date)) openingDate,
-      },
-      showEstimatedGaps: estimatedRange != null && connectEstimatedGaps,
       colorBySign: rate,
       openingLabel: openingLabel,
       formatValue: (value) =>

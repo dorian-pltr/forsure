@@ -108,6 +108,7 @@ void main() {
                     'date': '2026-01-${day.toString().padLeft(2, '0')}',
                     'qty': '1',
                     'price': '${90 + day}',
+                    if (day == 2 || day == 3) 'price_date': '2026-01-02',
                     'currency': 'EUR',
                     'security': {'id': 'demo'},
                   },
@@ -128,6 +129,10 @@ void main() {
     expect(result.points.first, (date: DateTime.utc(2026, 1, 1), price: 91.0));
     expect(result.points.last, (date: end, price: 999.0));
     expect(result.usesValuations, isTrue);
+    expect(result.estimatedDates, contains(start));
+    expect(result.estimatedDates, isNot(contains(DateTime.utc(2026, 1, 2))));
+    expect(result.estimatedDates, contains(DateTime.utc(2026, 1, 3)));
+    expect(result.estimatedDates, isNot(contains(end)));
     expect(
         (await service.cachedQuotes('demo', 'EUR', start, end,
                 accountId: 'ledger'))!

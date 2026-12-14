@@ -1854,6 +1854,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get portfolioPartialValue => 'Partial data';
 
   @override
+  String get chartDashes =>
+      'Dashes indicate an incomplete or estimated value. A break indicates that no usable data is available.';
+
+  @override
+  String chartMissingRecords(String account, String dates) {
+    return '$account · Missing records for $dates';
+  }
+
+  @override
+  String chartLastRecord(String date) {
+    return 'Last record on $date';
+  }
+
+  @override
   String portfolioMixedDates(String first, String last) {
     return 'Data from $first to $last';
   }

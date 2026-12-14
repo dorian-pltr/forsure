@@ -9,6 +9,7 @@ Future<void> _pumpChart(
   WidgetTester tester,
   List<ChartPoint> points, {
   bool colorBySign = false,
+  Map<DateTime, String> partialDateLabels = const {},
   DateTime? start,
   DateTime? end,
 }) =>
@@ -19,6 +20,7 @@ Future<void> _pumpChart(
           points: points,
           formatValue: (value) => value.toStringAsFixed(2),
           colorBySign: colorBySign,
+          partialDateLabels: partialDateLabels,
           plotKey: _plotKey,
           start: start,
           end: end,
@@ -41,7 +43,56 @@ Future<void> _selectFirstPoint(WidgetTester tester) async {
   await tester.pump();
 }
 
+bool _dash(Symbol method, List<dynamic> args) =>
+    method == #drawLine && (args.last as Paint).style == PaintingStyle.stroke;
+
+PaintPattern _marker(PaintingStyle style) => paints
+  ..something((method, args) =>
+      method == #drawCircle &&
+      args[1] == 3.8 &&
+      (args.last as Paint).style == style);
+
 void main() {
+  testWidgets('a partial value is dashed and qualified only for VoiceOver',
+      (tester) async {
+    final last = DateTime(2026, 1, 2);
+    await _pumpChart(tester, [
+      (date: DateTime(2026, 1, 1), value: 110),
+      (date: last, value: 100),
+    ], partialDateLabels: {
+      last: 'Jan 2, 2026 · Partial'
+    });
+
+    expect(
+        _paintedPlot(),
+        paints
+          ..something(_dash)
+          ..something(_dash));
+    expect(_paintedPlot(), _marker(PaintingStyle.stroke));
+    expect(_paintedPlot(), isNot(paints..path(style: PaintingStyle.fill)));
+    expect(find.textContaining('Partial'), findsNothing);
+    final semantics = tester.widget<Semantics>(find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'History'));
+    expect(semantics.properties.value, contains('Partial'));
+
+    await _selectFirstPoint(tester);
+    expect(_paintedPlot(), _marker(PaintingStyle.fill));
+    expect(_paintedPlot(), isNot(_marker(PaintingStyle.stroke)));
+  });
+
+  testWidgets('a missing day leaves a gap even next to a partial value',
+      (tester) async {
+    final first = DateTime(2026, 1, 1);
+    await _pumpChart(tester, [
+      (date: first, value: 110),
+      (date: DateTime(2026, 1, 3), value: 100),
+    ], partialDateLabels: {
+      first: 'Partial'
+    });
+    expect(_paintedPlot(), isNot(paints..something(_dash)));
+    expect(_paintedPlot(), isNot(paints..path()));
+  });
+
   testWidgets('a falling value stays blue when inspecting the chart',
       (tester) async {
     await _pumpChart(tester, [

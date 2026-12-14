@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'sure_status.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/account.dart';
 import '../models/account_balance.dart';
@@ -243,6 +244,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
     final weekEnd = _weekEnd;
     final weekStart = weekEnd?.subtract(const Duration(days: 6));
     final valuesByDay = <DateTime, double>{};
+    final partialDates = <DateTime, String>{};
     if (!hideAmounts && weekStart != null && weekEnd != null) {
       for (final balance in _balances) {
         final date = balance.date;
@@ -252,7 +254,12 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
             balance.currency == currency &&
             !day.isBefore(weekStart) &&
             !day.isAfter(weekEnd)) {
-          valuesByDay.putIfAbsent(day, () => amount / scale);
+          if (valuesByDay.containsKey(day)) continue;
+          valuesByDay[day] = amount / scale;
+          if (balance.provisional || balance.carriedForward) {
+            partialDates[day] =
+                '${DateFormat.yMMMd(l.localeName).format(day)} · ${l.chartEstimate}';
+          }
         }
       }
     }
@@ -336,6 +343,7 @@ class _AccountDetailHeaderState extends State<AccountDetailHeader> {
                 label: l.accountDetailRecentBalanceHistory,
                 plotKey: const ValueKey('account-balance-plot'),
                 compact: true,
+                partialDateLabels: partialDates,
                 start: weekStart,
                 end: weekEnd,
                 formatValue: (value) => displayMoney(context, value, currency),
