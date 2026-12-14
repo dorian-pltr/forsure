@@ -880,11 +880,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
 
   Widget _accountTypeFilter(AppLocalizations l, Set<String> types,
           String? selected, ValueChanged<String?> onChanged,
-          {bool compact = false}) =>
+          {String? allLabel}) =>
       SureFilter<String>.menu(
         title: l.filterAccountType,
-        compact: compact,
-        label: compact && selected == null ? l.transactionFormTypeLabel : null,
+        label: selected == null ? allLabel : null,
         icon: Icons.category_outlined,
         value: selected ?? '',
         options: {
@@ -2333,10 +2332,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           Expanded(
             child: Row(spacing: SureSpacing.sm, children: [
               Flexible(
-                flex: scope == null ? 4 : 5,
+                flex: scope == null && type != null ? 4 : 5,
                 child: SureFilter<String>.menu(
                   title: l.filterPortfolio,
-                  compact: true,
                   icon: Icons.account_balance_wallet_outlined,
                   label: scope == null ? l.chartWalletsAll : null,
                   value: scope?.account.id ?? '',
@@ -2358,11 +2356,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                     _performanceType = value;
                     _performanceWallet = null;
                   });
-                }, compact: true),
+                }, allLabel: l.transactionFormTypeLabel),
               ),
             ]),
           ),
-          _performanceCashToggle(l),
+          _performanceCashToggle(l,
+              iconOnly: MediaQuery.sizeOf(context).width < 360 &&
+                  (scope != null || type != null)),
         ],
       ),
       if (_overlappingReports.contains(range))
@@ -2491,6 +2491,24 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   ? r.partialReturn.points
                   : r.points;
           final verified = chartPoints.where((p) => p.rate != null).lastOrNull;
+          // A mixed valuation can outlast the return series. Only extend a
+          // visual guide across consecutive dates with a known older close.
+          final lastRate = verified?.day.date;
+          DateTime? guideEnd;
+          if (_rateCurve && lastRate != null) {
+            for (var date = lastRate.add(const Duration(days: 1));
+                !date.isAfter(last);
+                date = date.add(const Duration(days: 1))) {
+              final coverage = valueCoverage[date];
+              if (coverage == null ||
+                  coverage.missingAccount ||
+                  coverage.oldestCarriedClose == null) break;
+              guideEnd = date;
+            }
+          }
+          final guide = guideEnd != null && lastRate != null
+              ? (through: guideEnd, label: l.chartReturnGuide(_date(lastRate)))
+              : null;
           // A cumulative estimate can omit a daily factor even if the following
           // day has all of its own quotes. Never bridge the missing interval.
           if (useEstimatedCurve) {
@@ -2587,6 +2605,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                   },
                   partial: partialDateLabels.keys.toSet(),
                   details: [
+                    if (guide != null)
+                      Text(guide.label, style: theme.bodySmall),
                     if (useEstimatedCurve)
                       Text('${l.chartReturn} · ${l.chartEstimate}',
                           style: theme.bodySmall),
@@ -2610,7 +2630,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                         '${l.performancePartialReturn} · ${_returnDates(result)}',
                         style: theme.bodySmall,
                       ),
-                    if (!useEstimatedCurve &&
+                    if (guide == null &&
+                        !useEstimatedCurve &&
                         verified != null &&
                         verified.day.date != last)
                       Text(
@@ -2655,7 +2676,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             _rateCurve
                           )),
                           points: chartPoints,
-                          estimatedRange: useEstimatedCurve ? range : null,
+                          estimatedRange: useEstimatedCurve || guide != null
+                              ? range
+                              : null,
+                          lastValueGuide: guide,
                           headerAction: historyDetails,
                           valueLabel: valueLabel,
                           change: _rateCurve
@@ -2744,7 +2768,8 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         ),
       );
 
-  Widget _performanceCashToggle(AppLocalizations l) => Semantics(
+  Widget _performanceCashToggle(AppLocalizations l, {required bool iconOnly}) =>
+      Semantics(
         label: l.includeCash,
         toggled: _includeCash,
         onTap: () => _setIncludeCash(!_includeCash),
@@ -2754,16 +2779,23 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minHeight: 44,
-              maxWidth: MediaQuery.sizeOf(context).width * .34,
+              maxWidth: MediaQuery.sizeOf(context).width * .30,
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(
+              if (iconOnly)
+                Tooltip(
+                  message: l.liquidAccounts,
+                  child: const Icon(Icons.payments_outlined, size: 18),
+                )
+              else
+                Flexible(
                   child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(l.liquidAccounts,
-                    maxLines: 1,
-                    style: Theme.of(context).textTheme.labelMedium),
-              )),
+                    fit: BoxFit.scaleDown,
+                    child: Text(l.liquidAccounts,
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.labelMedium),
+                  ),
+                ),
               SizedBox(
                   width: 44,
                   height: 44,

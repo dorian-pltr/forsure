@@ -33,6 +33,7 @@ class SureTimeSeriesChart extends StatefulWidget {
     this.headline,
     this.hideDefaultDate = false,
     this.partialDateLabels = const {},
+    this.lastValueGuide,
     this.valueBuilder,
   }) : assert(points.length > 0);
 
@@ -63,6 +64,9 @@ class SureTimeSeriesChart extends StatefulWidget {
   /// One source for the dashed trace, hollow cursor and spoken qualification.
   /// The visible caption always uses the selected observation's date.
   final Map<DateTime, String> partialDateLabels;
+  /// Visual reference only. The last real observation remains the final
+  /// selectable point, and the guide never contributes to chart statistics.
+  final ({DateTime through, String label})? lastValueGuide;
   final Widget Function(double value)? valueBuilder;
 
   @override
@@ -129,8 +133,11 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
     String dateAt(int index) => index == 0 && widget.openingLabel != null
         ? widget.openingLabel!
         : stamp.format(points[index].date);
-    String spoken(int index) =>
-        '${widget.partialDateLabels[points[index].date] ?? dateAt(index)} · ${widget.formatValue(points[index].value)}';
+    String spoken(int index) {
+      final label = widget.partialDateLabels[points[index].date] ?? dateAt(index);
+      final guide = index == points.length - 1 ? widget.lastValueGuide : null;
+      return '${guide?.label ?? label} · ${widget.formatValue(points[index].value)}';
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,10 +224,15 @@ class _SureTimeSeriesChartState extends State<SureTimeSeriesChart> {
                       low: low,
                       high: high,
                       color: chartColor,
-                      active: defaultHeadline == null ? active : null,
+                      active: selected < 0 &&
+                              (defaultHeadline != null ||
+                                  widget.lastValueGuide != null)
+                          ? null
+                          : active,
                       grid: palette.borderSecondary,
                       showEstimatedGaps: widget.showEstimatedGaps,
                       partialDates: widget.partialDateLabels.keys.toSet(),
+                      guideThrough: widget.lastValueGuide?.through,
                       surface: Theme.of(context).colorScheme.surface,
                     ),
                     child: SizedBox(
@@ -266,6 +278,7 @@ class _TimeSeriesPainter extends CustomPainter {
     required this.grid,
     required this.showEstimatedGaps,
     required this.partialDates,
+    required this.guideThrough,
     required this.surface,
   });
 
@@ -276,6 +289,7 @@ class _TimeSeriesPainter extends CustomPainter {
   final Color color, grid;
   final bool showEstimatedGaps;
   final Set<DateTime> partialDates;
+  final DateTime? guideThrough;
   final Color surface;
 
   @override
@@ -374,6 +388,18 @@ class _TimeSeriesPainter extends CustomPainter {
       connectedBefore = connect;
       segmentStart = i;
     }
+    if (guideThrough case final through?) {
+      final from = position(points.last);
+      final to = position((date: through, value: points.last.value));
+      if (to.dx - from.dx > 6) {
+        // Separate the guide from the end of the actual curve.
+        phase = 4;
+        dashed(from, to);
+      } else if (to.dx > from.dx && marker != from) {
+        // A short tail on a year-long window cannot fit even one dash.
+        hollow(to, 2.5);
+      }
+    }
     if (marker != null) {
       canvas.drawCircle(
           marker, 7, Paint()..color = color.withValues(alpha: .15));
@@ -395,6 +421,7 @@ class _TimeSeriesPainter extends CustomPainter {
       old.color != color ||
       old.grid != grid ||
       old.showEstimatedGaps != showEstimatedGaps ||
+      old.guideThrough != guideThrough ||
       old.surface != surface ||
       !setEquals(old.partialDates, partialDates) ||
       !listEquals(old.points, points);

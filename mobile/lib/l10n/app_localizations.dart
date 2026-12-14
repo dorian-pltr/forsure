@@ -3316,6 +3316,12 @@ abstract class AppLocalizations {
   /// **'Partial or estimated'**
   String get chartDashLabel;
 
+  /// No description provided for @chartReturnGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'The horizontal dashes extend the last known return on {date}. Later days are excluded from the calculation.'**
+  String chartReturnGuide(String date);
+
   /// No description provided for @chartGap.
   ///
   /// In en, this message translates to:

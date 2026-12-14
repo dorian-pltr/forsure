@@ -1841,6 +1841,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chartDashLabel => 'Delvis eller uppskattat';
 
   @override
+  String chartReturnGuide(String date) {
+    return 'Den horisontella streckade linjen visar den senast kända avkastningen den $date. Senare dagar ingår inte i beräkningen.';
+  }
+
+  @override
   String get chartGap => 'Underlag saknas';
 
   @override

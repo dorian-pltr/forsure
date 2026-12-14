@@ -49,6 +49,15 @@ void main() {
         expect(series.map((day) => day.date), [date, second, third]);
         expect(zeroReports(series), {date: [second, third]});
         expect(PeriodReturn(series).twr, isNull);
+        final live = [
+          ReturnDay(date, 100, 100),
+          ReturnDay(second, 100, 110),
+          ReturnDay(third, 110, 120),
+        ];
+        final combined = [series, live];
+        expect(partialPortfolioValueDates(live.map((d) => d.date), combined),
+            isEmpty);
+        expect(combineSeriesUnion(combined).twr, closeTo(.20, 1e-10));
       }
       final short = await load(type: type, start: third);
       expect(short.wallets[key]!.single.date, third);

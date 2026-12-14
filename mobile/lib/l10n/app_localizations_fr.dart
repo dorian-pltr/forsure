@@ -1847,6 +1847,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chartDashLabel => 'Valeur partielle ou estimée';
 
   @override
+  String chartReturnGuide(String date) {
+    return 'Les pointillés horizontaux prolongent le dernier rendement connu au $date. Les jours suivants sont exclus du calcul.';
+  }
+
+  @override
   String get chartGap => 'Calcul impossible ce jour-là';
 
   @override

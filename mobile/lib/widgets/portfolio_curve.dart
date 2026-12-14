@@ -16,6 +16,7 @@ class PortfolioCurve extends StatelessWidget {
     this.headline,
     this.hideDefaultDate = false,
     this.partialDateLabels = const {},
+    this.lastValueGuide,
     required this.points,
     required this.rate,
     required this.currency,
@@ -30,6 +31,7 @@ class PortfolioCurve extends StatelessWidget {
   final ChartHeadline? headline;
   final bool hideDefaultDate;
   final Map<DateTime, String> partialDateLabels;
+  final ({DateTime through, String label})? lastValueGuide;
   final List<ReturnPoint> points;
   final bool rate;
   final String currency, locale;
@@ -55,7 +57,7 @@ class PortfolioCurve extends StatelessWidget {
     final includeOpening = !rate || first.open > 0;
     final openingDate = first.date.subtract(const Duration(days: 1));
     final firstPoint = includeOpening ? openingDate : first.date;
-    final lastPoint = verified.last.day.date;
+    final lastPoint = lastValueGuide?.through ?? verified.last.day.date;
     final requestedStart = estimatedRange?.$1;
     final requestedEnd = estimatedRange?.$2;
     final format = rate
@@ -80,6 +82,7 @@ class PortfolioCurve extends StatelessWidget {
       change: change,
       headline: headline,
       hideDefaultDate: hideDefaultDate,
+      lastValueGuide: lastValueGuide,
       partialDateLabels: {
         ...partialDateLabels,
         if (openingLabel != null && partialDateLabels.containsKey(first.date))
@@ -89,7 +92,10 @@ class PortfolioCurve extends StatelessWidget {
       openingLabel: openingLabel,
       formatValue: (value) =>
           '${rate && value > 0 ? '+' : ''}${format.format(value)}',
-      summary: rate && verified.length == 1 && estimatedRange == null
+      summary: rate &&
+              verified.length == 1 &&
+              estimatedRange == null &&
+              lastValueGuide == null
           ? l.performanceOnlyDay
           : null,
       points: [

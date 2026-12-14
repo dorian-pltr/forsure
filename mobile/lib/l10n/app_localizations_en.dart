@@ -1824,6 +1824,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chartDashLabel => 'Partial or estimated';
 
   @override
+  String chartReturnGuide(String date) {
+    return 'The horizontal dashes extend the last known return on $date. Later days are excluded from the calculation.';
+  }
+
+  @override
   String get chartGap => 'No usable data';
 
   @override

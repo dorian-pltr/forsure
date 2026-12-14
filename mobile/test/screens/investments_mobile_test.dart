@@ -5,6 +5,7 @@ import 'package:sure_mobile/widgets/portfolio_history_sheet.dart';
 import 'dart:io';
 import '../support/mobile_preview.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/cupertino.dart'
     show CupertinoActivityIndicator, CupertinoSliverRefreshControl;
 import 'package:flutter/material.dart';
@@ -996,6 +997,7 @@ void main() {
       (tester) async {
     final service = _DatedPortfolio();
     addTearDown(service.close);
+    await loadPreviewFonts(tester);
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -1011,7 +1013,8 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         theme: SureTheme.light.copyWith(platform: TargetPlatform.iOS),
-        home: InvestmentsScreen(service: service),
+        home: RepaintBoundary(
+            key: const Key('frame'), child: InvestmentsScreen(service: service)),
       ),
     ));
     await tester.pump();
@@ -1074,6 +1077,38 @@ void main() {
     expect(series().points.last.value, 1536);
     expect(series().headline?.caption, ' ');
     expect(find.textContaining('Liquidités partielles'), findsNothing);
+    expect(series().lastValueGuide, isNull);
+
+    await tester.tap(find.text('Rendement').first);
+    await tester.pumpAndSettle();
+    for (final withCash in [true, false]) {
+      if (!withCash) {
+        await _toggleCash(tester);
+        await tester.pumpAndSettle();
+      }
+      expect(series().lastValueGuide?.through, service.date);
+      expect(series().points.last.date, service.yesterday);
+      expect(series().points.any((p) => p.date == service.date), isFalse);
+      expect(series().points.last.value,
+          closeTo(3000 / (withCash ? 150600 : 145000), 1e-10));
+      expect(find.descendant(of: plotFinder, matching: find.byType(CustomPaint)),
+          paints
+            ..path(style: PaintingStyle.fill)
+            ..path(style: PaintingStyle.stroke)
+            ..line(style: PaintingStyle.stroke));
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('le dernier rendement connu'), findsOneWidget);
+      Navigator.of(tester.element(details)).pop();
+      await tester.pumpAndSettle();
+    }
+    await capture(tester, 'rendement-report-390');
+    final end = tester.getRect(plotFinder).centerRight - const Offset(1, 0);
+    await tester.tapAt(end);
+    await tester.pumpAndSettle();
+    expect(find.text(DateFormat.yMMMd('fr').format(service.yesterday)),
+        findsOneWidget);
+    expect(find.text(DateFormat.yMMMd('fr').format(service.date)), findsNothing);
 
     await tester.tap(find.text('Répartition'));
     await tester.pumpAndSettle();
@@ -1545,6 +1580,15 @@ void main() {
       final typeFilter = find.byTooltip('Type de compte');
       expect(portfolioFilter.hitTestable(), findsOneWidget);
       expect(find.text('Tous'), findsOneWidget);
+      for (final label in ['Tous', 'Type']) {
+        final trigger = find.text(label);
+        expect(tester.widget<Text>(trigger).style!.fontSize,
+            Theme.of(tester.element(trigger)).textTheme.labelLarge!.fontSize);
+        expect(tester.renderObject<RenderParagraph>(trigger).didExceedMaxLines,
+            isFalse);
+        expect(tester.getRect(trigger).right,
+            lessThan(tester.getRect(find.byType(Switch)).left));
+      }
       expect(tester.getCenter(portfolioFilter).dy, tester.getCenter(find.byType(Switch)).dy);
       expect(typeFilter.hitTestable(), findsOneWidget);
       expect(tester.getCenter(portfolioFilter).dy,

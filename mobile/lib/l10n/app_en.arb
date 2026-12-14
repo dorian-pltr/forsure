@@ -1479,6 +1479,12 @@
   "chartKey": "Reading the chart",
   "chartSolid": "Complete or zero carried forward",
   "chartDashLabel": "Partial or estimated",
+  "chartReturnGuide": "The horizontal dashes extend the last known return on {date}. Later days are excluded from the calculation.",
+  "@chartReturnGuide": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
   "chartGap": "No usable data",
   "performanceObservedAccounts": "Each portfolio is included from its first available record.",
   "performanceOnlyDay": "1 verified day",

@@ -536,6 +536,7 @@
   "chartKey": "Lecture de la courbe",
   "chartSolid": "Relevé complet ou solde nul reconduit",
   "chartDashLabel": "Valeur partielle ou estimée",
+  "chartReturnGuide": "Les pointillés horizontaux prolongent le dernier rendement connu au {date}. Les jours suivants sont exclus du calcul.",
   "chartGap": "Calcul impossible ce jour-là",
   "performanceOnlyDay": "1 jour vérifié",
   "performanceInRange": "Gain observé",

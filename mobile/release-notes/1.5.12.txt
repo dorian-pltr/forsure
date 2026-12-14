@@ -1,0 +1,1 @@
+Performance now shows a dashed guide from the last known return across days valued with an older close. Tap the guide to inspect the actual calculation date. Portfolio and type filters use the standard size again, with cash controls on the right.

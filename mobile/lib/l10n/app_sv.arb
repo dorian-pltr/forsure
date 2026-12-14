@@ -500,6 +500,7 @@
   "chartKey": "Läs diagrammet",
   "chartSolid": "Fullständigt eller överfört nollsaldo",
   "chartDashLabel": "Delvis eller uppskattat",
+  "chartReturnGuide": "Den horisontella streckade linjen visar den senast kända avkastningen den {date}. Senare dagar ingår inte i beräkningen.",
   "chartGap": "Underlag saknas",
   "performanceOnlyDay": "1 verifierad dag",
   "performanceInRange": "Observerad vinst",
