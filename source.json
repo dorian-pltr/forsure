@@ -9,14 +9,25 @@
       "name": "ForSure",
       "bundleIdentifier": "am.sure.mobile",
       "developerName": "Sure contributors and dorian-pltr",
-      "subtitle": "v1.5.10 · Wealth, FIRE & investments for Sure",
+      "subtitle": "v1.5.11 · Wealth, FIRE & investments for Sure",
       "localizedDescription": "ForSure is an enhanced, independent iOS companion for self-hosted Sure (v2026.12+).\n\nWhat ForSure adds beyond Sure Original:\n• Invest hub: positions & allocation by security, wallet or type, weighted cost basis, Smart DCA rebalancing, concentration alerts, interactive TWR/MWR performance curves and market detail panel\n• Fee Analyzer & Scanner: real paid trading/bank fees, ETF TER & account wrapper scanner, and 10/20/30-year compounded Fee Drag simulator\n• Wealth Projections & FIRE simulator: pre-filled compound interest calculator, FIRE / Coast FIRE / Lean FIRE / Fat FIRE milestones, and Monte Carlo probability cones\n• Native iOS navigation (Liquid Glass on iOS 26), privacy mode, and 30-day offline read cache\n• Accounts, transactions, budgets with recurring bill matches, calendar, and cash flow\n\nConnect to your own Sure server and sign the unsigned IPA before installing.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/forsure/forsure-v1.5.10/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
-      "version": "1.5.10",
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/forsure/forsure-v1.5.11/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "version": "1.5.11",
       "versionDate": "2026-12-14",
-      "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.5.10/ForSure-1.5.10-unsigned.ipa",
-      "size": 15856080,
+      "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.5.11/ForSure-1.5.11-unsigned.ipa",
+      "size": 15876319,
       "versions": [
+        {
+          "version": "1.5.11",
+          "buildVersion": "47",
+          "marketingVersion": "1.5.11",
+          "date": "2026-12-14",
+          "downloadURL": "https://github.com/dorian-pltr/forsure/releases/download/forsure-v1.5.11/ForSure-1.5.11-unsigned.ipa",
+          "size": 15876319,
+          "minOSVersion": "15.0",
+          "sha256": "c45a853948df6d07e1396796163c66ae986a54cc5c1efa7aa0125372f3e26f69",
+          "localizedDescription": "v1.5.11 (Build 47) — Performance charts have more room, with the cash switch next to the filters. Tap the info button to see daily coverage, statement dates and the chart legend. Confirmed empty portfolios carry zero forward in both value and return calculations until new activity appears."
+        },
         {
           "version": "1.5.10",
           "buildVersion": "46",
@@ -508,9 +519,9 @@
           "NSFaceIDUsageDescription": "Authenticate with Face ID to unlock the app"
         }
       },
-      "buildVersion": "46",
-      "marketingVersion": "1.5.10",
-      "versionDescription": "v1.5.10 (Build 46) — Investment charts now use dashed lines and hollow markers for partial data. Tap the info button for missing dates and affected portfolios, or inspect a point to see its date and value. Missing returns stay disconnected."
+      "buildVersion": "47",
+      "marketingVersion": "1.5.11",
+      "versionDescription": "v1.5.11 (Build 47) — Performance charts have more room, with the cash switch next to the filters. Tap the info button to see daily coverage, statement dates and the chart legend. Confirmed empty portfolios carry zero forward in both value and return calculations until new activity appears."
     },
     {
       "name": "Sure Original",
