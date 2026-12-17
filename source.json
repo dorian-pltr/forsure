@@ -540,11 +540,11 @@
       "developerName": "Sure contributors",
       "subtitle": "Official upstream Sure iOS app",
       "localizedDescription": "Original upstream iOS build of Sure from we-promise/sure. Packaged under a separate bundle identifier so it can be installed alongside ForSure.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure-original/v2026.12.11-alpha/public/android-chrome-512x512.png",
-      "version": "2026.12.11",
-      "versionDate": "2026-12-11",
-      "downloadURL": "https://github.com/dorian-pltr/sure-original/releases/download/v2026.12.11-alpha/Sure-Original-2026.12.11-alpha-unsigned.ipa",
-      "size": 11124819,
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure-original/v2026.12.15-alpha/public/android-chrome-512x512.png",
+      "version": "2026.12.15",
+      "versionDate": "2026-12-15",
+      "downloadURL": "https://github.com/dorian-pltr/sure-original/releases/download/v2026.12.15-alpha/Sure-Original-2026.12.15-alpha-unsigned.ipa",
+      "size": 11124824,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
@@ -552,6 +552,17 @@
         }
       },
       "versions": [
+        {
+          "version": "2026.12.15",
+          "buildVersion": "1",
+          "marketingVersion": "2026.12.15 alpha",
+          "date": "2026-12-15",
+          "downloadURL": "https://github.com/dorian-pltr/sure-original/releases/download/v2026.12.15-alpha/Sure-Original-2026.12.15-alpha-unsigned.ipa",
+          "size": 11124824,
+          "minOSVersion": "15.0",
+          "sha256": "149e706fdbe835ee31008dcdf2659d122a6d9e493f284a5014b6a72521803bd8",
+          "localizedDescription": "Official upstream Sure release. Unmodified upstream IPA packaged with a separate bundle identifier to coexist with ForSure."
+        },
         {
           "version": "2026.12.11",
           "buildVersion": "1",
@@ -587,7 +598,7 @@
         }
       ],
       "buildVersion": "1",
-      "marketingVersion": "2026.12.11 alpha",
+      "marketingVersion": "2026.12.15 alpha",
       "versionDescription": "Official upstream Sure release. Unmodified upstream IPA packaged with a separate bundle identifier to coexist with ForSure."
     }
   ],
