@@ -1053,6 +1053,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         }
       }
     } else {
+      final (start, end) = _range();
       for (final e in byCurrency.entries) {
         final subtotal = _positionsValue(wallets, e.value.map((p) => p.value));
         assets.add(SureCard(
@@ -1065,10 +1066,9 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               Text(_money(subtotal, e.key, hidden),
                   style: SureMoney.tabular(
                       Theme.of(context).textTheme.headlineMedium)),
-              if (_valuationDates(e.value.expand((p) => p.value.lots)
-                      .map((lot) => lot.holding.priceDate ?? lot.holding.date), l)
-                  case final String dates)
-                Text(dates, style: Theme.of(context).textTheme.bodySmall),
+              if (start != null)
+                Text('${l.filterPeriod} · ${_shortRange(start, end)}',
+                    style: Theme.of(context).textTheme.bodySmall),
               if ((!isLoading && !_pullRefreshing) ||
                   report != null ||
                   _period == 4) ...[
@@ -1266,6 +1266,13 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
                             trend: MoneyTrend.neutral,
                             base: theme.labelMedium),
                       ),
+                    Text(
+                      _positionDates(g, l),
+                      textAlign: TextAlign.end,
+                      style: theme.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
                     if (_sort == 2 && weight != null)
                       Text(_ratio(weight, hidden), style: theme.labelSmall)
                   ])),
@@ -2284,6 +2291,16 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       value: total,
       caption: ' ',
     );
+  }
+
+  String _positionDates(PositionGroup group, AppLocalizations l) {
+    final dated = group.lots.every((lot) => lot.holding.priceDate != null);
+    final dates = group.lots
+        .map((lot) => dayOf(lot.holding.priceDate ?? lot.holding.date))
+        .toList()
+      ..sort();
+    final label = dated ? l.quoteDate : l.positionValue;
+    return '$label · ${_shortRange(dates.first, dates.last)}';
   }
 
   String? _valuationDates(Iterable<DateTime> values, AppLocalizations l) {

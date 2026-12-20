@@ -118,7 +118,9 @@ class _Fixtures extends InvestmentsService {
                   date: date,
                   quantity: '10',
                   averageCost: asset.$1 == 'ALP' ? '95' : '50',
-                  priceDate: date,
+                  priceDate: asset.$1 == 'ALP'
+                      ? date.subtract(const Duration(days: 3))
+                      : date,
                   price: (asset.$3 / 10).toString(),
                   amount: asset.$3.toString(),
                   currency: 'EUR')
@@ -1281,6 +1283,17 @@ void main() {
       final totalCard = find.ancestor(
           of: find.text('Valeur des positions · EUR'),
           matching: find.byType(SureCard));
+      final period = find.descendant(
+          of: totalCard, matching: find.textContaining('Période · '));
+      expect(period, findsOneWidget);
+      final monthLabel = tester.widget<Text>(period).data;
+      expect(find.descendant(
+          of: totalCard, matching: find.textContaining('Données du ')), findsNothing);
+      final quote = find.descendant(
+          of: alphaTile, matching: find.textContaining('Date du cours · '));
+      final quoteText = tester.widget<Text>(quote).data;
+      expect(quoteText, contains(DateFormat.MMMd('fr').format(
+          fixtures.date.subtract(const Duration(days: 3)))));
       final totalReturn =
           find.descendant(of: totalCard, matching: find.byType(SureGainBadge));
       final gain = tester.widget<SureGainBadge>(totalReturn);
@@ -1345,6 +1358,8 @@ void main() {
       await _choosePeriodShortcut(tester, '1M');
       expect(tester.widget<SureGainBadge>(totalReturn).note, isNull);
       await _choosePeriodShortcut(tester, '3M');
+      expect(tester.widget<Text>(period).data, isNot(monthLabel));
+      expect(tester.widget<Text>(quote).data, quoteText);
       final partialTotal = tester.widget<SureGainBadge>(totalReturn);
       expect(partialTotal.amount, 60);
       expect(partialTotal.note, contains('Jours rapprochés uniquement'));
