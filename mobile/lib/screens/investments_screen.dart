@@ -1146,16 +1146,20 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         : null;
     final result = full?.availableReturn;
     final hasReturn = result != null && result.hasReturn;
-    return _returnBadge(
+    final partial = hasReturn && !_coversSelectedPeriod(result);
+    final badge = _returnBadge(
       hasReturn ? result : null,
       currency,
       hidden,
-      note: hasReturn && !_coversSelectedPeriod(result)
-          ? '${l.performancePartialReturn} · ${_returnDates(result)}'
-          : null,
       textAlign: TextAlign.start,
       emptyText: l.returnUnavailable,
     );
+    if (!partial || hidden) return badge;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      badge,
+      Text('${l.performancePartialReturn} · ${_returnDates(result!)}',
+          style: Theme.of(context).textTheme.bodySmall),
+    ]);
   }
 
   Widget _unrealizedReturn(

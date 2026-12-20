@@ -36,10 +36,21 @@ else
       quote_date = if holding.account_provider_id
         holding.date
       else
-        key = [ holding.security_id, holding.currency, holding.date ]
+        key = [ holding.security_id, holding.currency, holding.date, holding.price ]
         quote_dates.fetch(key) do
-          quote_dates[key] = holding.security.prices.where(currency: holding.currency, carried_forward: false)
+          quote_dates[key] = holding.security.prices.where(currency: holding.currency, price: holding.price, carried_forward: false)
             .where("date <= ?", holding.date).maximum(:date)
+        end
+      end
+      # A calculated weekend position can carry the broker close even when
+      # the public price feed has no matching Friday quote.
+      if !holding.account_provider_id && holding.date.on_weekend?
+        friday = holding.date.prev_occurring(:friday)
+        if (!quote_date || quote_date < friday) && Holding.where(
+          account_id: holding.account_id, security_id: holding.security_id, date: friday,
+          currency: holding.currency, price: holding.price, qty: holding.qty
+        ).where.not(account_provider_id: nil).exists?
+          quote_date = friday
         end
       end
       json.price_date quote_date

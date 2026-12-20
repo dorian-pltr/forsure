@@ -66,6 +66,25 @@ class Api::V1::HoldingsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "weekend position dates a matching broker close separately from market prices" do
+    friday = Date.new(2026, 12, 18)
+    provider = AccountProvider.create!(account: @account, provider: plaid_accounts(:one))
+    security = Security.create!(ticker: "WEEKEND", name: "Weekend fixture")
+    attrs = { security: security, qty: 2, price: 99, amount: 198, currency: "USD" }
+    @account.holdings.create!(**attrs, date: friday, account_provider: provider)
+    weekend = @account.holdings.create!(**attrs, date: friday + 1)
+    security.prices.create!(currency: "USD", price: 98, date: friday - 1, carried_forward: false)
+    price_date = lambda do
+      get api_v1_holdings_url, params: { portfolio_view: "positions", date: weekend.date.iso8601 }, headers: api_headers(@api_key)
+      assert_response :success
+      response.parsed_body.fetch("holdings").find { |row| row["id"] == weekend.id }.fetch("price_date")
+    end
+
+    assert_equal friday.iso8601, price_date.call
+    weekend.update!(price: 98, amount: 196)
+    assert_equal (friday - 1).iso8601, price_date.call
+  end
+
   test "paginates same-date holdings in ascending ID order" do
     ids = %w[00000000-0000-4000-8000-000000000002 00000000-0000-4000-8000-000000000001]
     date = Date.current + 5.days

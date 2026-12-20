@@ -1362,8 +1362,10 @@ void main() {
       expect(tester.widget<Text>(quote).data, quoteText);
       final partialTotal = tester.widget<SureGainBadge>(totalReturn);
       expect(partialTotal.amount, 60);
-      expect(partialTotal.note, contains('Jours rapprochés uniquement'));
-      expect(find.textContaining('Jours rapprochés uniquement'), findsNothing);
+      expect(partialTotal.note, isNull);
+      expect(find.descendant(
+          of: totalCard,
+          matching: find.textContaining('Jours rapprochés uniquement')), findsOneWidget);
       await _chooseExtraPeriod(tester, 'Dates libres');
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
       await tester.binding.handlePopRoute();
