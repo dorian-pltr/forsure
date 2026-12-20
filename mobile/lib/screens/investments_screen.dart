@@ -1157,7 +1157,7 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
     if (!partial || hidden) return badge;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       badge,
-      Text('${l.performancePartialReturn} · ${_returnDates(result!)}',
+      Text('${l.performancePartialReturn} · ${_returnDates(result)}',
           style: Theme.of(context).textTheme.bodySmall),
     ]);
   }

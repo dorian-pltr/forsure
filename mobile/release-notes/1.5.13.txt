@@ -1,0 +1,1 @@
+Positions shows the selected period separately from each holding’s quote date. When only part of the period can be verified, the actual return dates appear alongside the result.
