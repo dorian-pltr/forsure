@@ -1284,13 +1284,18 @@ void main() {
           of: find.text('Valeur des positions · EUR'),
           matching: find.byType(SureCard));
       final period = find.descendant(
-          of: totalCard, matching: find.textContaining('Période · '));
+          of: totalCard,
+          matching: find.byKey(const ValueKey('position-return-dates')));
+      final info = find.descendant(
+          of: totalCard, matching: find.byIcon(Icons.info_outline));
+      expect(info, findsNothing);
+      expect(find.textContaining('Période · '), findsNothing);
       expect(period, findsOneWidget);
       final monthLabel = tester.widget<Text>(period).data;
       expect(find.descendant(
           of: totalCard, matching: find.textContaining('Données du ')), findsNothing);
       final quote = find.descendant(
-          of: alphaTile, matching: find.textContaining('Date du cours · '));
+          of: alphaTile, matching: find.textContaining('Cours au '));
       final quoteText = tester.widget<Text>(quote).data;
       expect(quoteText, contains(DateFormat.MMMd('fr').format(
           fixtures.date.subtract(const Duration(days: 3)))));
@@ -1352,6 +1357,8 @@ void main() {
       await choice('Tri', 'Rendement');
       expect(find.byTooltip('Période'), findsNothing);
       await _chooseExtraPeriod(tester, 'Tout');
+      expect(period, findsNothing);
+      expect(info, findsNothing);
       final unrealized = tester.widget<SureGainBadge>(totalReturn);
       expect(unrealized.amount, 70);
       expect(unrealized.percent, closeTo(70 / 1450, 1e-10));
@@ -1365,7 +1372,16 @@ void main() {
       expect(partialTotal.note, isNull);
       expect(find.descendant(
           of: totalCard,
-          matching: find.textContaining('Jours rapprochés uniquement')), findsOneWidget);
+          matching: find.textContaining('Jours rapprochés uniquement')), findsNothing);
+      expect(tester.widget<Text>(period).data, '5 oct. – 9 oct. 2026');
+      expect(info, findsOneWidget);
+      await tester.ensureVisible(info);
+      await tester.tap(info);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Les données ne couvrent pas'), findsOneWidget);
+      await tester.tap(find.text('Fermer'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
       await _chooseExtraPeriod(tester, 'Dates libres');
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
       await tester.binding.handlePopRoute();

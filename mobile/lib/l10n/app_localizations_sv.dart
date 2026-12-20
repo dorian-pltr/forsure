@@ -1890,6 +1890,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get portfolioTotalValue => 'Portföljvärde';
 
   @override
+  String positionQuoteAsOf(String date) {
+    return 'Kurs per $date';
+  }
+
+  @override
+  String get positionCoverageExplanation =>
+      'Uppgifter saknas för delar av den valda perioden. Vinst och avkastning beräknas endast för de datum som visas.';
+
+  @override
   String valuationAsOf(String date) {
     return 'Per $date';
   }

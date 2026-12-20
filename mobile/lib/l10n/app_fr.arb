@@ -549,6 +549,8 @@
   "priceChangeShort": "Marché",
   "verifiedPositionGain": "Gain vérifié",
   "portfolioTotalValue": "Valeur du portefeuille",
+  "positionQuoteAsOf": "Cours au {date}",
+  "positionCoverageExplanation": "Les données ne couvrent pas toute la période choisie. Le gain et le rendement sont calculés uniquement sur les dates affichées.",
   "valuationAsOf": "Au {date}",
   "positionValuationHistory": "Cours de valorisation",
   "budgetsSharedEnvelope": "Enveloppe partagée",

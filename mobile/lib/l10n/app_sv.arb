@@ -514,6 +514,8 @@
   "verifiedPositionGain": "Verifierad vinst",
   "portfolioTotalValue": "Portföljvärde",
   "includeCash": "Inkludera likvida medel",
+  "positionQuoteAsOf": "Kurs per {date}",
+  "positionCoverageExplanation": "Uppgifter saknas för delar av den valda perioden. Vinst och avkastning beräknas endast för de datum som visas.",
   "valuationAsOf": "Per {date}",
   "positionValuationHistory": "Värderingskurser",
   "budgetsSharedEnvelope": "Delad budgetpost",

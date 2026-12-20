@@ -3400,6 +3400,12 @@ abstract class AppLocalizations {
   /// **'Portfolio value'**
   String get portfolioTotalValue;
 
+  /// The date of the price used for a position.
+  String positionQuoteAsOf(String date);
+
+  /// Why a position return covers only part of the selected period.
+  String get positionCoverageExplanation;
+
   /// No description provided for @valuationAsOf.
   ///
   /// In en, this message translates to:

@@ -1873,6 +1873,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get portfolioTotalValue => 'Portfolio value';
 
   @override
+  String positionQuoteAsOf(String date) {
+    return 'Price as of $date';
+  }
+
+  @override
+  String get positionCoverageExplanation =>
+      'Data is incomplete for the selected period. Gain and return are calculated only for the dates shown.';
+
+  @override
   String valuationAsOf(String date) {
     return 'As of $date';
   }

@@ -1896,6 +1896,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get portfolioTotalValue => 'Valeur du portefeuille';
 
   @override
+  String positionQuoteAsOf(String date) {
+    return 'Cours au $date';
+  }
+
+  @override
+  String get positionCoverageExplanation =>
+      'Les données ne couvrent pas toute la période choisie. Le gain et le rendement sont calculés uniquement sur les dates affichées.';
+
+  @override
   String valuationAsOf(String date) {
     return 'Au $date';
   }

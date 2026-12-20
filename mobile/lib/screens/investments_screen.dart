@@ -1053,7 +1053,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         }
       }
     } else {
-      final (start, end) = _range();
       for (final e in byCurrency.entries) {
         final subtotal = _positionsValue(wallets, e.value.map((p) => p.value));
         assets.add(SureCard(
@@ -1066,9 +1065,6 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
               Text(_money(subtotal, e.key, hidden),
                   style: SureMoney.tabular(
                       Theme.of(context).textTheme.headlineMedium)),
-              if (start != null)
-                Text('${l.filterPeriod} · ${_shortRange(start, end)}',
-                    style: Theme.of(context).textTheme.bodySmall),
               if ((!isLoading && !_pullRefreshing) ||
                   report != null ||
                   _period == 4) ...[
@@ -1154,11 +1150,49 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
       textAlign: TextAlign.start,
       emptyText: l.returnUnavailable,
     );
-    if (!partial || hidden) return badge;
+    if (!hasReturn || hidden) return badge;
+    final first = result.days.first.date;
+    final last = result.days.last.date;
+    final from = first.year == last.year
+        ? DateFormat.MMMd(_locale).format(first)
+        : _date(first);
+    final dates = Text(
+      first == last ? _date(last) : '$from – ${_date(last)}',
+      key: const ValueKey('position-return-dates'),
+      style: Theme.of(context).textTheme.bodySmall,
+    );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (partial)
+        TextButton(
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            alignment: Alignment.centerLeft,
+            foregroundColor: SureColors.of(context).palette.textSecondary,
+          ),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text(l.periodGain),
+              content: Text(l.positionCoverageExplanation),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l.commonClose),
+                ),
+              ],
+            ),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: dates),
+            const SizedBox(width: SureSpacing.xs),
+            Icon(Icons.info_outline, size: 16, semanticLabel: l.periodGain),
+          ]),
+        )
+      else ...[
+        dates,
+        const SizedBox(height: SureSpacing.xs),
+      ],
       badge,
-      Text('${l.performancePartialReturn} · ${_returnDates(result)}',
-          style: Theme.of(context).textTheme.bodySmall),
     ]);
   }
 
@@ -2303,8 +2337,10 @@ class InvestmentsScreenState extends State<InvestmentsScreen> {
         .map((lot) => dayOf(lot.holding.priceDate ?? lot.holding.date))
         .toList()
       ..sort();
-    final label = dated ? l.quoteDate : l.positionValue;
-    return '$label · ${_shortRange(dates.first, dates.last)}';
+    final range = _shortRange(dates.first, dates.last);
+    if (!dated) return '${l.positionValue} · $range';
+    if (dates.first == dates.last) return l.positionQuoteAsOf(range);
+    return l.portfolioMixedDates(_date(dates.first), _date(dates.last));
   }
 
   String? _valuationDates(Iterable<DateTime> values, AppLocalizations l) {

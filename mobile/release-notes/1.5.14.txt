@@ -1,0 +1,1 @@
+Positions now shows a single date range for the actual return. Tap the info icon when coverage is partial to learn why. Each holding also shows a shorter price date.
