@@ -562,11 +562,11 @@
       "developerName": "Sure contributors",
       "subtitle": "Official upstream Sure iOS app",
       "localizedDescription": "Original upstream iOS build of Sure from we-promise/sure. Packaged under a separate bundle identifier so it can be installed alongside ForSure.",
-      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure-original/v2026.12.31/public/android-chrome-512x512.png",
-      "version": "2026.12.31",
-      "versionDate": "2026-12-31",
-      "downloadURL": "https://github.com/dorian-pltr/sure-original/releases/download/v2026.12.31/Sure-Original-2026.12.31-unsigned.ipa",
-      "size": 11132300,
+      "iconURL": "https://raw.githubusercontent.com/dorian-pltr/sure-original/v2027.1.1-alpha/public/android-chrome-512x512.png",
+      "version": "2027.1.1",
+      "versionDate": "2027-01-01",
+      "downloadURL": "https://github.com/dorian-pltr/sure-original/releases/download/v2027.1.1-alpha/Sure-Original-2027.1.1-alpha-unsigned.ipa",
+      "size": 11132292,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
@@ -574,6 +574,17 @@
         }
       },
       "versions": [
+        {
+          "version": "2027.1.1",
+          "buildVersion": "1",
+          "marketingVersion": "2027.1.1 alpha",
+          "date": "2027-01-01",
+          "downloadURL": "https://github.com/dorian-pltr/sure-original/releases/download/v2027.1.1-alpha/Sure-Original-2027.1.1-alpha-unsigned.ipa",
+          "size": 11132292,
+          "minOSVersion": "15.0",
+          "sha256": "307476f5400e0d62c6664c36c162f2bf51f66670e1f33bdc875c2a8075e4398f",
+          "localizedDescription": "Official upstream Sure release. Unmodified upstream IPA packaged with a separate bundle identifier to coexist with ForSure."
+        },
         {
           "version": "2026.12.31",
           "buildVersion": "1",
@@ -642,7 +653,7 @@
         }
       ],
       "buildVersion": "1",
-      "marketingVersion": "2026.12.31",
+      "marketingVersion": "2027.1.1 alpha",
       "versionDescription": "Official upstream Sure release. Unmodified upstream IPA packaged with a separate bundle identifier to coexist with ForSure."
     }
   ],
